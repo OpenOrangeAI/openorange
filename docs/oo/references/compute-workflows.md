@@ -1376,6 +1376,10 @@ a channel.
   … ; you'll be told when it's granted"). Asking gives nothing: the
   administrator who approves gives it. The agent hears how it was decided in
   that chat; the command runs once the person asks for it again.
+- So it is with a service VM's commands (`oo vm exec`, `put`, `restart`,
+  `status`, `logs`): besides your own grant on the VM, the person must be an
+  administrator or hold root on that VM by its name (`hosts.vm.admin` on
+  `vms/NAME`, as an owner may be given). Root on one VM never opens another.
 - On an OpenClaw VM agent or a Hermes agent, OpenOrange also holds chat app
   turns' tools. They run in full for anyone given the agent, at chat or owner
   level, in their own direct message: on Telegram, and on Mattermost and Slack

@@ -90,6 +90,17 @@ The organization-wide ledger is unchanged. Like the organization-wide
 Models ledger, it excludes live voice calls and their charges: those are
 billed as services.
 
+For a listed model, `price.per_million` includes `cache_write`,
+`cache_write_1h` and `reasoning_output` when the catalog prices them separately.
+Each entry in `price.input_tiers` gives the input token `threshold` and
+the rates for that tier. An `inclusive` tier starts at the threshold.
+Apply tiers in order. A missing rate keeps the previous rate. An explicit
+zero means free. A tier’s `peak_per_million` fields apply only during
+the UTC hours and weekdays in `price.peak`.
+For a metered model, `price.rates` lists prices by unit, including cached
+text and image input where available. An audio rate can include
+`minimum_billable_duration_seconds` per request. Use the request record for actual spend.
+
 When a model request fails, the Sunport tries configured fallback models in
 order, skipping any model outside the person's allowlist or without room
 under its cap. The request fails if no eligible model can answer.

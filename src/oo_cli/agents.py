@@ -990,6 +990,8 @@ def browser_state(agent: str, state: dict) -> list[str]:
                 how = (ASK_ENDED[outcome].format(by=printable(ended.get("by") or "someone")) if outcome in ASK_ENDED
                        else printable(outcome))
                 lines.append(f"Your last ask ended at {ended.get('at')}: {how}.")
+        if isinstance(state.get("browserMemory"), dict):
+            lines.extend(memory_state(agent, state["browserMemory"], itself=True))
         return lines
     screen = state.get("screen") if isinstance(state.get("screen"), dict) else {}
     failure = screen.get("failure") if isinstance(screen.get("failure"), dict) else {}
@@ -1032,6 +1034,37 @@ def browser_state(agent: str, state: dict) -> list[str]:
         lines.append(f"{agent} isn't asking for a person.")
     if isinstance(state.get("proxy"), dict):
         lines.extend(proxy_state(agent, state["proxy"], access.get("proxy") is True))
+    if isinstance(state.get("browserMemory"), dict):
+        lines.extend(memory_state(agent, state["browserMemory"], change=access.get("desktop") is True))
+    return lines
+
+
+MEMORY_LIMIT_SOURCE = {"set": "set for it", "env": "set on its VM", "auto": "the default, 65% of its VM's memory"}
+
+
+def memory_state(agent: str, memory: dict, itself: bool = False, change: bool = True) -> list[str]:
+    """The browser's memory limit and its restarts for memory, as its screen plugin says, in a few lines.
+
+    To the agent itself, about "your browser", ending with how it raises the limit; to someone who may change it
+    (`change`), with how."""
+    source = MEMORY_LIMIT_SOURCE.get(str(memory.get("source")), "the default").replace("its VM", "your VM" if itself else "its VM")
+    now = f"; it uses {printable(memory['browserMb'])} MB now" if memory.get("browserMb") is not None else ""
+    lines = [f"{'Your' if itself else agent + chr(39) + 's'} browser restarts, closing its tabs, once it uses "
+             f"{printable(memory.get('limitMb'))} MB ({source}){now}."]
+    last = memory.get("lastRestart") if isinstance(memory.get("lastRestart"), dict) else None
+    restarts = memory.get("restarts") if isinstance(memory.get("restarts"), int) else 0
+    lines.append(f"It restarted for memory {restarts} time{'' if restarts == 1 else 's'} in the last 24 hours"
+                 + (f", last at {printable(last.get('at'))} ({printable(last.get('reason'))}"
+                    + (f", {printable(last['browserMb'])} MB" if last.get("browserMb") is not None else "") + ")" if last else "")
+                 + ".")
+    if memory.get("held") is True:
+        lines.append("It doesn't restart for memory now: a person uses it, or it waits for one.")
+    bounds = (f" (between {printable(memory['minMb'])} and {printable(memory['maxMb'])} MB)"
+              if memory.get("minMb") is not None and memory.get("maxMb") is not None else "")
+    if itself:
+        lines.append(f"Raise it if it restarts while you work: oo agents browser memory {agent} MB{bounds}, or default.")
+    elif change:
+        lines.append(f"Change it: oo agents browser memory {agent} MB{bounds}, or oo agents browser memory {agent} default.")
     return lines
 
 
@@ -1212,6 +1245,21 @@ def browser(args, credential) -> int:
             # A Sunport from before the exit proxy doesn't say.
             said = (proxy_state(agent, result["proxy"], access.get("proxy") is True) if isinstance(result.get("proxy"), dict)
                     else [f"This Sunport doesn't say where {agent}'s browser goes out: it has no exit proxy setting yet."])
+    elif command == "memory":
+        if args.limit is None:
+            result = browsers._call(credential, "GET", agent_path(agent, "/browser?browser=1"))
+            # People read who may act; the agent itself reads its own browser, without access.
+            access = result.get("access") if isinstance(result.get("access"), dict) else None
+            said = (memory_state(agent, result["browserMemory"], itself=access is None, change=bool(access and access.get("desktop") is True))
+                    if isinstance(result.get("browserMemory"), dict)
+                    else [f"{agent}'s browser doesn't say its memory limit: its live view isn't ready, or it needs its next update."])
+        else:
+            value = args.limit.strip().lower()
+            if value != "default" and not (value.isascii() and value.isdigit() and int(value) > 0):
+                raise CliError("invalid_arguments", "Give the limit in MB, such as 4800, or default.")
+            result = browsers._call(credential, "PUT", agent_path(agent, "/browser/memory"),
+                                    {"limitMb": None if value == "default" else int(value)})
+            said = memory_state(agent, result.get("memory") if isinstance(result.get("memory"), dict) else {})
     elif command == "open":
         # Starting it may take a cold start, as a shared browser's action may. The link is the agent's Screen page in the
         # dashboard, its browser without the chat.
@@ -2215,6 +2263,20 @@ def add_parsers(commands, connection, wait_options) -> None:
     proxying.add_argument("--password-secret", metavar="NAME", help="the agent's secret holding an HTTP proxy's password")
     proxying.add_argument("--bypass", metavar="SITES", help="sites the browser reaches directly instead, comma-separated "
                           "domain names, each covering every name under it: chatgpt.com,openai.com")
+    remembering = browser_commands.add_parser("memory", parents=[connection],
+                                              help="the most memory the agent's browser uses before it restarts: print or set it",
+                                              description=(
+        "The agent's browser restarts, closing its tabs (its logins stay), once it uses more memory than its limit: by "
+        "default 65% of its VM's memory, at least 1500 MB and at most all but 2 GB. Many logged-in sites open at once "
+        "can pass it; status says how often it restarted for memory in the last 24 hours. Set a higher limit in MB, or "
+        "default to go back. It changes at once, with no restart, and holds after updates. The VM bounds it. While a "
+        "person uses the browser, or the agent waits for one, it doesn't restart for memory; the browser still closes "
+        "before the VM runs out. The agent itself sets it for its own browser, with its own key, and so do its owner "
+        "with settings access and the administrators (hosts.vm.admin on the agent)."), epilog=(
+        "examples:\n"
+        "  oo agents browser memory nova\n"
+        "  oo agents browser memory nova 4800\n"
+        "  oo agents browser memory nova default"))
     running = browser_commands.add_parser("runs", parents=[connection],
                                           help="a frozen list of prompts asked in the agent's browser, a batch at a time, "
                                           "now or a few times a day", description=(
@@ -2274,9 +2336,10 @@ def add_parsers(commands, connection, wait_options) -> None:
     # --url already names the Sunport, as --sunport does.
     asking.add_argument("--page", help="the http(s) page they act on, if not the one in front")
     opening.add_argument("--page", help="the http(s) page to open in a new tab")
-    for command in (status, asking, done, opening, proxying):
+    for command in (status, asking, done, opening, proxying, remembering):
         command.add_argument("agent", metavar="AGENT_ID", help="the agent's ID, from oo agents list")
         command.add_argument("--json", action="store_true", dest="json_output", help="print the Sunport's JSON")
+    remembering.add_argument("limit", nargs="?", metavar="MB", help="the limit in MB, or default; without it, prints it")
 
     desktops = commands.add_parser("desktop", parents=[connection],
                                    help="an agent's desktop beside its browser: turning it on or off, and where it shows",

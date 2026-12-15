@@ -136,7 +136,11 @@ permissions. A connected agent's key defaults to read-only and uses
 its own permissions. `--thread`
 keeps the conversation's own mode: `--mode` with another one is refused (409
 `chat_thread_mode_mismatch`), and a full conversation whose sender may now
-only read goes on read-only, and the conversation says so.
+only read goes on read-only, and the conversation says so. One exception: a
+read-only conversation an agent began goes on with full access once that
+agent's key may work fully there (a new conversation would), with no `--mode`
+or with `--mode full_access`. It never goes back to read-only, and it waits
+for its running turn to end (409 `chat_thread_mode_busy` until then).
 In a turn the person started themselves (their web chat, or their direct
 message with Clem), `oo chat list --agent AGENT_ID` also lists their own web
 chats with that agent, with no content, and `--thread` may name one of them:
@@ -178,7 +182,8 @@ The whole way, from a person's own chat (their web chat, or their own key's):
    asks for one, `--model` (one of `oo chat models --agent NAME`) and
    `--thinking` choose the model that answers and how hard it thinks. The
    choice is limited to that agent's models and your model limits (for a
-   connected agent, its owner's), and it spends that agent's budget.
+   connected agent or an agent on a person's computer, its owner's), and it
+   spends that agent's budget.
    If a turn reports that the model returned no visible answer, its reasoning-only
    retries ran out. Retry the message, choose a lower `--thinking` level, or pick
    another available `--model`; this is distinct from an invalid request.
@@ -2763,11 +2768,13 @@ key, never as the person; `oo me` says which. In the person's own Terminal,
   refused: `computer_local_only` (it takes work only from OpenOrange on that
   computer), `computer_access_off`, `computer_offline` or
   `harness_auth_required` (not signed in there). The run works in the owner's
-  home folder and reads freely, but asks before it edits or runs a command.
-  The question goes to the computer's owner, whose conversation it is. Codex
-  and OpenClaw take it in their Read only mode: Codex asks before it changes
-  anything, OpenClaw only reads. An agent with no such mode (OpenCode, Pi,
-  Hermes) ends that run with `chat_mode_unavailable`.
+  home folder without asking the owner first, in the agent's own mode that
+  works without asking its person: Claude Code's Auto, Codex's Approve for me and
+  OpenClaw's Auto-review, where the agent's own reviewer checks each risky
+  step, and Gemini CLI's YOLO, OpenCode's Build and Hermes' Don't Ask. Pi has
+  no permission modes and runs as installed. A question the agent still asks
+  goes to the computer's owner, whose conversation it is. Where the agent's
+  own settings turn that mode off, the run ends with `chat_mode_unavailable`.
 
 The owner chooses in the computer's settings in the chat (**Agents it may
 message**), or with `oo computers`, with their own login (an agent's key has

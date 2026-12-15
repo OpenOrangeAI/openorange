@@ -369,6 +369,21 @@ as **Retry browser setup** in the dashboard.
 `oo agents browser status AGENT_ID` says whether it's open (on its screen, off
 it, or not open) and prints that `link` for whoever may watch. If an OpenClaw
 agent's browser closed because the VM ran out of memory, its status says why.
+The browser restarts, closing its tabs (its logins stay), once it uses more
+memory than its limit: 65% of the VM's memory by default. `status` says the
+limit and how often it restarted for memory in the last 24 hours. If yours
+restarts while you work, such as with many logged-in sites open, raise it
+yourself; your owner (with settings access) and the administrators may too.
+The VM bounds it; `default` goes back. It changes at once, with no restart,
+and holds after updates. While a person uses the browser or you wait for one,
+it doesn't restart for memory:
+
+```sh
+oo agents browser memory nova
+oo agents browser memory nova 4800
+oo agents browser memory nova default
+```
+
 `oo agents browser done AGENT_ID` gives the browser back, but doesn't tell a
 web chat that asked to go on, as Done in that chat does.
 
