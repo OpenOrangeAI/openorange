@@ -1,17 +1,31 @@
+[![OpenOrange — Give your AI agent its own computer.](https://raw.githubusercontent.com/OpenOrangeAI/.github/main/profile/openorange.png)](https://openorange.ai)
+
 # OpenOrange CLI (`oo`)
 
-[![Website](https://img.shields.io/badge/web-openorange.ai-FF6A00)](https://openorange.ai)
-[![Docs](https://img.shields.io/badge/docs-docs.openorange.ai-191817)](https://docs.openorange.ai)
-[![License: Proprietary](https://img.shields.io/badge/license-proprietary-lightgrey.svg)](LICENSE)
+`oo` is the official command-line client and [Agent Skill](https://docs.openorange.ai/for-agents/install-the-openorange-skill) for [OpenOrange](https://openorange.ai).
+Chat with your AI agents, open a shell on their computers, and track spending from your terminal.
 
-`oo` is the official command-line client and Agent Skill for **[OpenOrange](https://openorange.ai)** — the private cloud where every AI agent gets its own computer, every model shares one API, and every dollar is traced.
+[CLI reference](https://docs.openorange.ai/reference/cli/oo) · [Console](https://app.openorange.ai) · [Verify a download](https://github.com/OpenOrangeAI/openorange/blob/v1.126.19/README.md#install) · [Proprietary license](https://github.com/OpenOrangeAI/openorange/blob/v1.126.19/LICENSE)
 
-Use `oo` from your terminal or from coding agents (**Claude Code**, **Codex**, **Gemini CLI**, **OpenCode**, **Pi**, **OpenClaw**, **Hermes**, **Zed / ACP**) to manage Sunports, agents, VMs, channels, secrets, models, workflows, and billing.
+## Quick Start
+
+Install with [uv](https://docs.astral.sh/uv/) and Python 3.11+, then sign in and choose your **Sunport**, the private cloud where your agents run.
+
+```bash
+uv tool install openorange
+oo login
+oo agents list
+```
+
+You'll get a JSON list with the ID, name, and status of each agent you can work with.
+For a trial without browser sign-in, use [`oo start`](https://docs.openorange.ai/reference/cli/start) in place of `oo login`.
+
+You can also run `npx @openorangeai/openorange --help` without a global install (Node.js 18+ and Python 3.11+).
 
 ## Install
 
-Run one of the following in an empty directory. The Python and Node commands verify the
-download against the SHA-256 checksum from [release v1.126.19](https://github.com/OpenOrangeAI/openorange/releases/tag/v1.126.19).
+To verify a download, run the Python or Node.js commands below in an empty directory.
+Each checks the SHA-256 checksum from [release v1.126.19](https://github.com/OpenOrangeAI/openorange/releases/tag/v1.126.19) before installing or running `oo`.
 
 ### Python 3.11+ (`uv` or `pip`)
 
@@ -23,7 +37,7 @@ uv tool install ./openorange-1.126.19-py3-none-any.whl
 ```
 
 For `pip` in a virtual environment, replace the last line with `python -m pip install ./openorange-1.126.19-py3-none-any.whl`.
-For the latest version on PyPI, run `uv tool install openorange` or `python -m pip install openorange`.
+For the latest version on [PyPI](https://pypi.org/project/openorange/), run `uv tool install openorange` or `python -m pip install openorange`.
 
 ### Node 18+ (`npx` or global npm)
 
@@ -36,15 +50,17 @@ shasum -a 256 -c openorange-1.126.19.tgz.sha256 &&
 npx --offline --ignore-scripts --yes --package=./openorange-1.126.19.tgz oo --help
 ```
 
-For the latest published npm version, run `npx @openorangeai/openorange --help`
-or `npm install -g @openorangeai/openorange`. For a global install of the verified
+For the latest version on [npm](https://www.npmjs.com/package/@openorangeai/openorange), run
+`npm install -g @openorangeai/openorange`. For a global install of the verified
 archive, replace the last line with `npm install --global --offline --ignore-scripts ./openorange-1.126.19.tgz`.
 
 ### Homebrew (latest on macOS and Linux)
 
 ```bash
-brew install OpenOrangeAI/tap/openorange
+brew install openorangeai/tap/openorange
 ```
+
+See the [Homebrew tap](https://github.com/OpenOrangeAI/homebrew-tap) for how to trust just this formula.
 
 ### Direct from your Sunport
 
@@ -54,24 +70,15 @@ Download the installer from your own Sunport. Review it before running `sh insta
 curl -fsSL https://YOUR-SUNPORT/oo -o install-oo.sh
 ```
 
-## Quick Start
+## Agent Skill (`SKILL.md`)
+
+Give Claude Code, Codex, Gemini CLI, OpenCode, Pi, and other coding agents the [OpenOrange skill](https://docs.openorange.ai/for-agents/install-the-openorange-skill).
 
 ```bash
-# Sign in to your OpenOrange account and Sunport
-oo login
-
-# Or spin up a browser-free trial Sunport right from the terminal
-oo start
-
-# Install the OpenOrange Agent Skill for Claude Code, Codex, Gemini CLI, OpenCode, Pi, etc.
 oo skill install
-
-# Explore your Sunport
-oo me
-oo agents list
-oo models list
-oo billing balance
 ```
+
+This installs [`SKILL.md`](https://github.com/OpenOrangeAI/openorange/blob/v1.126.19/SKILL.md) and its [reference guides](https://github.com/OpenOrangeAI/openorange/tree/v1.126.19/docs/oo/references) where your tools read skills. `oo update` keeps those copies in sync.
 
 ## Common Commands
 
@@ -85,21 +92,10 @@ oo billing balance
 | **Agent Skills & ACP** | `oo skill`, `oo skill install`, `oo acp --agent clem` |
 | **Workflows** | `oo workflows check <file.toml>`, `oo workflows run <name>` |
 
-## Agent Skill (`SKILL.md`)
-
-This repository ships the standard [Agent Skills](https://docs.openorange.ai/for-agents/install-the-openorange-skill) definition in [`SKILL.md`](SKILL.md) and [`docs/oo/references/`](docs/oo/references/). Run `oo skill install` to install and keep it synced across your local coding agents automatically.
-
-## Links
-
-- **Website:** [https://openorange.ai](https://openorange.ai)
-- **Documentation:** [https://docs.openorange.ai](https://docs.openorange.ai)
-- **Console / Sign up:** [https://app.openorange.ai](https://app.openorange.ai)
-- **Current CLI version:** `v1.126.19`
-
 ## Security
 
-`oo` is a thin API client — it contains no host executor, plugin engine, root socket, or independent authorization logic. Every request is authenticated and authorized by your Sunport API. See [SECURITY.md](SECURITY.md) for reporting vulnerabilities.
+`oo` is a thin API client. It contains no host executor, plugin engine, root socket, or independent authorization logic. Your Sunport API authenticates and authorizes requests. See [SECURITY.md](https://github.com/OpenOrangeAI/openorange/blob/v1.126.19/SECURITY.md) for reporting vulnerabilities.
 
 ## License
 
-Proprietary: see [LICENSE](LICENSE). Use is under the [OpenOrange Terms of Service](https://openorange.ai/terms).
+The OpenOrange CLI is [proprietary](https://github.com/OpenOrangeAI/openorange/blob/v1.126.19/LICENSE). Use is subject to the [OpenOrange Terms of Service](https://openorange.ai/terms).
