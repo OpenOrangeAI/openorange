@@ -10,23 +10,34 @@ Use `oo` from your terminal or from coding agents (**Claude Code**, **Codex**, *
 
 ## Install
 
-### Python (`uv` or `pip`)
+Run one of the following in an empty directory. The Python and Node commands verify the
+download against the SHA-256 checksum from [release v1.126.16](https://github.com/OpenOrangeAI/openorange/releases/tag/v1.126.16).
+
+### Python 3.11+ (`uv` or `pip`)
 
 ```bash
-uv tool install openorange
-# or
-pip install openorange
+curl -fsSLO https://github.com/OpenOrangeAI/openorange/releases/download/v1.126.16/openorange-1.126.16-py3-none-any.whl &&
+curl -fsSLO https://github.com/OpenOrangeAI/openorange/releases/download/v1.126.16/openorange-1.126.16-py3-none-any.whl.sha256 &&
+shasum -a 256 -c openorange-1.126.16-py3-none-any.whl.sha256 &&
+uv tool install ./openorange-1.126.16-py3-none-any.whl
 ```
 
-### Node / npm (`npx` or global)
+For `pip` in a virtual environment, replace the last line with `python -m pip install ./openorange-1.126.16-py3-none-any.whl`.
+
+### Node 18+ (`npx` or global npm)
+
+The wrapper runs the bundled CLI with Python 3.11+ on your PATH or `OPENORANGE_PYTHON`.
 
 ```bash
-npx openorange --help
-# or
-npm install -g openorange
+curl -fsSLO https://github.com/OpenOrangeAI/openorange/releases/download/v1.126.16/openorange-1.126.16.tgz &&
+curl -fsSLO https://github.com/OpenOrangeAI/openorange/releases/download/v1.126.16/openorange-1.126.16.tgz.sha256 &&
+shasum -a 256 -c openorange-1.126.16.tgz.sha256 &&
+npx --offline --ignore-scripts --yes --package=./openorange-1.126.16.tgz oo --help
 ```
 
-### Homebrew (macOS & Linux)
+For a global install, replace the last line with `npm install --global --offline --ignore-scripts ./openorange-1.126.16.tgz`.
+
+### Homebrew (latest on macOS and Linux)
 
 ```bash
 brew install OpenOrangeAI/tap/oo
@@ -34,8 +45,10 @@ brew install OpenOrangeAI/tap/oo
 
 ### Direct from your Sunport
 
+Download the installer from your own Sunport. Review it before running `sh install-oo.sh`.
+
 ```bash
-curl -fsSL https://YOUR-SUNPORT/oo | sh
+curl -fsSL https://YOUR-SUNPORT/oo -o install-oo.sh
 ```
 
 ## Quick Start
@@ -78,7 +91,7 @@ This repository ships the standard [Agent Skills](https://docs.openorange.ai/for
 - **Website:** [https://openorange.ai](https://openorange.ai)
 - **Documentation:** [https://docs.openorange.ai](https://docs.openorange.ai)
 - **Console / Sign up:** [https://app.openorange.ai](https://app.openorange.ai)
-- **Current CLI version:** `v1.126.15`
+- **Current CLI version:** `v1.126.16`
 
 ## Security
 

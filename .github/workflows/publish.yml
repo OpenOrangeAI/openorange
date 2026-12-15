@@ -67,8 +67,6 @@ jobs:
           python3 -m pip install "pip==26.3" "build==1.6.1"
           python3 -m build --outdir dist
           python3 scripts/build-zipapp.py zipapp/oo
-          mkdir -p npm/dist
-          cp zipapp/oo npm/dist/oo.pyz
           echo "oo_sha256=$(cut -d' ' -f1 zipapp/oo.sha256)" >> "$GITHUB_OUTPUT"
 
       - name: Smoke-test the built wheel, zipapp and npm wrapper
@@ -80,9 +78,7 @@ jobs:
           "$RUNNER_TEMP/oo-wheel-test/bin/openorange" --version
           "$RUNNER_TEMP/oo-wheel-test/bin/oo" skill list >/dev/null
           python3 zipapp/oo --version
-          node npm/bin/oo.mjs --version
-          node npm/bin/oo.mjs skill list >/dev/null
-          (cd npm && npm pack --dry-run)
+          bash scripts/pack-npm.sh
 
       # dist/ holds only the wheel and sdist, the files PyPI takes.
       - name: Upload release artifacts
@@ -95,6 +91,8 @@ jobs:
             zipapp/oo
             zipapp/oo.sha256
             npm/dist/oo.pyz
+            npm/openorange-*.tgz
+            npm/openorange-*.tgz.sha256
 
   # Nothing is released or published while this repository is private. A tag pushed meanwhile is published once it is
   # public with: gh workflow run publish.yml --ref vX.Y.Z
@@ -118,10 +116,12 @@ jobs:
         run: |
           set -euo pipefail
           tag="v${VERSION}"
+          (cd artifacts/dist && for wheel in openorange-*.whl; do sha256sum "$wheel" > "$wheel.sha256"; done)
           gh release create "$tag" -R "$GITHUB_REPOSITORY" --verify-tag \
-            artifacts/zipapp/oo artifacts/zipapp/oo.sha256 artifacts/dist/openorange-*.whl \
+            artifacts/zipapp/oo artifacts/zipapp/oo.sha256 artifacts/dist/openorange-*.whl{,.sha256} \
+            artifacts/npm/openorange-${VERSION}.tgz{,.sha256} \
             --title "OpenOrange CLI ${tag}" \
-            --notes "OpenOrange CLI (oo) ${tag}. Install via uv tool install openorange, pip install openorange, npx openorange, or brew install OpenOrangeAI/tap/oo. Docs: https://docs.openorange.ai"
+            --notes "OpenOrange CLI (oo) ${tag}. [Verify and install the wheel (uv or pip) or npm archive (npx or global)](https://github.com/OpenOrangeAI/openorange/blob/${tag}/README.md#install). For the latest version, run brew install OpenOrangeAI/tap/oo. [Documentation](https://docs.openorange.ai)"
 
   publish-pypi:
     needs: [verify, release]

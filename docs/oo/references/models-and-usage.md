@@ -513,6 +513,35 @@ unsupported observations may retain last-known values: label them as stale and
 include the successful-read time when relevant. Model-default changes may apply
 to new sessions while existing sessions keep their selected model.
 
+For a model on your own Aion Labs or Entrim account, look up the exact
+model ID with `oo models catalog --query provider=aion-labs` or
+`oo models catalog --query provider=entrim-ai`. These lookups use a public
+list and send no key. Check for `catalog.source` of `aion_labs` or `entrim`,
+`ready` or `partial` status and a matching provider and model. An installed
+snapshot for these filters means the Sunport needs an update first.
+A person adds their provider key privately. Entrim
+bills that account and may keep a cache derived from requests for up to
+seven days by default. Ask the person to check Entrim's data terms.
+
+For either provider, `oo models create --json @model.json` takes a separate
+local alias and the named credential. For example, if the person has added
+an Entrim key named `entrim-main`, the file can contain
+
+```json
+{"model_name":"own-entrim-flash","route_params":{"model":"deepseek-ai/DeepSeek-V4.1-Flash-1017","credential_name":"entrim-main"}}
+```
+
+The Sunport sets the destination, prices and limits on save. Check the
+alias in `oo models list`. Rotating the secret in a named credential leaves
+the saved rates intact. To refresh rates and token limits for the current
+model, put `{"route_params":{}}` in `change.json`. Run
+`oo models update MODEL_ID --json @change.json` with the administrative
+`model_id` from `oo models list`. The refresh keeps the selected credential.
+The personal model list may omit administrative IDs. If the catalog returns
+`model_catalog_unavailable`, the existing route is unchanged. If you see
+`model_busy`, another administrator is editing the route. Read it again
+before deciding whether to retry.
+
 Model selection and provider credential administration are separate operations.
 For OpenOrange-billed models, use the exposed controls and secret references;
 never ask for keys in chat or reveal resolved credentials. The person adds
