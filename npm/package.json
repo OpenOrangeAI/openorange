@@ -1,0 +1,41 @@
+{
+  "name": "openorange",
+  "version": "1.126.14",
+  "description": "OpenOrange CLI (oo) \u2014 manage AI agents, Sunports, VMs, models, secrets, and billing from your terminal or coding agent",
+  "license": "SEE LICENSE IN LICENSE",
+  "homepage": "https://openorange.ai",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OpenOrangeAI/openorange.git",
+    "directory": "npm"
+  },
+  "bugs": {
+    "url": "https://github.com/OpenOrangeAI/openorange/issues"
+  },
+  "keywords": [
+    "openorange",
+    "oo",
+    "ai",
+    "agents",
+    "cli",
+    "mcp",
+    "sunport",
+    "openclaw",
+    "claude-code",
+    "codex"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "bin": {
+    "oo": "./bin/oo.mjs",
+    "openorange": "./bin/oo.mjs"
+  },
+  "files": [
+    "bin/",
+    "dist/",
+    "README.md",
+    "LICENSE"
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "oo-session-hook",
+  "version": "1.0.0",
+  "type": "module",
+  "openclaw": { "extensions": ["./index.js"] }
+}

@@ -1,0 +1,93 @@
+"""The security review inbox. Only a typed summary is sent to the Sunport."""
+
+from __future__ import annotations
+
+import json
+import re
+import sys
+from datetime import datetime
+from pathlib import Path
+
+from .api_access import Client
+from .display import dumps
+from .errors import CliError
+
+PATH = "/security/reviews"
+SCOPE = {
+    "source": ("manual", "codeql", "osv-scanner", "trivy", "gitleaks", "restore-test", "access-test",
+               "artex", "strix", "shannon", "pentagi", "redamon", "hexstrike-ai"),
+    "component": ("sunport", "platform", "api", "dashboard", "cli", "proxy", "app", "site"),
+    "control": ("access", "configuration", "dependencies", "isolation", "recovery", "secrets"),
+}
+
+
+def add_parser(commands, connection) -> None:
+    parser = commands.add_parser("security", parents=[connection], help="review the Sunport's security checks",
+        description="Read the current controls and evidence. Requires an administrator with sunport.root. "
+        "Import only a summary. A complete, clean recheck must precede resolution.",
+        epilog="examples:\n  oo sunport security\n  oo sunport security --import-summary receipt.json\n"
+               "  oo sunport security --check manual/sunport/recovery")
+    choices = parser.add_mutually_exclusive_group()
+    choices.add_argument("--import-summary", metavar="FILE", help="a JSON summary file, or - for stdin")
+    choices.add_argument("--check", nargs="+", metavar="SOURCE/COMPONENT/CONTROL",
+                         help="exit 1 if any named scope lacks a current, clear or closed review")
+    for action, label in (("claim", "take ownership"), ("release", "give up ownership"),
+                          ("resolve", "confirm a clean recheck and close")):
+        choices.add_argument("--" + action, nargs=2, metavar=("SOURCE/COMPONENT/CONTROL", "REVISION"), help=label)
+
+
+def _summary(source: str) -> dict:
+    # Validate the whole document before opening a request. Never include file contents in an error.
+    error = CliError("invalid_security_review", "Supply a security summary JSON file. Leave out raw evidence.")
+    try:
+        if source == "-":
+            text = sys.stdin.read(1_048_577)
+        else:
+            with Path(source).open(encoding="utf-8") as file:
+                text = file.read(1_048_577)
+        if len(text) > 1_048_576:
+            raise error
+        data = json.loads(text)
+        if (not isinstance(data, dict) or set(data) != {*SCOPE, "observedAt", "validUntil", "sha256", "complete", "counts"}
+                or not all(data[k] in allowed for k, allowed in SCOPE.items())
+                or not all(isinstance(data[k], str) and re.fullmatch(r"[0-9T:.+Z-]+", data[k]) for k in ("observedAt", "validUntil"))
+                or not isinstance(data["sha256"], str) or not re.fullmatch("[0-9a-f]{64}", data["sha256"])
+                or not isinstance(data["complete"], bool) or not isinstance(data["counts"], dict)
+                or set(data["counts"]) != {"critical", "high", "medium", "low"}
+                or not all(type(n) is int and 0 <= n < 2**53 for n in data["counts"].values())):
+            raise error
+        start, end = (datetime.fromisoformat(data[k]) for k in ("observedAt", "validUntil"))
+        if start.tzinfo is None or end.tzinfo is None or end <= start:
+            raise error
+    except (ValueError, OSError, RecursionError, OverflowError):
+        raise error from None
+    return data
+
+
+def _scope(value: str) -> dict:
+    parts = value.split("/")
+    if len(parts) != len(SCOPE) or not all(part in choices for part, choices in zip(parts, SCOPE.values())):
+        raise CliError("invalid_security_review", "Use a source/component/control shown on Security.")
+    return dict(zip(SCOPE, parts))
+
+
+def run(args, credential) -> int:
+    client = Client(credential)
+    if args.import_summary is not None:
+        print(dumps(client.call("POST", PATH, {"action": "import", "receipt": _summary(args.import_summary)})))
+        return 0
+    for action in ("claim", "release", "resolve"):
+        if change := getattr(args, action):
+            scope, revision = change
+            if not re.fullmatch("[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}", revision):
+                raise CliError("invalid_security_review", "Use the current review revision.")
+            print(dumps(client.call("POST", PATH, {"action": action, "revision": revision, **_scope(scope)})))
+            return 0
+    required = [_scope(name) for name in args.check or ()]
+    result = client.call("GET", PATH)
+    print(dumps(result))
+    for scope in required:
+        if not any(row["state"] in ("clear", "closed") and all(row["latest"][k] == v for k, v in scope.items())
+                   for row in result["reviews"]):
+            return 1
+    return 0

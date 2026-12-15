@@ -1,0 +1,4 @@
+# oo-session-hook
+name: oo-session-hook
+version: 1.0.0
+description: Report local Hermes session state and the active todo to OpenOrange through oo.

@@ -1,0 +1,73 @@
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "openorange"
+version = "1.126.14"
+description = "OpenOrange CLI (oo) — manage AI agents, Sunports, VMs, models, secrets, and billing from your terminal or coding agent"
+readme = "README.md"
+license = "LicenseRef-OpenOrange-Proprietary"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+authors = [{ name = "OpenOrange", email = "hello@openorange.ai" }]
+keywords = ["openorange", "oo", "ai", "agents", "cli", "mcp", "sunport", "openclaw", "claude-code", "codex"]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "License :: Other/Proprietary License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Software Development :: Libraries :: Application Frameworks",
+  "Topic :: Utilities",
+]
+dependencies = ["websockets==17.2"]
+
+[project.urls]
+Homepage = "https://openorange.ai"
+Documentation = "https://docs.openorange.ai"
+Console = "https://app.openorange.ai"
+Repository = "https://github.com/OpenOrangeAI/openorange"
+Issues = "https://github.com/OpenOrangeAI/openorange/issues"
+
+[project.scripts]
+oo = "oo_cli.main:entrypoint"
+openorange = "oo_cli.main:entrypoint"
+oo-cli = "oo_cli.main:entrypoint"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/oo_cli"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"docs/oo/SKILL.md" = "oo_cli/SKILL.md"
+"docs/oo/references/access-workflows.md" = "oo_cli/references/access-workflows.md"
+"docs/oo/references/agent-workflows.md" = "oo_cli/references/agent-workflows.md"
+"docs/oo/references/agents-and-runtimes.md" = "oo_cli/references/agents-and-runtimes.md"
+"docs/oo/references/api.md" = "oo_cli/references/api.md"
+"docs/oo/references/browser-studies.md" = "oo_cli/references/browser-studies.md"
+"docs/oo/references/chat-and-channels.md" = "oo_cli/references/chat-and-channels.md"
+"docs/oo/references/chat-workflows.md" = "oo_cli/references/chat-workflows.md"
+"docs/oo/references/compute-workflows.md" = "oo_cli/references/compute-workflows.md"
+"docs/oo/references/environments.md" = "oo_cli/references/environments.md"
+"docs/oo/references/feedback.md" = "oo_cli/references/feedback.md"
+"docs/oo/references/getting-started.md" = "oo_cli/references/getting-started.md"
+"docs/oo/references/megabrain.md" = "oo_cli/references/megabrain.md"
+"docs/oo/references/models-and-usage.md" = "oo_cli/references/models-and-usage.md"
+"docs/oo/references/operations-workflows.md" = "oo_cli/references/operations-workflows.md"
+"docs/oo/references/overview.md" = "oo_cli/references/overview.md"
+"docs/oo/references/service-workflows.md" = "oo_cli/references/service-workflows.md"
+"docs/oo/references/workflows.md" = "oo_cli/references/workflows.md"
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "src/oo_cli",
+  "docs/oo",
+  "README.md",
+  "LICENSE",
+  "SKILL.md",
+]

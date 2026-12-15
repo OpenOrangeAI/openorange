@@ -1,0 +1,250 @@
+name: Verify and Publish
+
+# Every push and pull request is verified. Only a v* tag on main publishes, once the repository is public, and only the
+# commit it names: the GitHub release, PyPI, npm and the Homebrew tap each refuse a version they already have, so a
+# published version is never replaced.
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      oo_sha256: ${{ steps.artifacts.outputs.oo_sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: "24"
+
+      - name: Run public CLI smoke tests
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Read the version; a tag must match it and be on main
+        id: meta
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, tomllib
+          py_ver = tomllib.load(open("pyproject.toml", "rb"))["project"]["version"]
+          npm_ver = json.loads(open("npm/package.json", encoding="utf-8").read())["version"]
+          assert py_ver == npm_ver, f"Version mismatch: pyproject={py_ver} vs npm={npm_ver}"
+          ref = os.environ.get("GITHUB_REF", "")
+          if ref.startswith("refs/tags/v"):
+              tag_ver = ref[len("refs/tags/v"):]
+              assert tag_ver == py_ver, f"Tag v{tag_ver} != pyproject {py_ver}"
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"version={py_ver}\n")
+          PY
+          if [[ "$GITHUB_REF" == refs/tags/* ]] && ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::${GITHUB_REF#refs/tags/} names a commit that isn't on main; only main is published."
+            exit 1
+          fi
+
+      - name: Build the wheel, sdist and standalone oo zipapp
+        id: artifacts
+        run: |
+          set -euo pipefail
+          python3 -m pip install "pip==26.3" "build==1.6.1"
+          python3 -m build --outdir dist
+          python3 scripts/build-zipapp.py zipapp/oo
+          mkdir -p npm/dist
+          cp zipapp/oo npm/dist/oo.pyz
+          echo "oo_sha256=$(cut -d' ' -f1 zipapp/oo.sha256)" >> "$GITHUB_OUTPUT"
+
+      - name: Smoke-test the built wheel, zipapp and npm wrapper
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/oo-wheel-test"
+          "$RUNNER_TEMP/oo-wheel-test/bin/pip" install dist/openorange-*.whl
+          "$RUNNER_TEMP/oo-wheel-test/bin/oo" --version
+          "$RUNNER_TEMP/oo-wheel-test/bin/openorange" --version
+          "$RUNNER_TEMP/oo-wheel-test/bin/oo" skill list >/dev/null
+          python3 zipapp/oo --version
+          node npm/bin/oo.mjs --version
+          node npm/bin/oo.mjs skill list >/dev/null
+          (cd npm && npm pack --dry-run)
+
+      # dist/ holds only the wheel and sdist, the files PyPI takes.
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-artifacts
+          path: |
+            dist/openorange-*.whl
+            dist/openorange-*.tar.gz
+            zipapp/oo
+            zipapp/oo.sha256
+            npm/dist/oo.pyz
+
+  # Nothing is released or published while this repository is private. A tag pushed meanwhile is published once it is
+  # public with: gh workflow run publish.yml --ref vX.Y.Z
+  release:
+    needs: verify
+    if: startsWith(github.ref, 'refs/tags/v') && !github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release-artifacts
+          path: artifacts
+      # The release is the tag's own commit, the one verify built; GitHub refuses a second release for a tag.
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          set -euo pipefail
+          tag="v${VERSION}"
+          gh release create "$tag" -R "$GITHUB_REPOSITORY" --verify-tag \
+            artifacts/zipapp/oo artifacts/zipapp/oo.sha256 artifacts/dist/openorange-*.whl \
+            --title "OpenOrange CLI ${tag}" \
+            --notes "OpenOrange CLI (oo) ${tag}. Install via uv tool install openorange, pip install openorange, npx openorange, or brew install OpenOrangeAI/tap/oo. Docs: https://docs.openorange.ai"
+
+  publish-pypi:
+    needs: [verify, release]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release-artifacts
+          path: artifacts
+      # Trusted Publishing; PyPI refuses a version it has.
+      - name: Publish openorange to PyPI
+        uses: pypa/gh-action-pypi-publish@ed0c53931b1dc9bd32cbe73a98c7f6766f8a527e # v1.13.0
+        with:
+          packages-dir: artifacts/dist
+
+  publish-npm:
+    needs: [verify, release]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: npm
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: "24"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release-artifacts
+          path: artifacts
+      # Trusted Publishing, with no token; npm refuses a version it has.
+      - name: Publish openorange to npm
+        working-directory: npm
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp ../artifacts/npm/dist/oo.pyz dist/oo.pyz
+          npm publish --provenance --access public
+
+  update-homebrew:
+    needs: [verify, release]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: homebrew
+    # One tap update at a time, so two tags never push from the same clone of the tap.
+    concurrency:
+      group: homebrew-tap
+      cancel-in-progress: false
+    steps:
+      - name: Add the version to OpenOrangeAI/homebrew-tap
+        env:
+          TAP_KEY: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY }}
+          VERSION: ${{ needs.verify.outputs.version }}
+          SHA256: ${{ needs.verify.outputs.oo_sha256 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${TAP_KEY:-}" ]; then
+            echo "::error::Set HOMEBREW_TAP_DEPLOY_KEY in the homebrew environment: a deploy key with write access to OpenOrangeAI/homebrew-tap."
+            exit 1
+          fi
+          ssh_dir="$RUNNER_TEMP/tap-ssh"
+          install -d -m 700 "$ssh_dir"
+          printf '%s\n' "$TAP_KEY" > "$ssh_dir/key"
+          chmod 600 "$ssh_dir/key"
+          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "$ssh_dir/known_hosts"
+          export GIT_SSH_COMMAND="ssh -i $ssh_dir/key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$ssh_dir/known_hosts"
+          git clone git@github.com:OpenOrangeAI/homebrew-tap.git "$RUNNER_TEMP/tap"
+          cd "$RUNNER_TEMP/tap"
+          # A later tag may have reached the tap first: the formula only moves forward.
+          current=$(sed -n 's/^  version "\(.*\)"$/\1/p' Formula/oo.rb 2>/dev/null || true)
+          if [ -f Formula/oo.rb ] && [ -z "$current" ]; then
+            echo "::error::Formula/oo.rb has no version line oo can read; fix the tap first."
+            exit 1
+          fi
+          if [ -n "$current" ] && [ "$(printf '%s\n%s\n' "$current" "$VERSION" | sort -V | tail -n 1)" = "$current" ]; then
+            echo "::error::The tap has oo ${current} already, not older than ${VERSION}; a published version is never replaced."
+            exit 1
+          fi
+          mkdir -p Formula
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          template = """class Oo < Formula
+            desc "OpenOrange CLI (oo) for AI agents, Sunports, VMs, models, and billing"
+            homepage "https://openorange.ai"
+            url "https://github.com/OpenOrangeAI/openorange/releases/download/v__VERSION__/oo"
+            version "__VERSION__"
+            sha256 "__SHA256__"
+            license :cannot_represent
+
+            depends_on "python@3.13"
+
+            def install
+              libexec.install "oo" => "oo.pyz"
+              (bin/"oo").write <<~SH
+                #!/bin/sh
+                export OO_AUTO_UPDATE="${OO_AUTO_UPDATE:-0}"
+                exec "#{Formula["python@3.13"].opt_bin}/python3.13" "#{libexec}/oo.pyz" "$@"
+              SH
+              bin.install_symlink "oo" => "openorange"
+            end
+
+            test do
+              assert_match version.to_s, shell_output("#{bin}/oo --version")
+            end
+          end
+          """
+          content = template.replace("__VERSION__", os.environ["VERSION"]).replace("__SHA256__", os.environ["SHA256"])
+          Path("Formula/oo.rb").write_text(content, encoding="utf-8")
+          PY
+          git config user.name "openorange-release-bot"
+          git config user.email "release-bot@openorange.ai"
+          git add Formula/oo.rb
+          git commit -m "oo ${VERSION}"
+          git push origin HEAD:main

@@ -1,0 +1,6 @@
+{
+  "id": "oo-session-hook",
+  "name": "OpenOrange sessions",
+  "description": "Report non-chat OpenClaw sessions through oo, without message or tool content.",
+  "configSchema": { "type": "object", "additionalProperties": false, "properties": {} }
+}
