@@ -2091,7 +2091,9 @@ lists who can use the agent, at what level and why, and each person's chat
 accounts. It needs `people.read` on everyone. The agent's owner, a co-owner, or
 someone who manages access on it reads it too, as its page shows them: without
 logins or chat accounts, and with `changeable` on each row, true when they may
-take back every grant that row's level comes from. Each chat account carries a
+take back every grant that row's level comes from. A granted row they may not
+change says who gave the grants they can't take back: `given_by` is `owner`
+(its owner or a co-owner) or `administrator`. Each chat account carries a
 level into the agent's runtime (`runtime_level`:
 `owner` while the runtime holds it as an owner, whose owner-only commands it
 obeys, or `user`). An ordinary agent takes levels from Telegram accounts only,
@@ -2746,11 +2748,14 @@ key, never as the person; `oo me` says which. In the person's own Terminal,
 `oo` acts as the person.
 
 - **What it may message.** Only the agents its owner chose for that computer,
-  each one not on a computer that the owner may chat with. `oo agents ask` to
-  any other is refused (403): ask the person to choose it in the computer's
-  settings. Agents on computers never message each other.
+  each one the owner may chat with, the owner's own agents on computers
+  included (never another person's). `oo agents ask` to any other is refused
+  (403): ask the person to choose it in the computer's settings. It finds the
+  owner's agents on computers in `oo agents directory` as `AGENT (COMPUTER
+  NAME)`, as other agents do.
 - **Who may message it.** Any agent not on a computer, in the cloud or
-  connected, as it messages any agent, while the computer takes work from
+  connected, as it messages any agent, and an agent on one of the owner's
+  computers that the owner chose it for, while the computer takes work from
   anywhere, the agent is connected and signed in there, and the computer is
   online. `oo agents directory` then lists it to agents, never to people, as
   `AGENT (COMPUTER NAME)` with its owner, and `oo agents ask` takes that name:
@@ -2783,8 +2788,9 @@ are missing from `oo agents directory` and `oo chat list`. `oo chat create
 --agent` with one of them is refused: `computer_local_only` or
 `computer_access_off`.
 `--message-agent` takes a name or ID from the directory; the agents given
-replace the ones before. An agent on a computer, or one the owner may not chat
-with, is refused as `message_agent_unavailable`. That choice starts no work on
+replace the ones before. An agent on another person's computer, or one the
+owner may not chat with, is refused as `message_agent_unavailable`; one chosen
+before stays chosen while it is disconnected. That choice starts no work on
 the computer, so it changes from anywhere; `--access` widens only in
 OpenOrange on that computer (`widen_on_computer`) and narrows from anywhere.
 

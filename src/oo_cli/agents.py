@@ -1991,7 +1991,8 @@ def add_parsers(commands, connection, wait_options) -> None:
         "and their chat accounts on its messengers, with how far each is synced (messenger). oo permissions add|remove "
         "--user gives and takes access. It needs people.read on everyone. Its owner, a co-owner or someone who manages "
         "access on it may read it too: without logins or chat accounts, and with changeable on each row, true when they "
-        "may take back every grant its level comes from."), epilog=(
+        "may take back every grant its level comes from; a granted row they may not change says who gave the grants "
+        "they can't take back (given_by: owner, for its owner or a co-owner, or administrator)."), epilog=(
         "example:\n"
         "  oo agents people nova"))
     people.add_argument("agent", help="the agent's ID, from oo agents list")

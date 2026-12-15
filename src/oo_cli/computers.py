@@ -25,10 +25,11 @@ def add_parsers(groups, connection) -> None:
         "Your own computers with OpenOrange for Mac: each one's name, status, who may start work there, whether its "
         "agents list the sessions started in Terminal, the coding agents found there, and the agents they may "
         "message. Only you see and change them, with your own login; an agent's key has none (person_required).\n\n"
-        "Each agent on a computer uses oo there as itself. It may message the agents you choose here: agents not on "
-        "a computer that you may chat with. Agents not on a computer, in the cloud or connected, may message it "
-        "while its computer takes work from anywhere, it is connected and signed in, and the computer is online; "
-        "a run they start asks you before it edits or runs a command.\n\n"
+        "Each agent on a computer uses oo there as itself. It may message the agents you choose here: agents that "
+        "you may chat with, your own on computers included. Agents not on a computer, in the cloud or connected, and "
+        "your agents on computers that you let, may message it while its computer takes work from anywhere, it is "
+        "connected and signed in, and the computer is online; a run they start asks you before it edits or runs a "
+        "command.\n\n"
         "Each agent runs on its own sign-in as installed, or on OpenOrange models: every model your Sunport serves, "
         "your own keys (BYOK) included, within your own limits, with its spend yours.\n\n"
         "A computer's own chats, begun in OpenOrange there or in Terminal, show on your other devices once you share "
@@ -54,7 +55,8 @@ def add_parsers(groups, connection) -> None:
         "Change one of your computers and print it as JSON. --access narrows from anywhere and widens only in "
         "OpenOrange on that computer (widen_on_computer). --message-agent gives the agents its agents may message, "
         "by name or ID as oo agents directory lists them; repeat it for each: they replace the ones before. Each is "
-        "an agent not on a computer that you may chat with; any other is refused (message_agent_unavailable). "
+        "an agent that you may chat with, not on another person's computer; any other is refused "
+        "(message_agent_unavailable). "
         "That choice starts no work on the computer, so it changes from anywhere."))
     change.add_argument("id", metavar="COMPUTER_ID", help="the computer's ID (computer_id in oo computers list)")
     change.add_argument("--name", help="its name, at most 80 characters")

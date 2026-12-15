@@ -531,16 +531,27 @@ an Entrim key named `entrim-main`, the file can contain
 {"model_name":"own-entrim-flash","route_params":{"model":"deepseek-ai/DeepSeek-V4.1-Flash-1017","credential_name":"entrim-main"}}
 ```
 
-The Sunport sets the destination, prices and limits on save. Check the
-alias in `oo models list`. Rotating the secret in a named credential leaves
-the saved rates intact. To refresh rates and token limits for the current
-model, put `{"route_params":{}}` in `change.json`. Run
-`oo models update MODEL_ID --json @change.json` with the administrative
-`model_id` from `oo models list`. The refresh keeps the selected credential.
-The personal model list may omit administrative IDs. If the catalog returns
-`model_catalog_unavailable`, the existing route is unchanged. If you see
-`model_busy`, another administrator is editing the route. Read it again
-before deciding whether to retry.
+The Sunport saves the destination, prices and token limits with the alias.
+A catalog refresh or a key rotation leaves the saved rates in place.
+
+Before updating, use **Manage providers** → **Review rates** or compare
+`oo models list` with the provider's catalog above. Match the exact
+`route_params.model` to `model_key` on the same provider. A model with
+`-Uncensored` in its ID is a separate listing. Compare input, cached input
+and output costs per token in `route_params` and the two token limits in
+`model_info`. The dashboard shows costs per million tokens.
+
+To apply current settings, put `{"route_params":{}}` in `change.json`.
+Run `oo models update MODEL_ID --json @change.json` with the administrative
+`model_id` from `oo models list`. The personal model list may omit this ID.
+The server checks the latest quote for the model on that route at save time.
+The empty patch keeps its model and credential. Check the result with
+`oo models list`.
+
+`model_catalog_unavailable` leaves the route unchanged. If another writer
+holds the route (`model_busy`), read it again before deciding whether to retry.
+If the reply times out, the write may have succeeded. Check the saved model,
+rates and limits first.
 
 Model selection and provider credential administration are separate operations.
 For OpenOrange-billed models, use the exposed controls and secret references;
