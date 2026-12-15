@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "openorange"
-version = "1.126.14"
+version = "1.126.15"
 description = "OpenOrange CLI (oo) — manage AI agents, Sunports, VMs, models, secrets, and billing from your terminal or coding agent"
 readme = "README.md"
 license = "LicenseRef-OpenOrange-Proprietary"
@@ -42,6 +42,7 @@ oo-cli = "oo_cli.main:entrypoint"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/oo_cli"]
+core-metadata-version = "2.4"
 
 [tool.hatch.build.targets.wheel.force-include]
 "docs/oo/SKILL.md" = "oo_cli/SKILL.md"
@@ -64,6 +65,7 @@ packages = ["src/oo_cli"]
 "docs/oo/references/workflows.md" = "oo_cli/references/workflows.md"
 
 [tool.hatch.build.targets.sdist]
+core-metadata-version = "2.4"
 include = [
   "src/oo_cli",
   "docs/oo",

@@ -78,7 +78,7 @@ This repository ships the standard [Agent Skills](https://docs.openorange.ai/for
 - **Website:** [https://openorange.ai](https://openorange.ai)
 - **Documentation:** [https://docs.openorange.ai](https://docs.openorange.ai)
 - **Console / Sign up:** [https://app.openorange.ai](https://app.openorange.ai)
-- **Current CLI version:** `v1.126.14`
+- **Current CLI version:** `v1.126.15`
 
 ## Security
 
