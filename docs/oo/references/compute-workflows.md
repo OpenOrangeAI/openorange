@@ -964,16 +964,23 @@ Use `--no-wait` to return the accepted job immediately and `oo jobs wait JOB_ID`
 to follow it. The move continues if the CLI stops waiting.
 
 The agent keeps its ID, channels, logins, memory, schedules, workspace, OpenClaw
-state, secrets and access, and the rest of its home folder up to 10 GB. The quote's
-`home.left` lists what stays on the old VM, which the move deletes: caches, mounted
-folders, Python packages when the processor type changes, and the largest entries over
-that limit or the new VM's room. Nothing outside the home folder moves, such as system
-packages. The finished job's `home.set_aside` lists files the new VM has its own of,
-with the folder that holds the old ones. Have the administrator copy what the
-agent needs from there before applying. The source serves during the first copy. New turns wait while the job finishes
-the copy and checks a reply on the new VM. If a check fails before cutover, the
-source resumes and the job removes the new VM. The move refuses a VM with
-attached volumes, public ingress or other managed workloads.
+state, secrets and access, plus up to 10 GB of other files in its home folder.
+A VM with attached volumes, public ingress or other managed workloads cannot move.
+
+**Before applying**, review `home.left` in the quote. It lists what stays on the
+old VM, including caches, mounted folders, Python packages when the processor
+type changes, and the largest entries over the limit or the new VM's capacity.
+Nothing outside the home folder moves, including system packages. Have the
+administrator copy anything the agent still needs to a safe place outside the
+old VM before confirming. A successful move deletes the old VM.
+
+The agent keeps serving during the first copy. New turns wait while the job
+finishes the copy and checks a reply on the new VM. If a check fails before
+cutover, the source resumes and the job removes the new VM.
+
+**After the move**, check the finished job for `home.set_aside`. If the new VM
+kept its own version of a file, this field gives the folder on the new VM
+where the administrator can find the old version.
 
 ```sh
 oo vm domains list

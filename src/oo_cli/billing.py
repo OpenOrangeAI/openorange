@@ -60,16 +60,16 @@ def add_parsers(groups, connection):
     allowance.add_argument("--set", choices=("off", "notify"), help="email at 80%% and 100%%, or turn emails off; never blocks traffic or charges overages")
     alert = commands.add_parser("alert", parents=[connection], help="show or change the low-balance alert",
                                 description=(
-        "Without options, print the low-balance alert: the balance below which the dashboard warns its "
-        "administrators (belowUsd, in US dollars), who set it and when. belowUsd null is OpenOrange's own warning, "
-        "below 20% of the last top-up. --below sets it in US dollars; --default goes back to OpenOrange's warning."), epilog=(
+        "Without options, print the low-balance alert in US dollars (belowUsd), who set it and when. "
+        "--below sets the threshold in US dollars. --off and --default restore OpenOrange's own warning "
+        "below 20% of the last top-up."), epilog=(
         "examples:\n"
         "  oo billing alert\n"
         "  oo billing alert --below 25\n"
-        "  oo billing alert --default"))
+        "  oo billing alert --off"))
     change = alert.add_mutually_exclusive_group()
     change.add_argument("--below", metavar="USD", help="warn below this balance, in US dollars, such as 25 or 12.50")
-    change.add_argument("--default", action="store_true", help="go back to OpenOrange's own warning")
+    change.add_argument("--default", "--off", action="store_true", help="go back to OpenOrange's own warning")
     commands.add_parser("top-up", parents=[connection], help="ask for a free trial's next free top-up", description=(
         "Ask OpenOrange for a free trial's next free top-up, as Top up for free on Billing does. A trial "
         "gets one while it has one left (trial.topUpsLeft in oo billing balance, null without a limit; none once the "

@@ -678,13 +678,16 @@ search (`billing.read`), and the reliability snapshot.
 
 ```bash
 oo billing alert --below 25
-oo billing alert --default
+oo billing alert --off
 oo billing top-up
 ```
 
-`oo billing alert` shows or sets the balance, in US dollars, below which the
-dashboard warns its administrators; `--default` goes back to OpenOrange's
-own warning, below 20% of the last top-up. `oo billing top-up` asks
+`oo billing alert` shows or sets the low-balance threshold in US dollars.
+On paid prepaid teams, OpenOrange emails the owner and billing admins when
+the balance falls below the team's highest configured threshold. Trial teams
+keep their existing notifications. `--off` and `--default` clear the custom
+threshold for this Sunport. Billing still shows OpenOrange's own warning below
+20% of the last top-up when no custom threshold is set. `oo billing top-up` asks
 OpenOrange for a free trial's next top-up once its balance is used up, its
 cooldown has passed, it has one left and the trial hasn't ended
 (`top_up_not_available` otherwise; in `oo billing balance`, `trial.topUpsLeft`
