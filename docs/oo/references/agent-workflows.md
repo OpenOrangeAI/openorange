@@ -2675,6 +2675,7 @@ OpenOrange's own Google app offers only Gmail labels and Drive files you choose
 person a Sunport administrator can set up the organization's own Google app (below).
 Give the returned URL to the person and check
 `oo connections status REQUEST_ID`. Only that person completes the named-agent and Google browser consent.
+Clem makes such a link for whoever asks it, a member too: a member's opens for them alone.
 The link binds neither an OAuth token nor the last person who spoke to the agent.
 
 Where a Sunport administrator set the organization's own Google app (the catalog's
@@ -2684,12 +2685,33 @@ limits; Google's rules for that app apply. Without one it answers
 `google_own_client_missing`. An agent's request without `--client`, as a connected assistant's,
 gets OpenOrange's app when it offers every capability asked for, else the organization's
 where one is set; the person sees which on the link's page and may pick the other there,
-which the Sunport checks as a request on that app. The administrator manages it with `oo connections google
-client show` (the `redirect_uri` and `javascript_origin` to register in Google Cloud),
-`client set --file client.json [--picker-key-file FILE|-]` and `client clear --yes`;
-a new client ID or clearing it ends the connections made with it. The client file,
-secret and Picker key never go in chat or an argument. Grants, approvals and
+which the Sunport checks as a request on that app. Grants, approvals and
 disconnect are the same on either app.
+
+#### An organization's own Google app
+
+A Sunport administrator sets it once, for everyone. Take them through it one step at a
+time, each with its link:
+
+1. In a Google Cloud project, turn on the APIs people will use
+   (https://console.cloud.google.com/apis/library): Gmail, Calendar, Drive, Docs,
+   Sheets, Slides, People, Tasks.
+2. Under Audience (https://console.cloud.google.com/auth/audience), choose Internal when
+   everyone has an account in their Google Workspace. Otherwise, as with personal Gmail
+   addresses, choose External and publish the app: up to 100 people can connect, past
+   Google's warning that it isn't verified. Left in testing, its connections end after
+   7 days.
+3. Create a client of type Web application
+   (https://console.cloud.google.com/auth/clients) with the `redirect_uri` and
+   `javascript_origin` that `oo connections google client show` prints, and download its
+   JSON file. Clem may print these for an administrator who asks.
+4. They upload that file themselves in Settings › Connections › Your organization's
+   Google app (`/settings/connections/google`), or run `oo connections google client set
+   --file client.json [--picker-key-file FILE|-]`. The client file, secret and Picker key
+   never go in chat or an argument.
+
+A new client ID, or `oo connections google client clear --yes`, ends the connections made
+with it.
 
 `oo connections list` shows the exact handles and capabilities granted to the
 agent. Browse actions with `oo connections catalog --service SERVICE`, inspect an

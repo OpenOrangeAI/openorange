@@ -295,34 +295,30 @@ ask for it.
 `oo connections catalog` lists the service capabilities. Request only the access
 needed, naming each one:
 `oo connections google --capability calendar.read --capability drive.file`.
-None is requested by default. Each capability in the catalog says whether this
-Sunport may request it (`available`), and that decides what is offered here. On
-OpenOrange, reading Gmail, Gmail drafts, organizing mail, Gmail
-settings and reading, editing or sharing the whole Drive are temporarily unavailable,
-and a connection that still holds one can't use it; for Drive, Drive files you choose
-(`drive.file`) is the alternative. Google lets OpenOrange offer the sensitive ones
-(Calendar, Docs, Sheets, Slides, Contacts, Tasks, sending mail) to everyone once it has
-verified them. Others answer `google_capability_unavailable`, though this person and
-agent may renew a sensitive one they held before, for the same Google account.
+None is requested by default. Each capability in the catalog says whether OpenOrange's
+own Google app offers it here (`available`): Gmail labels and Drive files you choose
+(`drive.file`). Reading or sending Gmail, Calendar, Docs, Sheets, Slides, Contacts and
+Tasks take the organization's own Google app (below), which an agent's request without
+`--client` uses by itself once it is set. Until then it answers
+`google_capability_unavailable` with the page where an administrator sets it.
 Show the returned browser link to the person;
 never ask for a Google password, OAuth code, client file or token in chat. They sign into
 the Sunport, review the exact named agent and service permissions, then approve
 Google in that same browser. `oo connections status REQUEST_ID` follows completion.
 
-A temporarily unavailable permission's catalog `instead` says what to do, and so
-does the refusal, which also names what its service still offers: ask the person
+Until that app is set, the catalog's `instead` says what to do, and so does the
+refusal, which also names what its service still offers: ask the person
 to attach or paste the email; send
 only after their approval where Send Gmail is offered, or give them a compose link
 (`https://mail.google.com/mail/?view=cm&fs=1&to=…&su=…&body=…`, URL-encoded, short
 bodies only); write a search, or filter XML they save and import; or use Drive files you
 choose. These are limits: never work around them.
 
-OpenOrange's own Google app offers only Gmail labels and Drive files you choose. For
-anything more, tell the person a Sunport administrator may set their organization's own
-Google app (OAuth client). `oo connections google client show` prints the `redirect_uri` and
-`javascript_origin` they register in Google Cloud; `oo connections google client set
---file client.json` sets it from Google's downloaded client file, with an optional
-Picker key from `--picker-key-file FILE` (`-` reads standard input), never an argument;
+An administrator sets the organization's own Google app (OAuth client) once, for
+everyone: take them through
+[the steps](references/agent-workflows.md#an-organizations-own-google-app), one at a time.
+When a member asks Clem for a permission that needs it, Clem tells the administrators it
+can reach in a chat app, and tells that member once it is set.
 `oo connections google client clear --yes` removes it. A new client ID, or clearing it,
 ends the connections made with it; a new secret alone keeps them. Never ask for the
 client file, secret or key in chat: the administrator runs these or uses Settings ›
@@ -377,8 +373,8 @@ API and MCP tools `connect_google`, `google_connection_status`, `google_connecti
 enforce the same grants. MCP catalog calls accept `service` or `operation`; action
 calls take `connection_id`, `operation` and `parameters`. The bounded
 `gmail_search` / `gmail_read` tools and `oo connections gmail-search` / `gmail-read`
-remain available for existing read-only workflows. They need `gmail.read`: where it is
-temporarily unavailable, they and any action that needs a permission the connection
+remain available for existing read-only workflows. They need `gmail.read`: where it
+isn't offered, they and any action that needs a permission the connection
 lacks and the Sunport doesn't offer answer `google_capability_unavailable` with what
 to do instead.
 
