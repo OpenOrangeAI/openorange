@@ -693,12 +693,16 @@ the key's alias (an agent's key is named by the agent's ID; `null` for requests
 without a key), its requests, the last one (`lastSeen`) and what they cost. The
 requests themselves are in `oo requests list --query userId=USAGE_ID`, one
 usage ID from the person's `usageIds` at a time, where each row names its
-`key_alias` and the agent runtime that sent it (`runtime_agent_id`).
+`key_alias` and the agent runtime that sent it (`runtime_agent_id`). With
+`keyAliasMode=contains`, `keyAlias` searches as the Requests page's search box
+does: all of a person's requests by their name or email at once, or an agent's
+or API key's by its name.
 
 ```bash
 oo people get PERSON_ID
 oo api request GET /people/PERSON_ID --query range=today
 oo requests list --query userId=mattermost:USER_ID --query keyAlias=AGENT_ID
+oo requests list --query keyAlias="PERSON NAME" --query keyAliasMode=contains
 ```
 
 An agent reads its own spend with `oo me usage`: this month and last month, or

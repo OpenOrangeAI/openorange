@@ -93,6 +93,9 @@ its number of `replies`, and
 sum at the top. `oo feedback show FEEDBACK_ID` prints the thread and marks your
 report's replies read. If the person is waiting right now, `--wait 300` waits
 up to five minutes for the team's next reply. Answer the team with
-`oo feedback reply`. A Sunport not connected to
+`oo feedback reply`. If the team has closed the report, replies fail with
+`feedback_closed`. Use `oo feedback send` for a new problem or if the same
+problem happens again after closure. You can mention the earlier report's ID.
+A Sunport not connected to
 OpenOrange keeps its reports to itself (`status: local`): the team doesn't see
 them, and `oo feedback reply` fails with `feedback_not_sent`.

@@ -125,8 +125,10 @@ along the request's way, answers `agent_message_cycle`: answer in your reply
 instead, which goes back to whoever asked.
 
 `--mode read_only` lets an agent read. OpenClaw and Hermes can also write
-reply files in a folder for that run. Find the file ID with `oo chat get`
-and save it with `oo chat download THREAD_ID FILE_ID --output FILE`.
+reply files in a folder for that run, and OpenClaw can return a file already
+in its workspace, though not one under a dot folder or its instructions or
+memory. The answer lists its files in `message.files`, each with its
+`oo chat download THREAD_ID FILE_ID --output FILE` command.
 `--mode full_access` asks for every tool and is refused (403) where your
 access only reads. Without a mode, a person's own sign-in or key works as
 fully as their level allows. A managed agent's key defaults to full access
@@ -395,7 +397,10 @@ four kinds:
 `--recent` is a snapshot with a rolling 24-hour history window, not just
 "today": completed conversation runs qualify by `ended_at`, chat-app days by
 `last_turn_at` and reported work by `updated_at`. Unfinished conversation runs
-and reported work remain included even when older. Times are UTC; `started_at`
+and reported work remain included even when older, until they have had no news
+for 7 days (a run: its start or its conversation's latest message; work and a
+session: their last report). Then they leave the list, stored as they were, and
+their next news brings them back. Times are UTC; `started_at`
 says when work began, not why it qualifies as recent. Printed rows remain in
 a terminal's scrollback: run the command again for a fresh snapshot.
 This is a query window, not a data-deletion policy or a full history browser.
@@ -603,7 +608,9 @@ AGENT_PROFILE hooks install --for claude-code pi` or `oo --token-file FILE hooks
 install --for claude-code pi`. Status names the reference. Changing the default
 profile does not move their reports; update preserves the installed reference.
 A harness started as its agent (OpenOrange for Mac, `oo serve`) reports as that
-agent. An unavailable approved credential skips the report, never falls back to
+agent. An agent on a person's computer reports only its own harness's sessions:
+another harness it starts, such as Codex run from Pi's shell, inherits its key,
+and the Sunport refuses that report (400), so it shows nowhere. An unavailable approved credential skips the report, never falls back to
 a saved login or the current profile. Codex, OpenCode, Hermes and OpenClaw
 reporters installed while this computer connects no agent to the Sunport keep no
 reference. When oo updates itself, it gives a reporter installed without a

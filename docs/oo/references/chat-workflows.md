@@ -170,7 +170,11 @@ can't switch to it at all (`not_offered`). Each model
 also has its `name`, `provider`, `context_window` (`null` when not stated),
 `inputs` (`image` when it reads images), `tool_calling`, `privacy` and
 `uncensored` where known, and `price` in USD per million input and output
-tokens where OpenOrange lists one. On a free trial, a model the trial leaves
+tokens when you can read billing and OpenOrange lists both. `price.input` and
+`price.output` are the standard rates. When a rate changes with prompt size or
+peak hours, `price.input_range` or `price.output_range` gives its low and high
+in that order. See `oo models usage --mine` for thresholds and UTC hours.
+On a free trial, a model the trial leaves
 out has `not_in_trial: true`: a message may still choose it, and the closest
 model the trial includes, from the same family where the trial has one, answers
 it; buying credit, any amount, unlocks it. A routing pool also has `routing`, with its

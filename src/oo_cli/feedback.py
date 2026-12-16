@@ -129,9 +129,10 @@ def add_parser(groups, connection) -> None:
     show.add_argument("--wait", type=int, default=0, metavar="SECONDS",
                       help=f"poll for the team's next reply while someone is waiting now (at most {MAX_WAIT} seconds)")
     show.add_argument("--app", help=f"App HTTPS origin (default: {APP})")
-    reply = commands.add_parser("reply", parents=[connection], help="answer the OpenOrange team in a report's thread",
+    reply = commands.add_parser("reply", parents=[connection], help="add details or answer the team in an open report",
                                 description=(
-        "Add a message to a report's thread for the OpenOrange team: an answer to their question, or more detail. "
+        "Reply in an open report with details about the same problem or an answer to the OpenOrange team. "
+        "For a new problem or one that happens again after the report was closed (feedback_closed), use oo feedback send. "
         "It goes with your name, as the report did. A Sunport not connected to OpenOrange can't send one "
         "(feedback_not_sent)."), epilog=(
         "examples:\n"

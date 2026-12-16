@@ -15,7 +15,7 @@ from urllib.parse import quote
 from .arguments import bounded_number
 from . import (__version__, acp, agent_access, agent_channels, agent_connections, agent_management, agent_models, agent_secrets, agents, api_access,
                api_keys, apps, artifacts, auth, backups, billing, browsers, buzz, catalog, claim, confirm, computers, connect,
-               clem_changes, credentials, environments, feedback, github, google_connections, inbox, jobs, machines, me, megabrain, model_admin, model_key,
+               clem_changes, credentials, docs, environments, feedback, github, google_connections, inbox, jobs, machines, me, megabrain, model_admin, model_key,
                move_in,
                namespace, observability, people, person_access, request_reads, serve, servers, service_catalog, session, skill, slack_app,
                sunport,
@@ -505,6 +505,7 @@ def build_parser() -> argparse.ArgumentParser:
     vm.add_parser(groups, connection, wait_options)
     environments.add_parsers(groups, connection)
     namespace.add_parsers(groups, connection)
+    docs.add_parser(groups, connection)
     feedback.add_parser(groups, connection)
     browsers.add_parsers(groups, connection)
     apps.add_parsers(groups, connection)
@@ -830,7 +831,8 @@ def build_parser() -> argparse.ArgumentParser:
                 "is one that ended because the agent's runtime restarted under it, until a later turn begins there; a "
                 "scheduled run that ended so (kind session, title Scheduled run) has it too, with --recent. "
                 "Work it reports itself (kind work: "
-                "oo agents work) has its title and status. AGENT is a name or ID, as oo agents directory lists it; "
+                "oo agents work) has its title and status. A task not ended that has had no news for 7 days is left "
+                "out until its next news. AGENT is a name or ID, as oo agents directory lists it; "
                 "without it, every agent whose activity you may see that has runs to show, yours included. Look "
                 "here before you hand an agent a task, to see whether it is busy. Another agent's needs "
                 "agents.activity on it, which its "
@@ -1490,6 +1492,8 @@ def run(args, workflow_credential=None) -> int:
         return namespace.run(args, credential)
     if args.group == "clem":
         return clem_changes.run(args, credential)
+    if args.group == "docs":
+        return docs.run(args, credential)
     if args.group == "teams":
         return teams.run(args, credential)
     if args.group == "secrets":

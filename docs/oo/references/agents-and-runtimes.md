@@ -132,7 +132,11 @@ for their own, owner level on it for all of them; a call that names no person
 is refused. OpenOrange records who made
 each job and where it posts; the job itself stays in the runtime. A job the
 agent made outside Schedules shows to owner level, with no maker. The job is an
-agent turn with no tools that writes the message. Hermes isn't supported yet:
+agent turn with no tools that writes the message. In a chat app, the agent's
+owner may also have it make a job with `automations` itself, in their direct
+message with the agent, on OpenClaw 2026.12.12 or later: that job runs the
+agent's tools and commands, which only the owner may give. Anyone else, and the
+owner in a group or channel, gets a reminder through `schedules`. Hermes isn't supported yet:
 its job API runs a job with the agent's own tools, more than a person who only
 chats with it has.
 

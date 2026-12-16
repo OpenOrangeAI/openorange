@@ -11,18 +11,18 @@ Use `oo` from your terminal or from coding agents (**Claude Code**, **Codex**, *
 ## Install
 
 Run one of the following in an empty directory. The Python and Node commands verify the
-download against the SHA-256 checksum from [release v1.126.20](https://github.com/OpenOrangeAI/openorange/releases/tag/v1.126.20).
+download against the SHA-256 checksum from [release v1.126.21](https://github.com/OpenOrangeAI/openorange/releases/tag/v1.126.21).
 
 ### Python 3.11+ (`uv` or `pip`)
 
 ```bash
-curl -fsSLO https://github.com/OpenOrangeAI/openorange/releases/download/v1.126.20/openorange-1.126.20-py3-none-any.whl &&
-curl -fsSLO https://github.com/OpenOrangeAI/openorange/releases/download/v1.126.20/openorange-1.126.20-py3-none-any.whl.sha256 &&
-shasum -a 256 -c openorange-1.126.20-py3-none-any.whl.sha256 &&
-uv tool install ./openorange-1.126.20-py3-none-any.whl
+curl -fsSLO https://github.com/OpenOrangeAI/openorange/releases/download/v1.126.21/openorange-1.126.21-py3-none-any.whl &&
+curl -fsSLO https://github.com/OpenOrangeAI/openorange/releases/download/v1.126.21/openorange-1.126.21-py3-none-any.whl.sha256 &&
+shasum -a 256 -c openorange-1.126.21-py3-none-any.whl.sha256 &&
+uv tool install ./openorange-1.126.21-py3-none-any.whl
 ```
 
-For `pip` in a virtual environment, replace the last line with `python -m pip install ./openorange-1.126.20-py3-none-any.whl`.
+For `pip` in a virtual environment, replace the last line with `python -m pip install ./openorange-1.126.21-py3-none-any.whl`.
 For the latest version on PyPI, run `uv tool install openorange` or `python -m pip install openorange`.
 
 ### Node 18+ (`npx` or global npm)
@@ -30,15 +30,15 @@ For the latest version on PyPI, run `uv tool install openorange` or `python -m p
 The wrapper runs the bundled CLI with Python 3.11+ on your PATH or `OPENORANGE_PYTHON`.
 
 ```bash
-curl -fsSLO https://github.com/OpenOrangeAI/openorange/releases/download/v1.126.20/openorange-1.126.20.tgz &&
-curl -fsSLO https://github.com/OpenOrangeAI/openorange/releases/download/v1.126.20/openorange-1.126.20.tgz.sha256 &&
-shasum -a 256 -c openorange-1.126.20.tgz.sha256 &&
-npx --offline --ignore-scripts --yes --package=./openorange-1.126.20.tgz oo --help
+curl -fsSLO https://github.com/OpenOrangeAI/openorange/releases/download/v1.126.21/openorange-1.126.21.tgz &&
+curl -fsSLO https://github.com/OpenOrangeAI/openorange/releases/download/v1.126.21/openorange-1.126.21.tgz.sha256 &&
+shasum -a 256 -c openorange-1.126.21.tgz.sha256 &&
+npx --offline --ignore-scripts --yes --package=./openorange-1.126.21.tgz oo --help
 ```
 
 For the latest published npm version, run `npx @openorangeai/openorange --help`
 or `npm install -g @openorangeai/openorange`. For a global install of the verified
-archive, replace the last line with `npm install --global --offline --ignore-scripts ./openorange-1.126.20.tgz`.
+archive, replace the last line with `npm install --global --offline --ignore-scripts ./openorange-1.126.21.tgz`.
 
 ### Homebrew (latest on macOS and Linux)
 
@@ -94,7 +94,7 @@ This repository ships the standard [Agent Skills](https://docs.openorange.ai/for
 - **Website:** [https://openorange.ai](https://openorange.ai)
 - **Documentation:** [https://docs.openorange.ai](https://docs.openorange.ai)
 - **Console / Sign up:** [https://app.openorange.ai](https://app.openorange.ai)
-- **Current CLI version:** `v1.126.20`
+- **Current CLI version:** `v1.126.21`
 
 ## Security
 

@@ -6,6 +6,33 @@ Send one report per OpenOrange problem or missing feature. Read
 [feedback](feedback.md), or `oo skill feedback`, to decide what to send and
 how to follow the receipt and replies.
 
+## Review a security report
+
+An administrator with `sunport.root` can open Security or run `oo sunport security`.
+Agents cannot make these decisions, even with delegated access. To see the
+audit switch, you also need `audit.read`. To see security updates and
+maintenance access, you need `settings.read`. An empty inbox says nothing
+about coverage.
+
+Keep the evidence locally. Import only the summary fields shown on Security.
+Use the dates of the actual report and its lowercase SHA-256 digest. The source is a label supplied by the administrator. OpenOrange
+does not start a tool, fetch a report or authenticate its author.
+
+```sh
+oo sunport security --import-summary report.json
+oo sunport security --claim manual/sunport/recovery REVISION
+oo sunport security --import-summary recheck.json
+oo sunport security --resolve manual/sunport/recovery NEW_REVISION
+oo sunport security --check manual/sunport/recovery
+```
+
+Use the current `revision` for each decision. `--release` gives up the review.
+Only the reviewer may close it, after a later, complete and unexpired check of
+the same source, component and control has no findings. Closure applies to
+that report alone. Later findings reopen the review without an owner.
+`--check` reads without changing anything. It returns 1 if any named scope is
+missing or its state is neither `clear` nor `closed`. Check each required scope.
+
 ## Sunport settings and backups
 
 ```sh
@@ -376,11 +403,10 @@ refresh Backups before retrying: the restore may still finish.
 
 Account signup and Sunport creation use the OpenOrange App, reached with
 `oo login`. Use `--sunport https://sunport.example` to sign in directly to an
-existing Sunport.
-For this login flow, the CLI gets its credential directly from the Sunport
-after browser consent; the App never receives it. For a new browser-free trial,
-use `oo start`, then `oo claim` to keep it. A Sunport's API inventory does not
-create Cloud Sunports.
+existing Sunport. For this login flow, the CLI gets its credential directly from
+the Sunport after browser consent; the App never receives it. For a new
+browser-free trial, use `oo start`, then `oo claim` to keep it. A Sunport's API
+inventory does not create Cloud Sunports.
 
 Audited request content uses POST `/api/v1/requests/:requestId/content` with an
 explicit `plaintext_view`, `instance_reveal` or `customer_reveal` action, as

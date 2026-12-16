@@ -149,7 +149,7 @@ reference before acting; do not preload every reference for an ordinary task.
 | Run local workflows | `oo workflows --help` | [workflows](references/workflows.md) |
 | Megabrain: company knowledge, read long sources, keep sources and chat attachments, publish packets with quotes or live HTML artifacts, read a `megabrain:` reference | `oo megabrain status`, `oo megabrain --help` | [megabrain](references/megabrain.md) |
 | API transport, errors, jobs, identity and permissions | `oo api routes --json` | [api](references/api.md) |
-| Product surfaces and Sunport terminology | `oo --help` | [overview](references/overview.md) |
+| What OpenOrange can do, where to click, who may; Sunport terminology | `oo docs`, `oo docs PAGE` | [overview](references/overview.md) |
 | Agent templates, runtime placement and state | `oo agents --help` | [agents-and-runtimes](references/agents-and-runtimes.md) |
 | Chat access, pairing, opening Mattermost to everyone, another agent's Slack bot, Zed, Buzz and conversation evidence | `oo agents channels --help`, `oo acp --help`, `oo buzz` | [chat-and-channels](references/chat-and-channels.md) |
 | Served models, configuration, usage, charges and failed-call diagnostics | `oo me usage`, `oo requests failed`, `oo models --help` | [models-and-usage](references/models-and-usage.md) |
