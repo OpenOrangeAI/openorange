@@ -175,7 +175,7 @@ oo jobs get <job-id>
 oo jobs wait <job-id> --timeout 300
 oo agents hold <agent-id> --reason "<why>"
 oo agents release <agent-id>
-oo agents owner <agent-id> <person-id>
+oo agents owner AGENT_ID PERSON_ID
 oo agents owner-access --set chat
 oo agents config get <agent-id>
 oo agents config set <agent-id> <key> <json-or-text>
@@ -801,6 +801,37 @@ flag in its terminal output. Only promise a chat outcome when bound.
 Use `--json @FILE` for structured bodies. Non-secret bodies may come from
 `--json @-`; secrets must not appear in command arguments, chat or logs.
 Credentials created by the CLI require an explicit protected output file.
+
+## Messages to another Sunport
+
+[Asking across Sunports](agent-workflows.md) uses the
+local API. `GET /api/v1/peers` lists the caller's approved connections in
+`peers`. Send one pair's `local_agent_id` and `origin`
+unchanged in each JSON request.
+
+- `POST /api/v1/peers/agents` lists the remote agents shared with that identity.
+- `POST /api/v1/peers/ask` also takes a remote `agent_id`, a `message` of up to
+  32,000 characters, an optional `thread_id` and `wait_seconds` (1–120, default 10).
+- `POST /api/v1/peers/result` takes the pair and the returned `agent_id`,
+  `thread_id` and `run_id`. Both task calls return those IDs, `status`
+  (`running` or `completed`) and the `answer` when one was written.
+
+For [shared knowledge](megabrain.md), send
+the same pair. Each response identifies the other Sunport by its `origin`.
+
+- `POST /api/v1/peers/knowledge/search` takes optional `query`, `kind` and
+  `cursor`. It returns `items` and `nextCursor`.
+- `POST /api/v1/peers/knowledge/read` takes a result's `ref` and an optional
+  `passage`. It returns one `item` with its text.
+- `POST /api/v1/peers/knowledge/copy` takes an artifact's `ref`,
+  `includeHtml: true` and an optional `title`. It returns the original `ref`
+  and the new private `artifact`.
+
+On the sharing Sunport, the item's owner uses
+`GET /api/v1/megabrain/shares?ref=ITEM_REF` to check eligible `bindings`.
+To change access, `PUT /api/v1/megabrain/shares` takes `ref`, `bindingId`
+and `shared`. Granting access to a published artifact also requires
+`includeHtml: true`. Check the binding and the full HTML before granting.
 
 ## Keep oo current
 

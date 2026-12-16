@@ -365,8 +365,8 @@ def media_selection(snapshot: dict, selection: dict, media: dict[str, dict[str, 
 
 
 def as_served(value: str, served) -> str:
-    """MODEL[@LEVEL],... with each model named as SERVED has it: a name copied from a Sunport not yet updated may have
-    a route before the model, which goes when only the model after it is served."""
+    """MODEL[@LEVEL],... with each model named as SERVED has it: a name copied from a model's route has the route
+    before the model, which goes when only the model after it is served."""
     def one(item: str) -> str:
         alias, at, level = item.partition("@")
         _, slash, model = alias.partition("/")

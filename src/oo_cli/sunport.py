@@ -29,6 +29,7 @@ CHAT_COMMANDS = {
     "answer": "answer a task question and resume its existing session",
     "follow": "print a conversation's events as they happen",
     "terminal": "the line that goes on with a conversation in its agent's VM's terminal",
+    "fork": "go on from a conversation in a new one, with any agent; the conversation stays as it is",
     "rename": "give a conversation a name; its agent no longer names it",
     "archive": "archive a conversation: it leaves the list and takes no more messages",
     "delete": "delete a conversation and its messages for good",
@@ -230,6 +231,7 @@ def add_parsers(groups, connection):
         "  oo chat send THREAD_ID --file recording.mp4 --message \"Cut the intro\"\n"
         "  oo chat follow THREAD_ID --run RUN_ID\n"
         "  oo chat get THREAD_ID\n"
+        "  oo chat fork THREAD_ID --agent research\n"
         "  oo chat rename THREAD_ID --title \"Launch plan\"\n"
         "  oo chat archive THREAD_ID\n"
         "  oo chat list --archived\n"
@@ -294,9 +296,10 @@ def add_parsers(groups, connection):
                                 description=(
         "A group chat is a conversation of several people and an agent. Its agent answers a message that mentions "
         "it, @ and its name or id, or no one (unless its owner set answers mentions), and works for the person who "
-        "wrote it, who needs chat access to it: without it, a message that mentions no one goes to the people only. "
-        "A message that mentions only people, @ and their name, is for them. Everyone in the group reads every "
-        "message and answer. Its creator owns it: the owner adds and removes people and its agent (one for now, "
+        "wrote it, who needs chat access to it: without it, a message that mentions no one asks no agent. "
+        "A message that mentions only people, @ and their name, is for them. The agent reads those too, the next "
+        "time someone asks it there. Everyone in the group reads every message and answer. Its creator owns it: the "
+        "owner adds and removes people and its agent (one for now, "
         "which the owner may chat with), sets which messages the agent answers and passes the group to another "
         "person in it; anyone in it renames it (oo chat rename), and anyone may leave; an owner who leaves passes it "
         "to the person in it longest. Anyone may hide it: it leaves their own oo chat list until something newer "
@@ -335,8 +338,8 @@ def add_parsers(groups, connection):
     answers = group_commands.add_parser("answers", parents=[connection],
                                         help="set which messages a group's agent answers (its owner)",
                                         description="all: a message that mentions the agent or no one, as a new group "
-                                                    "does. mentions: only a message that mentions it; one that mentions "
-                                                    "no one goes to the people.")
+                                                    "does. mentions: only a message that mentions it; it reads the "
+                                                    "others the next time someone asks it.")
     answers.add_argument("thread_id", type=lambda value: str(UUID(value)), help="the group's ID")
     answers.add_argument("answers", choices=("all", "mentions"), help="all or mentions")
     owner = group_commands.add_parser("owner", parents=[connection],
@@ -376,6 +379,19 @@ def add_parsers(groups, connection):
                                       "goes with --model, and the conversation keeps it")
             command.add_argument("--idempotency-key", help="reuse the same key when reconciling an uncertain submission "
                                  "(a new one each send by default)")
+        if name == "fork":
+            command.description = (
+                "Start a conversation of your own with everything said in this one, or said up to one message, and print it "
+                "as JSON. This one goes on as it is, its reply in progress too. The agent you go on with, whatever its "
+                "runtime, reads what was said; send it the next message with oo chat send. A message of your own given with "
+                "--message is left out, and its text printed as draft, to change or send again; any other is the last one "
+                "kept. While a reply is in progress, a fork of the whole conversation ends before the question it answers, "
+                "which is then the draft. oo chat get shows what a conversation was forked from (forked_from) and its own "
+                "forks (forks). You need to be able to read the conversation and to chat with the agent.")
+            command.add_argument("--message", dest="message_id", metavar="MESSAGE_ID",
+                                 help="fork at this message, by its ID from oo chat get (the whole conversation by default)")
+            command.add_argument("--agent", help="the agent to go on with (the conversation's own by default)")
+            command.add_argument("--title", help="the new conversation's name (by default this one's, until its agent names it)")
         if name == "rename":
             command.description = ("Give the conversation a name, up to 200 characters, and print it as JSON. An agent "
                                    "names a conversation itself after its first answer, unless it has a name; once a "
@@ -630,6 +646,10 @@ def _run(args, credential):
                     "idempotency_key": args.idempotency_key or str(uuid4())}, "idempotent": True}
             elif command == "abort":
                 method, path, options = "POST", path + "/abort", {"json_value": {}}
+            elif command == "fork":
+                method, path = "POST", path + "/fork"
+                options = {"json_value": {name: value for name, value in (
+                    ("message_id", args.message_id), ("agent_id", args.agent), ("title", args.title)) if value}}
             elif command == "archive":
                 method, path = "POST", path + "/archive"
             elif command == "delete":

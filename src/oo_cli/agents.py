@@ -67,6 +67,7 @@ ACTIVITY = "/api/v1/agent-activity"
 # The activity stream sends a keep-alive every 15 seconds: a read waits through two missed ones.
 FOLLOW_READ_SECONDS = 45
 OWNER_ACCESS = "/api/v1/agent-owner-access"
+OWNER_CHANGE_WARNING = "Changing an agent's owner removes its identity and approved destinations from Agent trust."
 NAME_MAX = 80
 PURPOSE_MAX = 1024
 # The API's limits on an agent's card: the text it keeps, and what it takes before tidying it.
@@ -432,14 +433,18 @@ def config(args, credential) -> int:
     return 0
 
 
+def owner_id(value: str) -> str:
+    person = value.strip().lower()
+    if not PERSON_ID.fullmatch(person):
+        raise CliError("invalid_arguments", "Give the person's ID (employeeId in oo people list), or --none for no owner.")
+    return person
+
+
 def owner(args, credential) -> int:
     """Make a person the agent's owner, or with --none leave it without one, and print what the Sunport says."""
-    person = (args.person or "").strip().lower()
-    if args.none == bool(person) or (person and not PERSON_ID.fullmatch(person)):
-        raise CliError("invalid_arguments", "Give the person's ID (employeeId in oo people list), or --none for no owner.")
     return transport.run_request(transport.Request(
         method="PUT", path=f"/api/v1/agents/{quote(args.agent, safe='')}/owner", base_url=credential.origin,
-        token=credential.token, json_value={"ownerEmployeeId": person or None}))
+        token=credential.token, json_value={"ownerEmployeeId": args.person}))
 
 
 def owner_access(args, credential) -> int:
@@ -464,14 +469,34 @@ def dollars(value: str) -> float:
     return amount
 
 
+def capacity_entry(catalog: dict, where: dict) -> tuple[dict, dict, dict]:
+    """The provider, region and size the capacity catalog lists for WHERE (their IDs); {} for one it doesn't list."""
+    def entry(items, key):
+        return next((item for item in items or [] if isinstance(item, dict) and item.get("id") == where.get(key)), {})
+    provider = entry(catalog.get("providers"), "provider")
+    region = entry(provider.get("regions"), "region")
+    return provider, region, entry(region.get("sizes"), "size")
+
+
+def month_usd(size: dict) -> str | None:
+    """What a capacity catalog's size costs a month in US dollars; None when it lists no price in dollars."""
+    price = size.get("monthlyPrice") if isinstance(size.get("monthlyPrice"), dict) else {}
+    if isinstance(size.get("monthlyListUsd"), str):
+        return size["monthlyListUsd"]
+    listed = isinstance(price.get("amount"), (int, float)) and price.get("currency") == "USD"
+    return format(price["amount"], ".2f") if listed else None
+
+
+def vm_monthly(usd: str, priced: dict) -> str:
+    """A VM's compute price a month in dollars, said as people see it: at list price while compute isn't charged."""
+    return f"${usd} a month for its VM" + ("" if priced.get("priceBasis") == "charged" else " at list price")
+
+
 def network_mode(catalog: dict, where: dict) -> dict:
     """How a new agent's VM at WHERE (provider, region and size) is asked for, as the New agent form starts it: on
     OpenOrange capacity (separatelyBilledVm false), where its size has room without a public IP, without one
     (networkMode private_nat), as a free trial's agent VM there must be. Elsewhere, with a public IP, the default."""
-    def entry(items, key):
-        return next((item for item in items or [] if isinstance(item, dict) and item.get("id") == where.get(key)), {})
-    provider = entry(catalog.get("providers"), "provider")
-    size = entry(entry(provider.get("regions"), "region").get("sizes"), "size")
+    provider, _, size = capacity_entry(catalog, where)
     private = provider.get("separatelyBilledVm") is False and size.get("availableWithoutPublicIp") is True
     return {"networkMode": "private_nat"} if private else {}
 
@@ -479,7 +504,8 @@ def network_mode(catalog: dict, where: dict) -> dict:
 def placement(args, credential) -> dict:
     """Where a new agent's VM runs and how, as the New agent form fills it in: without --provider, --region and --size,
     OpenOrange's own choice (hosts.capacity-catalog defaultPlacement), read fresh; and, unless --public-ip or
-    --no-public-ip says, network_mode's default for it, read from the same catalog."""
+    --no-public-ip says, network_mode's default for it, read from the same catalog. Where it reads that catalog, it
+    says what the VM costs a month, on stderr, before anything is made."""
     given = {key: getattr(args, key) for key in ("provider", "region", "size") if getattr(args, key)}
     said = args.public_ip or args.no_public_ip
     if given and said:
@@ -497,6 +523,10 @@ def placement(args, credential) -> dict:
                              for key in ("provider", "region", "size")):
         raise CliError("placement_required", "OpenOrange suggests no place for a new agent's VM now: choose --provider, "
                        "--region and --size from oo agents capacity.")
+    _, region, size = capacity_entry(catalog, chosen)
+    if usd := month_usd(size):
+        print(printable(f"{size.get('label') or size['id']} in {region.get('label') or region['id']}, "
+                        f"{vm_monthly(usd, catalog)}"), file=sys.stderr)
     return {**({} if given else {key: chosen[key] for key in ("provider", "region", "size")}),
             **({} if said else network_mode(catalog, chosen))}
 
@@ -1792,7 +1822,7 @@ def add_parsers(commands, connection, wait_options) -> None:
                          help="no public IP address on OpenOrange capacity, even where oo can't tell from the catalog, "
                               "as with --provider auto")
     creating.add_argument("--owner", metavar="PERSON_ID", help="its owner, if not you: employeeId in oo people list")
-    creating.add_argument("--model", metavar="MODEL", help="its main model, from oo models list")
+    creating.add_argument("--model", metavar="MODEL", help="a chat alias from served_models in oo models list")
     creating.add_argument("--thinking", metavar="LEVEL", help="its main model's thinking level, where its runtime takes one")
     creating.add_argument("--budget", metavar="USD", help="what its model key may spend in 30 days, in US dollars")
     creating.add_argument("--instructions", metavar="FILE", help="a file with its instructions, or - for stdin")
@@ -2135,7 +2165,7 @@ def add_parsers(commands, connection, wait_options) -> None:
         command.add_argument("suffix", help="the side bot's short name, such as research")
         command.add_argument("--json", action="store_true", dest="json_output", help="print the finished job's JSON")
         wait_options(command)
-    side_bot_add.add_argument("model", help="an exact model alias from oo models list")
+    side_bot_add.add_argument("model", help="a chat alias the main agent may call, from oo agents models AGENT")
     switching = commands.add_parser("runtime", parents=[connection], help="switch an agent's runtime",
                                     description=(
         "Switch an agent on a VM OpenOrange made for it between OpenClaw, Hermes and the coding harnesses (Codex, "
@@ -2159,7 +2189,7 @@ def add_parsers(commands, connection, wait_options) -> None:
                                                   description="Plan, or with --apply run, the switch to RUNTIME.")
     setting_runtime.add_argument("agent", help="the agent's ID, from oo agents list")
     setting_runtime.add_argument("runtime", choices=tuple(RUNTIME_NAMES), help=", ".join(RUNTIME_NAMES))
-    setting_runtime.add_argument("--model", help="the new runtime's main model, an alias from oo models list")
+    setting_runtime.add_argument("--model", help="a chat alias the agent may call, from oo agents models AGENT")
     setting_runtime.add_argument("--apply", action="store_true", help="switch it, rather than plan")
     confirm.risky(setting_runtime, lambda args: (
         f"Switch {args.agent} to {RUNTIME_NAMES[args.runtime]}? Its runtime stops and another starts: its bots go quiet "
@@ -2771,6 +2801,15 @@ def owners(args, credential) -> int:
         base_url=credential.origin, token=credential.token))
 
 
+def read_message(value: str, *, allow_long: bool = False) -> str:
+    message = (sys.stdin.read() if value == "-" else value).strip()
+    if not message:
+        raise CliError("invalid_arguments", "Give the message as text, or - for stdin.")
+    if not allow_long and len(message) > MAX_MESSAGE:
+        raise CliError("invalid_arguments", f"Give the message as text of at most {MAX_MESSAGE} characters, or - for stdin.")
+    return message
+
+
 def run(args, credential) -> int:
     if args.resource_command in COMMANDS:
         return COMMANDS[args.resource_command](args, credential)
@@ -2847,12 +2886,8 @@ def run(args, credential) -> int:
         return 0
     if args.resource_command == "card":
         return card(args, credential)
-    message = sys.stdin.read() if args.message == "-" else args.message
-    message = message.strip()
-    if not message:
-        raise CliError("invalid_arguments", "Give the message as text, or - for stdin.")
-    if args.resource_command == "notify" and len(message) > MAX_MESSAGE:
-        raise CliError("invalid_arguments", f"Give the message as text of at most {MAX_MESSAGE} characters, or - for stdin.")
+    # Only a local ask can send a long message as a text file.
+    message = read_message(args.message, allow_long=args.resource_command == "ask")
     if args.resource_command == "ask" and args.thinking and not args.model:
         raise CliError("invalid_arguments", "A thinking level is the model's: give --model with --thinking.")
     target = one_agent(credential, args.agent)

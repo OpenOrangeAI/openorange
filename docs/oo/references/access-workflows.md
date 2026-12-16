@@ -62,9 +62,12 @@ to their own agent, an administrator to anyone's (anyone else gets
 `administrator_required`), never beyond what its owner may hold, and oo says
 that what it reads goes to its vendor. Which agents it may see and message,
 the Sunport's health and Megabrain's read are what change after it connected.
-Clem is one of them only when named (`--agents Clem`): it then answers with the
-connected agent's own permissions. `--access all` isn't for a connected agent,
-which only sees and messages agents.
+An ordinary connected agent can ask Clem when named (`--agents Clem`).
+Clem then answers with that agent's own permissions. `--access all` isn't for a
+connected agent. For a signed identity from **Agent trust**,
+choose only recipients with `canReceive` set to `true` in `oo workloads list`.
+Granting chat access cannot change which agents qualify.
+
 A person's or a team's
 permission may follow ownership: `agents.chat:agents/@own` is chat with the
 agents they own, and `agents/@team` the agents anyone in their team owns, read
@@ -158,6 +161,118 @@ provider deployment names, deployment IDs or request-specific routing.
 oo keys model update KEY --model-budgets '{"MODEL":{"1d":5,"30d":50}}'
 oo keys agent update KEY_ID --agent-budgets '{"nova":{"7d":20}}'
 ```
+
+## Workload authorization
+
+An agent can work across Sunports or with another service under its own
+identity. Each administrator needs their own unrestricted session or key
+and `agents.create`. Use `oo workloads list` for agent IDs, destinations
+(`audiences`) and incoming connections (`bindings`) visible with `agents.read`.
+Each side needs a public HTTPS address. Exchange only public JSON. Verify
+the issuer, subject and keys with the other administrator through a separate
+channel before importing. OpenOrange selects RS256 and ES256 verification
+keys and drops certificate metadata. If several qualify, each needs a
+distinct `kid`. A private or symmetric key invalidates the entire file.
+
+Both administrators can run `oo workloads fingerprints FILE` locally on
+the same public identity or key set before allowing, binding or rotating.
+Compare every value in `sha256` through a separate channel. They match
+the fingerprints in **Agent trust**.
+
+To let an agent on one Sunport ask agents on another, use each
+administrator's own login. The receiving administrator goes first.
+
+```sh
+oo workloads provider --output receiver.json
+```
+
+Give `receiver.json` to the sending administrator. They need `agents.read`
+and `agents.update` for the sending agent and send back just `agent.json`.
+
+```sh
+oo workloads allow SENDING_AGENT_ID --peer receiver.json --output agent.json
+```
+
+On the receiving Sunport, choose a name and check `oo workloads list`.
+Use only IDs with `canReceive` set to `true`. You must be able to delegate
+`agents.read` and `agents.chat` for each recipient.
+
+Only active OpenClaw agents on the receiving Sunport with **Files** set to
+**Shared** can answer. Clem, side bots, connected agents, agents on personal
+computers and agents with **Per person** files cannot answer. Hermes agents
+can still send questions. These limits apply only to questions through Agent trust.
+
+Before granting access, review the recipient's instructions (`SOUL.md`) and
+identity (`IDENTITY.md`). Replies can reflect both. Keep secrets out of them.
+OpenOrange omits `MEMORY.md`, `USER.md`, `AGENTS.md` (including tool notes
+moved there) and `TOOLS.md` from the prompt. Active Memory skips questions
+from another Sunport or service. If the OpenOrange plugin on the recipient's VM
+cannot prepare the prompt, the task stops before reaching the model.
+Ask the receiving administrator to update OpenOrange on that VM.
+
+```sh
+oo workloads bind NAME --identity agent.json --agent RECEIVING_AGENT_ID
+oo workloads list
+```
+
+Repeat `--agent` for more agents. Omitting it allows none. Recipients can
+search the web and consult OpenOrange docs. An incoming connection can read answers
+and send follow-ups only in conversations it started. [Megabrain sharing](megabrain.md)
+remains separate and applies only to items explicitly shared with the connection.
+
+For an external service, use its exact authorization server issuer.
+The administrator gives the service the agent's public identity.
+
+```sh
+oo workloads allow AGENT_ID --audience https://auth.example --output agent.json
+```
+
+Only the approved agent can request a short-lived Workload Authorization
+Grant (WAG) with its own API key. A personal key or a temporary key for
+a managed chat or task cannot request grants. Sunport connections handle
+this exchange themselves.
+
+```sh
+oo workloads grant https://auth.example --output .token.jwt
+```
+
+The new private file holds the signed JWT. Send it only to the approved
+service's token endpoint as the OAuth `assertion`, then remove it. Keep it
+out of chat and logs. For an incoming outside agent, `oo workloads bind`
+takes an identity with `issuer`, `subject` and a public `jwks` key set.
+For an issuer shared across organizations, include `tenant` with the
+organization's `claim` and `value`.
+
+Use IDs from `oo workloads list`. Confirm only the requested change.
+
+- `rotate` uses one binding to identify the issuer. Replacing its keys affects
+  **all incoming agents across all tenants of that issuer** and immediately
+  invalidates all their existing access tokens. You need `agents.update` and
+  permission to delegate each affected agent's access. Supply a verified
+  public JSON Web Key Set or the matching identity from `oo workloads provider`.
+- `revoke` needs `agents.update` on the sending agent. It stops new grants.
+  Existing credentials may work until they expire.
+- `disconnect` needs `agents.delete` on the incoming agent and ends its access.
+
+```sh
+oo workloads rotate BINDING_ID --jwks public-keys.json
+oo workloads revoke AUDIENCE_ID
+oo workloads disconnect BINDING_ID
+```
+
+If the receiving Sunport changes keys, revoke its destination and allow
+it again with the verified new identity. A `workload_issuer_conflict` (409)
+means the same issuer has a different key set or tenant claim name, or a
+key belongs to another issuer. Check saved identities before rotating.
+For `invalid_workload`, check
+the public JSON and exact HTTPS issuer. `workload_unavailable` means the
+Sunport lacks a public HTTPS address. If `oo workloads grant` returns
+`workload_forbidden` in a managed agent's chat or task, stop. Do not
+replace the key. Otherwise, check the acting agent and approved destination
+with the administrator.
+For `workload_exists` or `workload_not_found`, check the current IDs with
+`oo workloads list`. For `invalid_agents`, check each recipient's `canReceive` value.
+Choose another local name for `agent_name_taken`.
 
 ## Give someone access to an agent you administer
 
@@ -477,7 +592,8 @@ their page does: every login of theirs is turned off and its keys, sign-ins and
 grants revoked; each chat account linked to them is unlinked and taken off
 every agent's allowlist (entries someone added by hand included) and pairing
 approvals; the agents they own become yours, running as they were, and the
-agents they connected from elsewhere are disconnected. Grants their administrator
+agents they connected from elsewhere are disconnected. Each transferred agent
+loses its identity and approved destinations in Agent trust. Grants their administrator
 logins gave to their own agents end and appear in `revoked_agent_grants`.
 The preview and result list surviving grants in `kept_agent_grants`. Every model API key they
 own is revoked, owner-assigned and local agents' ones too (`model_keys` lists
@@ -605,9 +721,10 @@ person: `ACCOUNT` is any one of them, from `usageIds` in
 for their sign-in. Reading an explicitly named account needs `billing.read`.
 An administrator with `billing.write` can change limits, as on the person's page.
 
-A person can run `oo people limits get` or `oo people limits get me` with
-`people.read` on themselves; the result includes `window_spends` for their cap
-periods, or `null` when spend is unavailable.
+A person can run `oo people limits get` or `oo people limits get me`
+(`GET /api/v1/user-limits/me`) with `people.read` on themselves; the result
+includes `window_spends` for their cap periods, or `null` when spend is
+unavailable.
 
 ```sh
 oo people limits get

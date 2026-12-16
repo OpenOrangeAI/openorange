@@ -45,6 +45,10 @@ CLEM_ACTIONS_PATH = "/api/v1/operator-actions"
 # The chat run's SSE frame name the API still sends to regular API clients.
 LEGACY_CHAT_EVENT = "operator-chat"  # old-names
 
+# The low-balance alert's amount, in cents. A Sunport before v1.4.240 takes it only under this key; one since takes
+# belowUsd, in dollars, as well. oo sends it until every Sunport runs v1.4.240 or later, then belowUsd.
+BALANCE_ALERT_KEY = "belowJu"
+
 
 def read(response: dict, key: str):
     """The value under its new key, or under its old one from a Sunport or App from before the rename."""

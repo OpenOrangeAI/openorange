@@ -14,6 +14,7 @@ import sys
 from urllib.parse import quote
 
 from . import api_access, confirm, teams, transport
+from .agents import OWNER_CHANGE_WARNING
 from .chat_apps import CHAT_APP_IDS
 from .errors import CliError
 
@@ -150,8 +151,9 @@ def add_parsers(resource, commands, connection) -> None:
         "and their grants, sessions, CLI sign-ins and keys are revoked. Every chat account linked to them is unlinked "
         "and taken off every agent's allowlist and pairing approvals on Telegram, Mattermost and Slack, the entries "
         "someone added by hand included; an agent whose updates are held takes its allowlist change once the hold is "
-        "released. The agents they own become yours and keep running, with their memory and settings; agents they "
-        "connected from elsewhere are disconnected. Grants their administrator logins gave to their own agents end. "
+        "released. The agents they own become yours and keep running, with their memory and settings. "
+        f"{OWNER_CHANGE_WARNING} Agents they connected from elsewhere are disconnected. "
+        "Grants their administrator logins gave to their own agents end. "
         "The result lists them in revoked_agent_grants. The preview and result list grants that stay in kept_agent_grants. "
         "Their person record stays, archived, with their chats and web usage; "
         "spend from their chat app accounts stays on an unnamed row. "
@@ -167,7 +169,7 @@ def add_parsers(resource, commands, connection) -> None:
     removing.add_argument("--preview", action="store_true", help="print what removing them does, and change nothing")
     confirm.risky(removing, lambda args: None if args.preview else (
         f"Remove the person {args.person} from the Sunport? Their sign-in, chat links, allow-list entries and pairing "
-        "approvals go, and the agents they own become yours. --preview lists each."))
+        f"approvals go, and the agents they own become yours. --preview lists each. {OWNER_CHANGE_WARNING}"))
 
     invites = commands.add_parser("invites", parents=[connection],
                                   help="list, resend, correct or revoke invitations, or give chat access now",

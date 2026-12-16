@@ -1,9 +1,8 @@
 """`oo backups`: Settings › Backups, as the hosts.backups and hosts.backup-*/snapshot-* jobs.
 
-Nightly backups copy the Sunport off its server; daily backups and snapshots copy a machine's whole disk. What
-is turned on here is charged to the prepaid balance. Each command runs its job as you, follows it to its end and
-prints the finished job, whose result is the backups as they stand: recovery.read reads them, recovery.manage
-changes them, both with jobs.create.
+Nightly backups copy the Sunport off its server; daily backups and snapshots copy a machine's whole disk. Each
+command runs its job as you, follows it to its end and prints the finished job, whose result is the backups as they
+stand: recovery.read reads them, recovery.manage changes them, both with jobs.create.
 """
 
 from __future__ import annotations
@@ -21,9 +20,10 @@ def add_parser(groups, connection, wait_options) -> None:
         "Nightly backups of this Sunport, and daily backups and snapshots of its machines, as Settings › Backups "
         "shows them. Nightly backups copy the Sunport's database, settings and files off its server every night. "
         "Daily backups and snapshots copy a machine's whole disk while it runs: the provider keeps the last seven "
-        "daily backups, and a snapshot until you delete it. What you turn on here is charged to the prepaid "
-        "balance, and counts toward the monthly server budget (server_budget_limit). An administrator restores an "
-        "agent or service VM with oo backups restore.\n\n"
+        "daily backups, and a snapshot until you delete it. Only machines on Hetzner have them. Daily "
+        "backups you turn on and snapshots you take are charged to the prepaid balance, and count toward the monthly "
+        "server budget (server_budget_limit); so are nightly backups, unless they come with the Sunport, as on "
+        "OpenOrange capacity. An administrator restores an agent or service VM with oo backups restore.\n\n"
         "Each command runs a job and follows it to its end: exit 0 done, 1 failed, 124 timed out while the job "
         "continues (oo jobs wait JOB_ID). The finished job's result is the backups as they stand. Reading needs "
         "recovery.read and changing recovery.manage, both with jobs.create. MACHINE is a machine's resource from "

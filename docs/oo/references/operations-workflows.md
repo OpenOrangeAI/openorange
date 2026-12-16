@@ -16,7 +16,10 @@ about coverage.
 
 Keep the evidence locally. Import only the summary fields shown on Security.
 Use the dates of the actual report and its lowercase SHA-256 digest. The source is a label supplied by the administrator. OpenOrange
-does not start a tool, fetch a report or authenticate its author.
+does not start a tool, fetch a report or authenticate its author. `oo sunport security` lists the sources, components and
+controls a summary may name under `scopes`; the Sunport refuses any other.
+For a Devin Security summary, use `devin-security` as the source in the JSON
+and in every command that takes the scope.
 
 ```sh
 oo sunport security --import-summary report.json
@@ -24,6 +27,13 @@ oo sunport security --claim manual/sunport/recovery REVISION
 oo sunport security --import-summary recheck.json
 oo sunport security --resolve manual/sunport/recovery NEW_REVISION
 oo sunport security --check manual/sunport/recovery
+```
+
+Run a pinned tool against the Sunport's targets, then hand a finding to an agent:
+
+```sh
+oo sunport security --run strix/app/access --target https://app.example --target ./repo
+oo sunport security --fix RUN_ID --finding FINDING_ID
 ```
 
 Use the current `revision` for each decision. `--release` gives up the review.
@@ -102,8 +112,10 @@ in weekly windows (`--window [DAYS] START-END`, once per window) of a time zone
 (`--time-zone`), not before a date (`--hold-until`), and with security updates
 in the windows or at once (`--security`); `update-now` says which release this
 Sunport can update to now, or why it can't (without `--install` it only shows),
-and `--install` asks for it (`settings.write`): OpenOrange picks the release and
-refuses through any hold. While OpenOrange is still trying the release on its first
+and `--install` asks for it (`settings.write`): OpenOrange picks the release.
+It refuses through a hold OpenOrange set, and while a rollout is stopped; this
+Sunport's own hold stops only automatic updates.
+While OpenOrange is still trying the release on its first
 Sunports (`release_rolling_out`, `release_settling` and the like, with the release
 named), `--install` waits on the Sunport (`waiting`) and goes the moment it may.
 With `--snapshot-first` every machine is snapshotted before anything is installed,
@@ -154,14 +166,17 @@ on until an administrator turns it off: the Sunport's server then refuses to
 hand its keys over to another server, and such a move needs the recovery
 file. `--error-reports` follows the Sunport's tier until an administrator
 chooses: on for a public Sunport, off for an enterprise one
-(`errorReportsDefault`). `keyHandoffs` in the output lists what the server answered each time it
+(`errorReportsDefault`). `--assistant-use`, how many people use the Sunport from
+ChatGPT, Claude or another assistant and come back, starts the same way, and
+off once an administrator turned error reports off (`assistantUseDefault`). `keyHandoffs` in the output lists what the server answered each time it
 was asked. It reads with `settings.read`;
 a change needs `sunport.root`, turning one on is confirmed once, and a change
 Clem asks for waits for an administrator's click. `keys` says whether
 OpenOrange still keeps a copy of the Sunport's keys (`settings.read`). Its
 owner holds them alone with `keys --export FILE`, the recovery file, then
-`keys --hold FILE`, confirmed once: OpenOrange deletes its copy for good, and
-a restore onto a new server may then need that file. Only the owner does it,
+`keys --hold FILE`, confirmed once: OpenOrange deletes its copy (its own
+backups from before then keep one until they expire), and a restore onto a new
+server may then need that file. Only the owner does it,
 signed in as themselves (an administrator where there is no owner); never with
 an API key or for Clem, so don't offer to do it for them. `maintenance --open` lets OpenOrange sign in to the Sunport's
 server for one hour, or for as long as `--for` says (`1h`, `24h` or
@@ -280,9 +295,12 @@ copy of its whole disk as it was that night, without its attached volumes.
 `nightlyUnavailable` says why it has none yet ("Nightly backups aren't on for
 this machine yet."). `nightly` and `daily` turn backups on or off, `snapshot` takes one
 and `delete-snapshot SNAPSHOT_ID` deletes one taken here. Turning backups off
-deletes them. What is turned
-on is charged to the prepaid balance and counts toward the monthly server
-budget. Reading needs `recovery.read` and changing `recovery.manage`, both
+deletes them. Daily backups turned on here and snapshots taken here are
+charged to the prepaid balance and count toward the monthly server
+budget. So are nightly backups, unless they come with the Sunport, as on
+OpenOrange capacity. `daily` and `snapshot` work only for machines on Hetzner;
+any other has `unavailableReason` `provider_unsupported`.
+Reading needs `recovery.read` and changing `recovery.manage`, both
 with `jobs.create`. An
 administrator restores an agent or service VM from its own backup or snapshot
 with `oo backups restore MACHINE IMAGE_ID --name VM_NAME`: it overwrites the VM,

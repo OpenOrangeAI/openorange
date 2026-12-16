@@ -137,9 +137,9 @@ jobs:
           (cd artifacts/dist && for wheel in openorange-*.whl; do sha256sum "$wheel" > "$wheel.sha256"; done)
           gh release create "$tag" -R "$GITHUB_REPOSITORY" --verify-tag \
             artifacts/zipapp/oo artifacts/zipapp/oo.sha256 artifacts/dist/openorange-*.whl{,.sha256} \
-            artifacts/npm/openorange-${VERSION}.tgz{,.sha256} \
+            "artifacts/npm/openorange-${VERSION}.tgz"{,.sha256} \
             --title "OpenOrange CLI ${tag}" \
-            --notes "OpenOrange CLI (oo) ${tag}. [Verify and install the wheel (uv or pip) or npm archive (npx or global)](https://github.com/OpenOrangeAI/openorange/blob/${tag}/README.md#install). For the latest version, run brew install OpenOrangeAI/tap/openorange. [Documentation](https://docs.openorange.ai)"
+            --notes "OpenOrange CLI (oo) ${tag}. [Verify and install the wheel (uv or pip) or npm archive (npx or global)](https://github.com/OpenOrangeAI/openorange/blob/${tag}/README.md#install). For the latest version, run brew trust --formula openorangeai/tap/openorange, then brew install openorangeai/tap/openorange. [Documentation](https://docs.openorange.ai)"
 
   publish-pypi:
     needs: [verify, release]
@@ -220,7 +220,7 @@ jobs:
           git clone git@github.com:OpenOrangeAI/homebrew-tap.git "$RUNNER_TEMP/tap"
           cd "$RUNNER_TEMP/tap"
           # The formula is openorange, the package's name wherever a registry allows it. formula_renames.json sends oo, its
-          # command and its old name, to it: brew install of tap/oo still works and an oo install upgrades to openorange
+          # command and its old name, to it: installing tap/oo still works, and an oo install upgrades to openorange
           # (Homebrew's audit refuses a name that is both an alias and a rename).
           formula=Formula/openorange.rb
           readable=$formula

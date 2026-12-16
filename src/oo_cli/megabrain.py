@@ -42,6 +42,7 @@ ROUTES = {
 }
 AUDIENCES = ("owner", "team", "sunport")
 SOURCE_KINDS = ("note", "file", "url", "repo_file", "thread", "run_output")
+EXPLORE_CATEGORIES = ("skill", "workflow")
 PACKET_STATUSES = ("published", "superseded", "withdrawn")
 # The Sunport's request-body limit, and the most content one request carries, a note's text or a file's bytes: just
 # under 6 MiB, so that its base64 and the largest request around it fit one call (the contract derives it).
@@ -182,6 +183,26 @@ def add_parsers(groups, connection) -> None:
                              "read is megabrain_not_found")
     _page(search)
 
+    shares = commands.add_parser("shares", parents=[connection], help="see who can read one of your items remotely",
+                                 description=(
+        "As the owner, check each connected agent's name, issuer and binding ID before sharing. "
+        "The shared field says whether that binding already has access. A source needs its current version."))
+    grant = commands.add_parser("share", parents=[connection], help="share one item with a remote agent",
+                                description=(
+        "Sign in as the owner. Share this source version's text and note or this packet's objective and claims. "
+        "Citations stay here. A new source version stops sharing. For an artifact, review the HTML and "
+        "everything embedded in it before allowing a copy. Copies survive when you stop sharing."))
+    revoke = commands.add_parser("unshare", parents=[connection], help="stop one remote agent reading this item",
+                                 description="Stop further reads by that binding. Copies already made stay with their recipients.")
+    for parser in (shares, grant, revoke):
+        parser.add_argument("ref", type=shared_ref, help="megabrain:source/ID@N for version N or megabrain:packet/ID")
+    for parser in (grant, revoke):
+        parser.add_argument("--binding", required=True, type=lambda value: str(UUID(value)), metavar="BINDING_ID",
+                            help="one binding ID from oo megabrain shares")
+    grant.add_argument("--include-html", action="store_true",
+                       help="for a published artifact, let the other Sunport copy its HTML and any embedded data")
+    confirm.risky(grant, _share_question)
+
     source = commands.add_parser("source", parents=[connection], help="keep, read, version, withdraw and delete sources",
                                  description=(
         "A source keeps exact originals as numbered versions. Adding one keeps version 1, and update keeps the "
@@ -247,13 +268,29 @@ def add_parsers(groups, connection) -> None:
     add.add_argument("--path", help="with --repo: the file's path in the repository")
     add.add_argument("--commit", help="with --repo: the commit's hash")
     add.add_argument("--message", metavar="MESSAGE_ID", help="with --thread: the message of that conversation it is from")
-    listing = sources.add_parser("list", parents=[connection], help="the sources you may read")
+    listing = sources.add_parser("list", parents=[connection], help="the sources you may read",
+                                 description="List sources you may read. With --category, find skills or workflows on "
+                                             "Explore. Pass the item's explore.ref to oo megabrain source show to "
+                                             "review the listed version. A newer version may exist.")
     listing.add_argument("--mine", action="store_true", help="only the sources you own")
     listing.add_argument("--from", dest="kept_from", metavar="PLACE",
                          help="only those kept from a chat file: upload:ATTACHMENT_ID, or replyFile:THREAD_ID:FILE_ID for a "
                               "file an agent showed; from a Google Drive file kept with --drive-file: drive:FILE_ID; or "
                               "from a file kept with --repo and --path: repo:REPOSITORY:PATH")
+    listing.add_argument("--category", choices=EXPLORE_CATEGORIES, help="only sources listed in this category on Explore")
+    listing.add_argument("--query", metavar="TEXT", help="with --category, match all these words in the title, ignoring "
+                                                        "case and accents (up to 500 characters)")
     _page(listing)
+    explore = sources.add_parser("list-on-explore", parents=[connection], help="list a skill or workflow on Explore, or remove it",
+                                 description="List a UTF-8 text version of your source as a skill or workflow. Only the owner "
+                                             "with megabrain.read and megabrain.write can list or change the version. "
+                                             "The audience stays the same. Adding a version keeps the one you listed. "
+                                             "With both permissions you can remove your listings or those of agents you own. "
+                                             "With megabrain.read and megabrain.manage you can remove any listing you can read.")
+    explore.add_argument("source", metavar="SOURCE_ID[@N]", type=_explore_source,
+                         help="SOURCE_ID@N or megabrain:source/SOURCE_ID@N to list version N, SOURCE_ID alone to remove the listing")
+    explore.add_argument("category", choices=(*EXPLORE_CATEGORIES, "off"), help="off removes only the listing")
+    confirm.risky(explore, _explore_question)
     show = sources.add_parser("show", parents=[connection], help="a source and its versions, or one version's text",
                               description=(
         "Print a source with its versions as JSON: each version's number, ID (a claim's sourceVersionId), size, "
@@ -449,6 +486,14 @@ def run(args, credential) -> int:
         return 0
     if command == "chat-files":
         return _request(credential, "PUT", ROUTES["me"], {"keepChatFiles": args.state == "on"})
+    if command in ("shares", "share", "unshare"):
+        path = ROUTES["root"] + "/shares"
+        if command == "shares":
+            return _request(credential, "GET", path, query=_query(ref=args.ref))
+        body = {"ref": args.ref, "bindingId": args.binding, "shared": command == "share"}
+        if command == "share" and args.include_html:
+            body["includeHtml"] = True
+        return _request(credential, "PUT", path, body)
     if command == "propose":
         return _request(credential, "POST", ROUTES["noteRequests"], {"text": args.text, **_given(audience=args.audience)})
     if command == "source":
@@ -532,12 +577,23 @@ def _source(args, credential) -> int:
             raise CliError("invalid_arguments", "Each of several files is titled by its name: leave --title out.")
         return _keep_each(args, credential, files)
     if command == "list":
-        query = _query(mine="true" if args.mine else None, limit=args.limit, cursor=args.cursor, **{"from": args.kept_from})
+        if args.query is not None and not args.category:
+            raise CliError("invalid_arguments", "--query needs --category skill or --category workflow.")
+        query = _query(mine="true" if args.mine else None, limit=args.limit, cursor=args.cursor,
+                       category=args.category, q=args.query, **{"from": args.kept_from})
         return _request(credential, "GET", ROUTES["sources"], query=query)
-    source, version = _target(args.source, "source")
+    source, version = args.source if command == "list-on-explore" else _target(args.source, "source")
     if command == "show":
         return _show(args, credential, source, version)
     path = f"{ROUTES['sources']}/{source}"
+    if command == "list-on-explore":
+        if args.category == "off":
+            body = {"category": None}
+        else:
+            if version is None:
+                raise CliError("invalid_arguments", "Choose the version to list with SOURCE_ID@N.")
+            body = {"category": args.category, "version": version}
+        return _request(credential, "PUT", path + "/explore", body)
     if command == "update":
         return _keep(credential, path + "/versions",
                      {"content": _content_of(args, args.file), **_given(note=args.note, supersedes=_supersedes(args))})
@@ -600,6 +656,38 @@ def _packet(args, credential) -> int:
     if command == "withdraw":
         return _request(credential, "POST", path + "/withdraw", {"reason": args.reason})
     return _request(credential, "DELETE", path)
+
+
+def shared_ref(value: str) -> str:
+    """The same reference on each side of a connection, pinned to exactly what was shared."""
+    match = REF.fullmatch(value.strip())
+    if not match or (match[1] == "source") != bool(match[3]):
+        raise CliError("invalid_arguments", "Give megabrain:source/ID@N with its version, or megabrain:packet/ID.")
+    return match[0]
+
+
+def _explore_source(value: str) -> tuple[str, int | None]:
+    target = value.strip()
+    if "@" in target and ":" not in target:
+        target = f"megabrain:source/{target.lower()}"
+    return _target(target, "source")
+
+
+def _explore_question(args) -> str | None:
+    if args.category != "off":
+        return None
+    # A workflow preview can still have a placeholder instead of the parsed ID and version.
+    source, version = args.source if isinstance(args.source, tuple) else (args.source, None)
+    if version is not None:
+        raise CliError("invalid_arguments", "To remove a listing, give the source ID without @N.")
+    return f"Remove source {source} from Explore? Only the source owner can list it again."
+
+
+def _share_question(args) -> str:
+    contents = "text and version note" if args.ref.startswith("megabrain:source/") else "objective and claims"
+    if args.include_html:
+        contents += ", including HTML and embedded data"
+    return f"Share {args.ref} ({contents}) with remote binding {args.binding}? The recipient may keep a copy."
 
 
 def _target(value: str, kind: str) -> tuple[str, int | None]:

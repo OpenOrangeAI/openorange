@@ -37,7 +37,7 @@ import uuid
 from urllib.parse import quote
 
 from . import access, auth, credentials, github, jobs, machines, managed, old_names, portable, relay, transport
-from .agents import INSTRUCTIONS_MAX, network_mode
+from .agents import INSTRUCTIONS_MAX, capacity_entry, month_usd, network_mode, vm_monthly
 from . import move_in_agents as agent_tools
 from . import move_in_copy as copying
 from . import move_in_scan as scanning
@@ -1812,29 +1812,21 @@ def price_new_agent(credential: credentials.Credential, args, target: Target) ->
     # Without a public IP on OpenOrange capacity, as oo agents create and the New agent form ask for it.
     target.placement = {**{key: placement[key] for key in ("provider", "region", "size")},
                         **network_mode(catalog, placement)}
-    provider = next((item for item in catalog.get("providers") or [] if item.get("id") == placement["provider"]), {})
-    region = next((item for item in provider.get("regions") or [] if item.get("id") == placement["region"]), {})
-    size = next((item for item in region.get("sizes") or [] if item.get("id") == placement["size"]), {})
-    price = size.get("monthlyPrice") if isinstance(size.get("monthlyPrice"), dict) else {}
+    provider, region, size = capacity_entry(catalog, placement)
     where = plain(f"{size.get('label') or placement['size']} in {region.get('label') or placement['region']}")
     if isinstance(size.get("diskGb"), (int, float)):
         target.total_gb = target.free_gb = float(size["diskGb"])
-    if provider.get("separatelyBilledVm") is False:
+    if usd := month_usd(size):
+        target.price = f"{where}, {vm_monthly(plain(usd), catalog)}"
+    elif provider.get("separatelyBilledVm") is False:
         target.price = f"{where}, on OpenOrange capacity: no separate bill for its VM"
-    elif isinstance(price.get("amount"), (int, float)) and price.get("currency") == "USD":
-        target.price = f"{where}, {_vm_monthly(format(price['amount'], '.2f'), catalog)}"
-    elif price:
+    elif size.get("monthlyPrice"):
         # Priced, but not as people see prices: never made as if it had none.
         raise CliError("vm_price_unknown", "OpenOrange has no list price for this VM right now; no VM was made. Try again "
                                             "later, or choose one with oo agents capacity and oo agents create, then run oo "
                                             "move-in --agent AGENT_ID.")
     else:
         target.price = f"{where}; no list price yet"
-
-
-def _vm_monthly(usd: str, priced: dict) -> str:
-    """A VM's compute list price a month in dollars, said as people see it: at list price while compute isn't charged."""
-    return f"${usd} a month for its VM" + ("" if priced.get("priceBasis") == "charged" else " at list price")
 
 
 def plan_new_vm(credential: credentials.Credential, args, target: Target) -> None:
@@ -1869,7 +1861,7 @@ def quote_new_vm(credential: credentials.Credential, args, target: Target, regio
     if not isinstance(placement, dict) or not placement:
         raise CliError("placement_unknown", "The service VM plan did not return its placement; no VM was made.")
     if isinstance(result.get("monthlyListUsd"), str):
-        target.price = f"{where}, {_vm_monthly(plain(result['monthlyListUsd']), result)}"
+        target.price = f"{where}, {vm_monthly(plain(result['monthlyListUsd']), result)}"
     elif result.get("createsPaidCapacity") is False:
         target.price = f"{where}: no separate bill for its VM"
     else:

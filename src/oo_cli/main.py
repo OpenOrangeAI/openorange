@@ -17,9 +17,9 @@ from . import (__version__, acp, agent_access, agent_channels, agent_connections
                api_keys, apps, artifacts, auth, backups, billing, browsers, buzz, catalog, claim, confirm, computers, connect,
                clem_changes, credentials, docs, environments, feedback, github, google_connections, inbox, jobs, machines, me, megabrain, model_admin, model_key,
                move_in,
-               namespace, observability, people, person_access, request_reads, serve, servers, service_catalog, session, skill, slack_app,
+               namespace, observability, peers, people, person_access, request_reads, serve, servers, service_catalog, session, skill, slack_app,
                sunport,
-               sunport_settings, teams, transport, trial, update, vm, workflows)
+               sunport_settings, teams, transport, trial, update, vm, workflows, workloads)
 from .workflow_values import UNKNOWN as WORKFLOW_UNKNOWN
 from .errors import CliError
 
@@ -52,7 +52,7 @@ RISKY_OPERATIONS = {("agents", "delete"): "Delete the agent {id}?",
 
 RESOURCE_HELP = {
     "agents": "agents you may work with, and everyone in this Sunport",
-    "models": "models agents can use",
+    "models": "served models, settings and usage",
     "people": "people in this Sunport, their sign-ins, chat accounts and limits",
     "services": "services agents can use, those added here and what can be added",
     "credentials": "API credentials; oo keys is the simpler way",
@@ -459,6 +459,7 @@ def build_parser() -> argparse.ArgumentParser:
     api_keys.add_parsers(api_access.add_parsers(groups, connection), connection)
     sunport.add_parsers(groups, connection)
     sunport_settings.add_parsers(groups, connection, wait_options)
+    workloads.add_parsers(groups, connection)
     update_command = groups.add_parser("update", parents=[connection], help="upgrade this CLI from the Sunport", description=(
         "Install a newer oo from the selected Sunport. Use --allow-downgrade to install an older version.\n\n"
         "The Sunport is --sunport, OPENORANGE_API_URL or the current profile. oo update verifies the download "
@@ -518,6 +519,7 @@ def build_parser() -> argparse.ArgumentParser:
     agent_secrets.add_parsers(groups, connection)
     backups.add_parser(groups, connection, wait_options)
     observability.add_parsers(groups, connection)
+    peers.add_parsers(groups, connection, conversation_id)
     for name, path in RESOURCES.items():
         resource = groups.add_parser(name, parents=[connection], help=RESOURCE_HELP[name],
                                      description=f"{sentence(RESOURCE_HELP[name])}. These commands call the /api/v1{path} "
@@ -525,13 +527,16 @@ def build_parser() -> argparse.ArgumentParser:
         resource.epilog = "examples:\n" + "\n".join(
             f"  oo {name} {line}" for line in ("list", *(["get ID"] if "get" in RESOURCE_METHODS[name] else [])))
         commands = resource.add_subparsers(dest="resource_command")
-        listing = commands.add_parser("list", parents=[connection], help=OPERATION_HELP["list"].format(name=name))
+        list_help = ("served_models for your sign-in and models added here" if name == "models"
+                     else OPERATION_HELP["list"].format(name=name))
+        listing = commands.add_parser("list", parents=[connection], help=list_help)
         listing.add_argument("--query", action="append", metavar="NAME=VALUE")
         listing.set_defaults(resource_path=path)
         for operation, method in RESOURCE_METHODS[name].items():
             command = commands.add_parser(operation, parents=[connection], help=OPERATION_HELP[operation])
             if operation != "create":
-                command.add_argument("id", help=f"ID from oo {name} list")
+                command.add_argument("id", help="model_id from models in oo models list" if name == "models"
+                                     else f"ID from oo {name} list")
             if method in {"POST", "PATCH", "PUT"}:
                 command.add_argument("--json", dest="json_source", metavar="@FILE|@-", required=operation != "cleanup")
             command.add_argument("--output", required=name == "credentials" and operation == "create",
@@ -544,13 +549,13 @@ def build_parser() -> argparse.ArgumentParser:
             resource.description += (
                 "\n\noo services list prints JSON with three lists. services: what agents can use besides models, "
                 "each with its status (on, available or setup) and howToUse. added: the services added from "
-                "Services > New service, such as an OpenClaw 2.0 dashboard or the Machines service, with its agents, "
+                "Services > Add a service, such as an OpenClaw 2.0 dashboard or the Machines service, with its agents, "
                 "its status and its setup: each step (reserve, publish, agent, live) done, under way, failed or still "
                 "to come, with its times, and for a failed step why (failure.reason) and whether a retry can help "
-                "(failure.retry); and a dashboard's address. canAdd: what New service can add here, and for which "
+                "(failure.retry); and a dashboard's address. canAdd: what oo services add can add here, and for which "
                 "agents; a Sunport has one Machines service, whose machines oo machines lists. added and canAdd are "
                 "null when they could not be read, which is not the same as none. oo services add, retry and remove "
-                "do what New service and a dashboard's page do for an OpenClaw 2.0 dashboard; they need "
+                "do what the Add a service tab and a dashboard's page do for an OpenClaw 2.0 dashboard; they need "
                 "services.write and jobs.create on services/*. Only a person can add, retry or remove the Machines "
                 "service, with services.write on services/machines. oo services agents add or remove edits that service "
                 "in place. oo services sign-in turns a service's OpenOrange sign-in "
@@ -566,14 +571,14 @@ def build_parser() -> argparse.ArgumentParser:
             service_catalog.add_parser(commands, connection)
             adding = commands.add_parser("add", parents=[connection], help="add an OpenClaw 2.0 dashboard, or the Machines service",
                                          description=(
-                "Add an OpenClaw 2.0 dashboard, as Services > New service does: the agent's own Control UI at an "
-                "address of its own under this Sunport, behind the OpenOrange sign-in. The agent is an OpenClaw "
+                "Add an OpenClaw 2.0 dashboard, as the Services > Add a service tab does: the agent's own Control UI at "
+                "an address of its own under this Sunport, behind the OpenOrange sign-in. The agent is an OpenClaw "
                 "agent on a VM of its own that no other dashboard opens; canAdd in oo services list names them. "
                 "The address's first label is the agent's ID, or that with -2 and on while it is taken, unless "
                 "--name gives one. It prints the new service's ID and address. The dashboard is routing until "
                 "OpenOrange says its name answers on public DNS, usually a minute or two, then live: read it back with "
                 "oo services list; the Sunport asks OpenOrange again while it waits. With --machines it adds the "
-                "Sunport's Machines service instead, as New service does, for the agents named: "
+                "Sunport's Machines service instead, as that tab does, for the agents named: "
                 "computers may then be given to them and serve their side bots too, with oo machines add. Its "
                 "address's first label is nodes, or nodes-2 and on while it is taken, unless --name gives one. It "
                 "prints its ID and hostname; its address serves OpenClaw nodes, never a browser. Only a person adds "
@@ -603,7 +608,7 @@ def build_parser() -> argparse.ArgumentParser:
                 change.add_argument("agent_ids", metavar="AGENT", nargs="+", help="one or more agent IDs from oo agents list")
             removing = commands.add_parser("remove", parents=[connection], help="take an added service down",
                                            description=(
-                "Take an OpenClaw 2.0 dashboard added from New service down, as its page in the dashboard does: its "
+                "Take down an added OpenClaw 2.0 dashboard, as its page in the dashboard does: its "
                 "address stops answering and its agents stop trusting it. Its entry stays as history. The Machines "
                 "service goes the same way, by a person, once no computer uses it (service_has_machines): remove "
                 "them first with oo machines remove."), epilog=(
@@ -672,7 +677,16 @@ def build_parser() -> argparse.ArgumentParser:
             resource.epilog += "\n  oo requests failed --query range=today\n  oo requests content REQUEST_ID"
             request_reads.add_parsers(commands, connection)
         if name == "models":
-            resource.epilog += ("\n  oo models providers list\n  oo models catalog --query q=sonnet"
+            listing.description = (
+                "Find the models your personal limits allow in served_models. Each entry gives the alias (model_name), "
+                "display name (name) and mode where known. "
+                "The models array lists models added here, with model_id for updates and deletion. "
+                "An agent without Sunport-wide access gets its own model configuration where permitted.\n\n"
+                "For a particular model key, use GET /v1/models in the client configured with that key. "
+                "For chat choices, use oo chat models --agent AGENT --available true or "
+                "oo chat models THREAD_ID --available true.")
+            resource.epilog += ("\n  oo chat models --agent research --available true"
+                                "\n  oo models providers list\n  oo models catalog --query q=sonnet"
                                 "\n  oo models health MODEL\n  oo models usage")
             model_admin.add_parsers(commands, connection)
             key = commands.add_parser("key", parents=[connection], help="get your own model key: an agent's, or a person's",
@@ -1071,7 +1085,8 @@ def build_parser() -> argparse.ArgumentParser:
             owning = commands.add_parser("owner", parents=[connection], help="make a person an agent's owner",
                                          description=(
                 "Make a person the agent's owner, or with --none leave it without one, as an administrator does on "
-                "the agent's page. The owner holds the level oo agents owner-access shows on the agent, and opens its "
+                f"the agent's page. {agents.OWNER_CHANGE_WARNING} "
+                "The owner holds the level oo agents owner-access shows on the agent, and opens its "
                 "OpenClaw 2.0 dashboard, without a grant. PERSON is the person's ID, employeeId in oo people list (--query search=NAME finds them), "
                 "and they must be active here. Only administrators change an owner: with their own login, or through "
                 "Clem when they ask it in web chat; anyone else gets 403. Clem, connected agents and agents whose "
@@ -1086,8 +1101,11 @@ def build_parser() -> argparse.ArgumentParser:
                 "  oo agents owner nova 6f1c2b3a-0000-4000-8000-000000000001\n"
                 "  oo agents owner nova --none"))
             owning.add_argument("agent", help="the agent's ID, from oo agents list")
-            owning.add_argument("person", nargs="?", help="the person's ID: employeeId in oo people list")
-            owning.add_argument("--none", action="store_true", help="leave the agent without an owner")
+            target = owning.add_mutually_exclusive_group(required=True)
+            target.add_argument("person", nargs="?", type=agents.owner_id, help="the person's ID: employeeId in oo people list")
+            target.add_argument("--none", action="store_true", help="leave the agent without an owner")
+            confirm.risky(owning, lambda args: (f"Remove the owner of {args.agent}? " if args.none else
+                                               f"Make {args.person} the owner of {args.agent}? ") + agents.OWNER_CHANGE_WARNING)
             owner_access = commands.add_parser("owner-access", parents=[connection],
                                                help="what every agent's owner holds on it, and changing it",
                                                description=(
@@ -1255,10 +1273,13 @@ def build_parser() -> argparse.ArgumentParser:
             for command in (showing, earlier):
                 command.add_argument("--json", action="store_true", dest="json_output", help="print the Sunport's JSON")
             setting = config_commands.add_parser("set", parents=[connection],
-                                                 help="set one of an agent's own config keys; its updates keep it",
+                                                 help="set one of an agent's own config keys; its updates keep it until "
+                                                      "a newer value replaces it",
                                                  description=(
                 "Set KEY in the agent's config to VALUE, as its owner would, through the merge its updates run, so "
-                "they keep it. KEY is a path as OpenClaw prints one, with [\"…\"] around a key that holds a dot. "
+                "they keep it until a release or the dashboard brings a newer value for that same key. On "
+                "OpenClaw, a value a new release rejects is set aside. KEY is a path as OpenClaw prints one, with "
+                "[\"…\"] around a key that holds a dot. "
                 "VALUE is JSON (600, true, '{\"command\": \"mcp-files\"}'); anything that isn't JSON is a string. "
                 "The runtime checks the result first (openclaw config validate, or Hermes' own check): a config it "
                 "refuses is not written, and the agent runs as before (config_invalid). A key OpenOrange manages "
@@ -1414,6 +1435,7 @@ def agents_only(args) -> bool:
     return (args.group in {"inbox", "reply", "serve", "me", "servers"}
             or args.group == "session" and args.event not in session.SHARING
             or args.group == "models" and args.resource_command in {"key", "env", "exec"}
+            or args.group == "workloads" and args.workloads_command == "grant"
             or args.group == "agents" and args.resource_command == "introduce"
             or args.group == "agents" and args.resource_command in {"delivery", "card"} and not args.agent
             or args.group == "approvals" and args.approval_command == "ask")
@@ -1459,6 +1481,8 @@ def run(args, workflow_credential=None) -> int:
     # Its steps for Buzz Desktop answer any failure in one line, so it picks its credential itself (buzz.Sunport).
     if args.group == "buzz":
         return buzz.run(args)
+    if args.group == "artifacts" and args.artifacts_command == "explore" and args.public:
+        return artifacts.public_templates(args, workflow_credential)
     if workflow_credential is not None:
         credential = workflow_credential
     # OpenCode's plugin acknowledges or releases the mail its session took with the connection its hooks report with.
@@ -1500,10 +1524,14 @@ def run(args, workflow_credential=None) -> int:
         return agent_secrets.run(args, credential)
     if args.group == "sunport":
         return sunport_settings.run(args, credential)
+    if args.group == "workloads":
+        return workloads.run(args, credential)
     if args.group == "backups":
         return backups.run(args, credential)
     if args.group == "observability":
         return observability.run(args, credential)
+    if args.group == "peers":
+        return peers.run(args, credential)
     if args.group == "run" or args.group == "jobs" and args.resource_command in {"get", "wait", "run", "cancel"}:
         return jobs.run(args, credential)
     if args.group == "keys" and args.keys_command in {"model", "agent"}:
@@ -1607,7 +1635,8 @@ def run(args, workflow_credential=None) -> int:
 
 
 def services(args, credential) -> int:
-    """Add a dashboard as New service does, run its failed steps again, turn its sign-in on or off, or take it down;
+    """Add a dashboard as the Add a service tab does, run its failed steps again, turn its sign-in on or off, or take it
+    down;
     switch the web search engine; or turn the OpenOrange plugin on or off on one of the Sunport's Mattermost servers."""
     if args.resource_command == "add":
         if not args.machines and len(args.agent) > 1:
@@ -1697,6 +1726,9 @@ def main(argv: list[str] | None = None, *, workflow_credential=None) -> int:
         if args.group == "session" and args.event == "deliver":
             from .hooks.delivery import run as deliver_session
             return deliver_session(args)
+        # Compare an identity offline, before trusting or connecting to any Sunport.
+        if args.group == "workloads" and args.workloads_command == "fingerprints":
+            return workloads.fingerprints(args.file)
         if workflow_credential is None and args.group not in update.NOT_FOLLOWING:
             update.follow(getattr(args, "sunport", None), args.oo_argv)
         confirm.ask(args)

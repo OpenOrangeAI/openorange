@@ -83,7 +83,7 @@ def add_parser(groups, connection):
 def parse_oo(parser, words, *, preview, child=False):
     from .main import _workflow_preview
 
-    require(not any(word in {"-h", "--help", "--version"} for word in words), "An oo step must run a command, not help.")
+    require(not any(word in {"-h", "--help"} for word in words), "An oo step must run a command, not help.")
     state = _workflow_preview.set(preview)
     try:
         args = parser.parse_args(words)
@@ -91,7 +91,8 @@ def parse_oo(parser, words, *, preview, child=False):
         _workflow_preview.reset(state)
     require(args.group not in LOCAL_ONLY and not any(hasattr(args, key) for key in ("sunport", "token_file", "hook_bound")),
             "An oo step cannot switch credentials or manage the local client. Use the run's connection.")
-    require(getattr(args, args.command_dest) is not None, "An oo step needs a complete command.")
+    # Only the top-level --version prints the CLI version. A command can select a source or artifact version.
+    require(not args.version and getattr(args, args.command_dest) is not None, "An oo step needs a complete command.")
     require(not (args.group == "models" and args.resource_command in {"env", "exec"}),
             "Use oo models env or exec outside a workflow; they expose a model key to another program.")
     require(args.group != "api", "Use a named oo command, not the raw API, in a workflow step.")

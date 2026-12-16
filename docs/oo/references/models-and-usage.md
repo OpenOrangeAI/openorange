@@ -34,27 +34,36 @@ checkpoint available for recovery.
 
 ## Which models the Sunport serves
 
-The dashboard **Models** page shows the Sunport's configured models. Use the exact alias the
-Sunport serves: an alias it does not serve is not available there, whatever
-another source says, and requests that name it are refused. A model that appears
-on the **Models** page only through past usage is no longer served.
+The dashboard **Models** page shows models and past usage. A past call
+alone does not mean a model is still available.
 
 When explaining a model to someone, use the product name or the name shown on
 **Models**. Keep the exact alias for tool inputs and saved choices.
 
-`oo models list` lists the models added on the Sunport, its built-in pools, and
-the routers OpenOrange offers (`routers`), as Routing pools shows them. Every member
-may read it (`models.read`); it does not list
-the other models the installation configures itself. An agent's own key, which that list
-refuses, gets the models the Sunport serves instead: the chat models
-(`models`) and image and video models (`media`) of its model configuration,
-with a `note` saying so. `oo agents models self` shows that configuration and
-which of those models the agent may call (`access`, below). A key that can't
-read it either, as a connected agent's, gets the refusal with a hint to ask the
-Sunport's owner or an administrator. Choosing the model each of its roles uses
-takes `models.write`: the Sunport's owner or an administrator does it, at
-Agents › the agent › Edit models. `oo chat send --model ALIAS` asks for a model
-for a message. The examples here write a served alias as `MODEL`.
+Use the list for the caller and task.
+
+- With `models.read` on the Sunport, `oo models list` returns `served_models`
+  under your personal model limits. If model access is disabled or the caller
+  has no personal identity, that list is empty. Use `name` for display and
+  `model_name` as the exact alias. Check `mode` before choosing a model for
+  chat, images or another task. A missing mode is `null`. Where known,
+  `tool_calling` says whether the model supports tools. The `models` array contains
+  models added here, with `model_id` for updates and deletion. Built-in pools
+  and routers also have their own lists, `builtin_pools` and `routers`.
+- For one model key, use `GET /v1/models` in the OpenAI-compatible client
+  configured with that key. A key may have tighter limits than your sign-in.
+  Keep the key out of command arguments.
+- For a new chat, use `oo chat models --agent AGENT --available true`.
+  For an existing chat, use `oo chat models THREAD_ID --available true`.
+  Choose an `alias` from that response for `oo chat send --model ALIAS`.
+  Omit the filter to see unavailable choices and their reasons.
+
+An agent denied the Sunport-wide list can get its own view from
+`oo models list` if it may read its configuration. A `note` identifies this
+view. Here `models` holds chat aliases and `media` holds image and video
+aliases. Check `access` and `allowedModels` in `oo agents models self` before
+calling a model. If both reads are refused, ask the Sunport's owner or
+an administrator. The examples here write a served alias as `MODEL`.
 
 ```bash
 oo models catalog --query q=sonnet          # the provider models a model can be made from
@@ -134,7 +143,7 @@ a scheduler or delegation tool from a model-policy field.
 
 ## Changing an agent's models and thinking
 
-Use the exact alias from `oo models list` when naming a model. OpenClaw can
+Use an alias from `oo agents models AGENT` that the agent may call. OpenClaw can
 show a qualified reference such as `openorange/openai/gpt-6-sol`. The alias
 for that model is `openai/gpt-6-sol`.
 
@@ -553,8 +562,8 @@ and output costs per token in `route_params` and the two token limits in
 `model_info`. The dashboard shows costs per million tokens.
 
 To apply current settings, put `{"route_params":{}}` in `change.json`.
-Run `oo models update MODEL_ID --json @change.json` with the administrative
-`model_id` from `oo models list`. The personal model list may omit this ID.
+Run `oo models update MODEL_ID --json @change.json` with the
+`model_id` in the `models` array from `oo models list`.
 The server checks the latest quote for the model on that route at save time.
 The empty patch keeps its model and credential. Check the result with
 `oo models list`.
@@ -732,13 +741,15 @@ incur usage, so confirm a billed probe with the person first.
 
 ## The monthly server budget
 
-The server budget tracks agent VMs, service VMs, backups and snapshots in
-USD per month. A reply with `priceBasis: "charged"` uses the team's charged
-prices, including priced OpenOrange capacity. With `enforced: false`, the
-default only warns. A set budget is a limit, as is the default when the
-field is absent. If OpenOrange refuses a VM, backup or snapshot with
-`server_budget_limit`, pass on its sentence. `server_budget_unavailable`
-means OpenOrange cannot currently read the prices it needs for the check.
+The server budget tracks agent VMs, service VMs, volumes, grown disks, the
+Sunport's own edge gateways, backups and snapshots in USD per month, and its
+own server once compute is charged. A reply with `priceBasis: "charged"`
+uses the team's charged prices, including priced OpenOrange capacity. With
+`enforced: false`, the default only warns. A set budget is a limit, as is
+the default when the field is absent. If OpenOrange refuses a VM, backup or
+snapshot with `server_budget_limit`, pass on its sentence.
+`server_budget_unavailable` means OpenOrange cannot currently read the
+prices it needs for the check.
 
 ```sh
 oo billing server-budget             # the budget, this month so far and by its end, each server
@@ -750,8 +761,10 @@ Only a person changes it, signed in as themselves: an agent's key is refused
 with `user_credential_required`, whatever its grants, so an agent never lifts
 the limit that holds it. Clem changes it as the
 administrator who asks it in web chat, and raising it waits for an
-administrator's click. After a refusal, tell the person and where they raise
-it (Settings › Billing).
+administrator's click. On a free trial, the API refuses `--set` and `--default`
+with `server_budget_trial_locked`. Tell the person that buying credit lets them
+set their own budget. On other plans, if refused, tell the person they can
+raise the budget in Settings › Billing.
 
 ## Who pays for project chats
 

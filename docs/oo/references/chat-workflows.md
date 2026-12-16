@@ -33,6 +33,7 @@ oo chat create --agent research --continue-from THREAD_ID
 oo chat send THREAD_ID --message "Summarize this week's news"
 oo chat follow THREAD_ID --run RUN_ID
 oo chat get THREAD_ID
+oo chat fork THREAD_ID --message MESSAGE_ID --agent research
 oo chat rename THREAD_ID --title "Launch plan"
 oo chat archive THREAD_ID
 oo chat delete THREAD_ID
@@ -65,6 +66,15 @@ models, including when a fallback delivers the image. Match the originating
 turn using `payload.openorangeRunId`. The event's `runId` identifies the image task.
 The MCP `get_result` tool also returns settled image results in
 `delivery_outcomes`.
+
+`oo chat fork THREAD_ID` goes on from a chat in a new one, which starts with
+everything said in it, or said up to `--message`. The chat itself goes on as it
+is, its reply in progress too. `--agent` takes any agent you chat with, whatever
+its runtime; it reads what was said and answers from there. A message of your own
+given with `--message` is left out and printed as `draft`, to change or send
+again. `oo chat get` shows what a chat was forked from (`forked_from`) and its
+own forks (`forks`). What the chat was waiting on, such as an approval or a
+question, stays there.
 
 When `oo chat models THREAD_ID` reports `new_chat_needed`, use `--continue-from`
 to carry recent text from your private chat with the same agent. Send the next
@@ -120,15 +130,15 @@ the messages waiting behind it stop, it leaves `oo chat list` (`--archived`, or
 `status=archived` on the API, lists those) and a message to it is refused
 (`409 thread_archived`), while `oo chat get` still shows it.
 `oo chat delete THREAD_ID` (`DELETE /api/v1/chat/threads/:threadId`) deletes it
-with its messages, and then its session on an OpenClaw agent's runtime, with
-what the agent's memory search took from it, so the agent can't find it again;
-while the agent's VM is off that part waits until it is back, and the delete
-answers at once all the same. The agent's runtime keeps an archived copy in its
-own records; a Hermes or connected agent keeps its own copy, which OpenOrange
-can't remove; backups keep a copy for up to six months. One that support had
-access to is kept by the record of that access (`409 thread_support_access`):
-archive it instead. Anyone who may rename a conversation may archive or delete
-it, and both ask first (`--yes` once the person confirmed it).
+with its messages, and then its session on an OpenClaw agent's runtime; while
+the agent's VM is off that part waits until it is back, and the delete answers
+at once all the same. The agent's runtime keeps an archived copy in its own
+records, which the agent may still find when it searches its memory; a Hermes or
+connected agent keeps its own copy, which OpenOrange can't remove; backups keep
+a copy for up to six months. One that support had access to is kept by the
+record of that access (`409 thread_support_access`): archive it instead. Anyone
+who may rename a conversation may archive or delete it, and both ask first
+(`--yes` once the person confirmed it).
 
 A person's direct messages with an agent on a chat app (iMessage, Telegram,
 Slack, Discord, Mattermost), Clem's too, are a conversation of theirs in the
@@ -452,15 +462,16 @@ with `by`, the person who did it.
 The agent answers a message that mentions it (`@` and its name or id), and one
 that mentions no one unless the owner set `answers` to `mentions`. A message
 that mentions only people (`@` and their name,
-as `oo chat group members` shows it) is for them: it reaches the group's people
-only (a `group_message` event, and `runtime_run_id: null`). A message the agent
+as `oo chat group members` shows it) is for them: it asks no agent (a
+`group_message` event, and `runtime_run_id: null`). A message the agent
 answers runs it for the person who wrote it, who needs chat access to it; a
-member without that reads its answers, their messages that mention no one go to
-the people only, and they can't mention the agent (`403 agent_not_granted`).
+member without that reads its answers, their messages that mention no one ask
+no agent, and they can't mention it (`403 agent_not_granted`).
 Clem in administrator mode answers only an administrator or a person given Clem
 itself (chat access to every agent isn't that): anyone else's messages that
-mention no one go to the people only, and mentioning Clem is refused
-(`403 sunport_clem_admin_required`).
+mention no one don't ask it, and mentioning Clem is refused
+(`403 sunport_clem_admin_required`). No message is hidden from the group's
+agent: its next turn there reads the ones that didn't ask it too.
 A task a person's own turn started, Clem's in their web chat too, reads that
 person's groups as they do: `oo chat list --groups` lists them, and
 `oo chat get` and `oo chat group members` read one. It acts in none: it can't

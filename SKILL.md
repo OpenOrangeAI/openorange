@@ -125,10 +125,9 @@ oo api routes --json
 oo api route POST /api/v1/jobs --capability CAPABILITY
 ```
 
-Run `oo <command> --help` before using an unfamiliar command or option.
-`oo skill DOC` reads the matching reference offline, bundled with this oo;
-`oo skill list` lists available references and exact commands. Read the task's
-reference before acting; do not preload every reference for an ordinary task.
+Check unfamiliar commands and options with `oo <command> --help`.
+Before acting, find references with `oo skill list` and read the relevant
+ones offline with `oo skill DOC`.
 
 ## Choose By Task
 
@@ -136,23 +135,23 @@ reference before acting; do not preload every reference for an ordinary task.
 | --- | --- | --- |
 | Install or update oo, sign in, connect a remote agent, install the skill | `oo --help`, `oo skill install --help` | [getting-started](references/getting-started.md) |
 | Find agents, track activity and work, check startup files and chat compaction, manage cards, settings and connected bots | `oo agents directory`, `oo agents activity`, `oo agents work --help`, `oo agents bootstrap`, `oo agents config get`, `oo agents card`, `oo agents rename --help`, `oo agents --help`, `oo agents manage --help`, `oo agents enroll-server --help` | [agent-workflows](references/agent-workflows.md) |
-| Ask another agent, hear its answer later, go on in its conversation | `oo agents ask --help`, a permitted runtime messaging tool | [asking another agent](references/agent-workflows.md#asking-another-agent) |
+| Ask agents here or on another Sunport | `oo agents ask --help`, `oo peers list` | [local](references/agent-workflows.md#asking-another-agent), [remote](references/agent-workflows.md#asking-across-sunports) |
 | Agents on a person's Mac (OpenOrange for Mac): whom they message, who messages them, that Mac's own chats | `oo computers --help` | [agent-workflows](references/agent-workflows.md#agents-on-a-persons-computer) |
 | Chat, ask a coding agent, send files | `oo chat --help`, `oo agents ask --help` | [chat-workflows](references/chat-workflows.md) |
 | Chat with several people and an agent | `oo chat group --help` | [chat-workflows](references/chat-workflows.md#group-chats) |
 | Services and cost, shared browsers, an agent's own browser, desktop and exit proxy, MCP accounts, hosted apps | `oo services catalog`, `oo agents browser --help`, `oo agents desktop --help` | [service-workflows](references/service-workflows.md), [an agent's own browser and desktop](references/service-workflows.md#an-agents-own-browser) |
 | Web assistant studies | `oo agents browser runs --help` | [browser-studies](references/browser-studies.md) |
 | VMs, VM moves, volumes, root/access grants, environments, machine descriptions, domains, edge gateways, own servers | `oo vm --help`, `oo env --help`, `oo move-in --help` | [compute-workflows](references/compute-workflows.md) |
-| People, keys, permissions, teams, sign-ins and approval administration | `oo auth status`, `oo permissions --help` | [access-workflows](references/access-workflows.md) |
+| People, keys, permissions, teams, sign-ins, approvals and agent trust | `oo auth status`, `oo permissions --help`, `oo workloads --help` | [access-workflows](references/access-workflows.md) |
 | Report an OpenOrange problem or missing feature, read receipts or reply to the team | `oo feedback send --help` | [feedback](references/feedback.md) |
 | Sunport security reviews, settings, backups and safety rules | `oo sunport --help` | [operations-workflows](references/operations-workflows.md) |
-| Run local workflows | `oo workflows --help` | [workflows](references/workflows.md) |
-| Megabrain: company knowledge, read long sources, keep sources and chat attachments, publish packets with quotes or live HTML artifacts, read a `megabrain:` reference | `oo megabrain status`, `oo megabrain --help` | [megabrain](references/megabrain.md) |
+| Find skills and workflows, run workflows locally | `oo workflows --help` | [Explore](references/megabrain.md#explore), [workflows](references/workflows.md) |
+| Megabrain sources, packets, chat files, `megabrain:` references, HTML artifacts and public templates | `oo megabrain --help`, `oo artifacts explore` | [megabrain](references/megabrain.md) |
 | API transport, errors, jobs, identity and permissions | `oo api routes --json` | [api](references/api.md) |
 | What OpenOrange can do, where to click, who may; Sunport terminology | `oo docs`, `oo docs PAGE` | [overview](references/overview.md) |
 | Agent templates, runtime placement and state | `oo agents --help` | [agents-and-runtimes](references/agents-and-runtimes.md) |
 | Chat access, pairing, opening Mattermost to everyone, another agent's Slack bot, Zed, Buzz and conversation evidence | `oo agents channels --help`, `oo acp --help`, `oo buzz` | [chat-and-channels](references/chat-and-channels.md) |
-| Served models, configuration, usage, charges and failed-call diagnostics | `oo me usage`, `oo requests failed`, `oo models --help` | [models-and-usage](references/models-and-usage.md) |
+| Served models, chat choices, usage, charges and failed-call diagnostics | `oo models list`, `oo chat models --agent AGENT --available true`, `oo me usage`, `oo requests failed` | [models-and-usage](references/models-and-usage.md) |
 | Environment lifetime, storage, spending caps, terminal, ports and Namespace | `oo env --help` | [environments](references/environments.md) |
 
 Asked to rename yourself, run `oo agents rename self "New name"`: the name
@@ -295,12 +294,17 @@ ask for it.
 `oo connections catalog` lists the service capabilities. Request only the access
 needed, naming each one:
 `oo connections google --capability calendar.read --capability drive.file`.
-None is requested by default. Each capability in the catalog says whether OpenOrange's
-own Google app offers it here (`available`): Gmail labels and Drive files you choose
-(`drive.file`). Reading or sending Gmail, Calendar, Docs, Sheets, Slides, Contacts and
-Tasks take the organization's own Google app (below), which an agent's request without
-`--client` uses by itself once it is set. Until then it answers
-`google_capability_unavailable` with the page where an administrator sets it.
+None is requested by default. Check `available` for each permission on OpenOrange's
+Google app. It offers Gmail labels and Drive files you choose (`drive.file`).
+An existing connection can still use a sensitive permission it holds, such as
+Send Gmail. To connect or renew through OpenOrange's app, each permission must
+have `available: true`, even for the same person, agent and Google account.
+An unavailable restricted permission such as Read Gmail stays blocked even on
+an existing connection.
+
+If a request or renewal returns `google_capability_unavailable`, use the
+organization's own Google app (below). An administrator can set it up in
+Settings › Connections.
 Show the returned browser link to the person;
 never ask for a Google password, OAuth code, client file or token in chat. They sign into
 the Sunport, review the exact named agent and service permissions, then approve

@@ -7,7 +7,7 @@ from decimal import Decimal, InvalidOperation
 from functools import partial
 import re
 
-from . import auth, transport
+from . import auth, old_names, transport
 from .api_access import Client
 from .display import dumps
 from .errors import CliError
@@ -122,9 +122,11 @@ def add_parsers(groups, connection):
         command.add_argument("--query", action="append", metavar="NAME=VALUE", help="a period input; repeatable")
     budget = commands.add_parser("server-budget", parents=[connection], help="show the budget and this month's servers, or change it",
                                  description=(
-        "Read or change the Sunport's monthly server budget: what its agent VMs, service VMs and paid backups may "
-        "cost in a month, in US dollars at list price. OpenOrange refuses a new VM that would take the "
-        "month past it (server_budget_limit). Without options, print the budget, who set it, this month's servers so "
+        "Read or change the Sunport's monthly server budget: what its agent VMs, service VMs, volumes, grown "
+        "disks, own edge gateways, backups and snapshots may cost in a month, in US dollars: at the prices you pay "
+        "once OpenOrange charges the Sunport for compute, at list price before. OpenOrange refuses a new VM that would take the month past it (server_budget_limit), unless "
+        "enforced is false: the default then only warns. Without options, print the budget, who set it, this month's "
+        "servers so "
         "far and by the end of the month, and a change still on its way to OpenOrange. --set changes it; --default "
         "goes back to the plan's default. Changing it needs a person signed in as themselves, never an agent's key, "
         "and the change reaches OpenOrange within a minute. Clem changes it as the administrator who asks; raising "
@@ -226,7 +228,8 @@ def run(args, credential) -> int:
     elif command == "top-up":
         result = client.call("POST", BALANCE + "/top-up", {})
     elif args.below is not None or args.default:
-        result = client.call("PUT", BALANCE + "/alert", {"belowJu": None if args.default else below_cents(args.below)})
+        result = client.call("PUT", BALANCE + "/alert",
+                             {old_names.BALANCE_ALERT_KEY: None if args.default else below_cents(args.below)})
     else:
         result = {"alert": client.call("GET", BALANCE).get("alert")}
     print(dumps(customer_view(result)))

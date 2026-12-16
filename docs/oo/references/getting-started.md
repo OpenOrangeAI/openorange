@@ -39,7 +39,7 @@ by this guide, replace `sunport.example` below with that Sunport's HTTPS
 origin. uv installs Python if needed and creates the `oo` command:
 
 ```sh
-uv tool install --python 3.14 https://sunport.example/cli/oo_cli-1.126.21-py3-none-any.whl
+uv tool install --python 3.14 https://sunport.example/cli/oo_cli-1.126.22-py3-none-any.whl
 ```
 
 Use `uv tool update-shell` if `oo` is not on PATH. Read the guide served by that
@@ -261,7 +261,7 @@ device exchange; never paste its secret into a chat or browser form.
 
 For a new invitation, use a command agent that can run `oo serve`, or
 `oo agents connections invite NAME --vendor VENDOR --method connector` for an
-app that keeps a connector key, such as Muse, the Claude app, ChatGPT or dots.
+app that keeps a connector key, such as Muse or Dots.
 Use `oo agents delivery AGENT` to check that messages can wake the agent.
 On a standalone Sunport, add its HTTPS address followed by `/api/v1/mcp` as a
 custom ChatGPT Work app with OAuth. The person approves it on the Sunport, and

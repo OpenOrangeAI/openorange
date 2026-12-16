@@ -33,7 +33,7 @@ def add_parsers(commands, connection) -> None:
         "coding agent (codex, claude-code, gemini-cli, opencode, acp) it also prints server_command, a line a "
         "person runs as root on the bot's own server within an hour, which "
         "connects it and lets the Sunport manage it there (oo agents manage). With --method connector it "
-        "prints a key instead, for an app that keeps a connector key, such as Muse, the Claude app, ChatGPT or Dots. "
+        "prints a key instead, for an app that keeps a connector key, such as Muse or Dots. "
         "It is shown once and lapses unless the agent calls with it within fifteen minutes. For a command agent, "
         "start oo serve after connecting. The agent may ask the agents --agents names, or "
         "every agent; --models also gives it its own key for the Sunport's models; --megabrain read or write lets it "

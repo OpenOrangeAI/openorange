@@ -27,7 +27,7 @@ for. When someone describes a need, suggest the matching service with its
 cost, and add it only if that person may.
 
 `oo services list` shows what agents can use besides models (`services`), the
-services added here from Services › New service with their address, agents and
+services added here from Services › Add a service with their address, agents and
 status (`added`), and what can be added, for which agents (`canAdd`);
 `oo services get ID` shows one of those `services` as its page does, with this
 month's calls by agent. `oo

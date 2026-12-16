@@ -38,7 +38,7 @@ REFERENCES = {
     "access-workflows": "people, keys, permissions, teams, sign-ins and approvals",
     "feedback": "send feedback, receipts, team replies and submission failures",
     "operations-workflows": "Sunport settings, backups, agent rules and product boundaries",
-    "megabrain": "the company's own facts and earlier work: search, passages, quotes, audiences and stale claims",
+    "megabrain": "company knowledge, search, passages, quotes, audiences, stale claims and artifacts on Explore",
     "workflows": "check, run and resume reusable local workflows",
     "api": "identity, keys, permissions, jobs, transport and errors",
     "overview": "the product's surfaces and what a Sunport is",
@@ -50,7 +50,8 @@ REFERENCES = {
 
 
 GROUP_DOCS = {
-    "agents": "agents-and-runtimes", "vm": "environments", "env": "environments",
+    "agents": "agents-and-runtimes", "peers": "agent-workflows", "vm": "environments", "env": "environments",
+    "workloads": "access-workflows",
     "models": "models-and-usage", "services": "service-workflows", "people": "access-workflows",
     "megabrain": "megabrain", "artifacts": "megabrain", "buzz": "chat-and-channels", "workflows": "workflows",
 }

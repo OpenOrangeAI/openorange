@@ -67,6 +67,9 @@ Each step has an `id` and exactly one kind:
 | `http` | A table with `url`, `method`, `headers`, and either `json` or `body`. HTTPS or loopback HTTP. The runner does not follow redirects. |
 | `uses` | Another workflow in the same source, by name or relative path, or `ALIAS:NAME` from an installed source. `with` supplies its inputs. |
 
+In an `oo` step, put `--version N` after the command to select an artifact
+or source version. Run `oo --version` separately to check the CLI itself.
+
 An expression evaluates to one value. A command string splits into words
 before it substitutes each `${{ … }}`. A value with spaces stays one argument.
 `options` attaches values to flags: `true` supplies a bare flag, a list repeats
@@ -86,6 +89,11 @@ string. `list.*.field` collects a field from every item. `run.id`, `run.date`,
 and `run.dir` describe the run. `run.dir` is a private folder for working files.
 
 ## Add a workflow source
+
+To find a workflow on [Explore](megabrain.md), use
+`oo megabrain source list --category workflow --query "monthly report"`.
+Read the listed version with `oo megabrain source show` and its `explore.ref`.
+Use that same reference when adding it, even if a newer version exists.
 
 Only add a source the person named and trusts. `add` reads the files and shows
 what they call before asking you to install them. Git uses your usual Git

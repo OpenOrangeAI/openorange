@@ -50,7 +50,7 @@ sharing (diagnostics, investigator access, AI triage of alerts), each off
 until an administrator turns it on. OpenOrange refuses those without it.
 Automatic key handoff is there too, on until an administrator turns it off.
 Who holds the Sunport's keys is on Settings › Privacy (`oo sunport keys`): its
-owner can hold them alone, and OpenOrange then keeps no copy.
+owner can hold them alone, and OpenOrange then deletes its copy.
 
 These references explain concepts, not the live installation's feature matrix.
 Confirm runtime, placement, permissions, and exposed tools before promising an

@@ -45,6 +45,7 @@ SHARING = (("diagnostic_evidence", "diagnosticEvidence", "diagnostic evidence"),
            ("investigator_access", "investigatorAccess", "investigator access"),
            ("ai_triage", "aiTriage", "AI triage of alerts"),
            ("error_reports", "errorReports", "error reports"),
+           ("assistant_use", "assistantUse", "assistant use"),
            # The one choice that is on until an administrator turns it off; its confirmation is its own sentence.
            ("key_handoff", "keyHandoff", None))
 SIGN_IN = "/member-sign-in"
@@ -154,8 +155,9 @@ def add_parsers(groups, connection, wait_options) -> None:
         "before anything is installed (snapshot says whether that's offered, and the update never runs without the "
         "snapshot asked for). "
         "OpenOrange decides, and picks the release: the newest on this "
-        "Sunport's channel, never another. It refuses through any hold, whether OpenOrange's or this Sunport's own "
-        "(oo sunport updates --hold), and while a rollout is stopped. While OpenOrange is still trying the release on "
+        "Sunport's channel, never another. It refuses through a hold OpenOrange set, and while a rollout is stopped; "
+        "this Sunport's own hold (oo sunport updates --hold) stops only automatic updates. While OpenOrange is still "
+        "trying the release on "
         "its first Sunports (a refusal such as release_rolling_out, with available naming it), --install waits: the "
         "request starts by itself the moment it may, within the hour. The request reaches it within a minute; follow "
         "the update with oo sunport update-history. The dashboard and Clem restart during it, and each agent restarts "
@@ -269,7 +271,8 @@ def add_parsers(groups, connection, wait_options) -> None:
         "exception, on until an administrator turns it off: the Sunport's server then refuses to hand its keys over, "
         "and keyHandoffs lists what it answered each time it was asked. Error reports follow the Sunport's tier until "
         "an administrator chooses: on for a public Sunport (from a sign-up), off for an enterprise one; "
-        "errorReportsDefault says whether it is still the default. Nightly backups to OpenOrange "
+        "errorReportsDefault says whether it is still the default. Assistant use starts the same way, and off once an "
+        "administrator turned error reports off (assistantUseDefault). Nightly backups to OpenOrange "
         "are their own setting: oo backups nightly. Each option turns one choice on or off and leaves the others "
         "as they are; turning one on asks for confirmation. "
         "Every change is audited, and one Clem asks for waits for an administrator. Reading needs settings.read and "
@@ -291,13 +294,18 @@ def add_parsers(groups, connection, wait_options) -> None:
     sharing.add_argument("--error-reports", choices=("on", "off"),
                          help="whether the server may send its own errors, scrubbed and counted by hour, with its "
                               "health check-in")
+    sharing.add_argument("--assistant-use", choices=("on", "off"),
+                         help="whether the daily usage counts include how many people use this Sunport from ChatGPT, "
+                              "Claude or another assistant, and how many came back")
     confirm.risky(sharing, sharing_question)
     keys = commands.add_parser("keys", parents=[connection], help="who holds this Sunport's keys, and holding them yourself",
                                description=(
-        "Without options, print who holds this Sunport's keys: held is true once OpenOrange keeps no copy, with "
-        "since when, and the answer to the last request. To hold them yourself, --export saves the recovery file "
-        "(the keys, and a new password for the nightly backups), then --hold sends that file back and OpenOrange "
-        "deletes its copy for good. Restoring the Sunport onto a new server then needs your recovery file if the "
+        "Without options, print who holds this Sunport's keys: held is true once OpenOrange has deleted its "
+        "copy, with since when, and the answer to the last request. To hold them yourself, --export saves the "
+        "recovery file (the keys, and a new password for the nightly backups), then --hold sends that file back "
+        "and OpenOrange deletes its copy; its own backups from before then keep one until they expire. Restoring "
+        "the Sunport "
+        "onto a new server then needs your recovery file if the "
         "Sunport can't hand its keys over itself. Only the Sunport's owner does this, signed in as themselves "
         "(where there is no owner, an administrator with sunport.root); never with an API key or through Clem. "
         "Every step is audited."), epilog=(
@@ -307,8 +315,8 @@ def add_parsers(groups, connection, wait_options) -> None:
         "  oo sunport keys --hold recovery.json"))
     keys.add_argument("--export", metavar="FILE", help="save the recovery file as FILE, which must not exist yet")
     keys.add_argument("--hold", metavar="FILE", help="send back the recovery file you exported last, to hold the keys")
-    confirm.risky(keys, lambda args: "Hold this Sunport's keys yourself? OpenOrange deletes its copy for good, and this "
-                                     "can't be undone." if args.hold else None)
+    confirm.risky(keys, lambda args: "Hold this Sunport's keys yourself? OpenOrange deletes its copy, and this can't be "
+                                     "undone." if args.hold else None)
     cancellation = commands.add_parser("job-cancellation", parents=[connection],
                                        help="whether experimental job cancellation is enabled", description=(
         "Without options, print whether experimental job cancellation is enabled (jobs.read). --set on or off "

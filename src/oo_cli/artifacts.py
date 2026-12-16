@@ -3,8 +3,8 @@
 An artifact is a Megabrain source holding one HTML page, published: the Sunport serves its newest version live, from an
 origin of its own, to whoever may read the source, at one link that never changes. Publishing keeps the page in
 Megabrain (oo megabrain), and a republish keeps its next version; open live pages reload automatically. The
-commands call /api/v1/megabrain/sources and /api/v1/artifacts as the signed-in caller and print their JSON, so who may
-publish or open a page is the API's.
+commands call /api/v1/megabrain/sources and /api/v1/artifacts and print their JSON. Only a search for public templates
+needs no sign-in.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ import re
 import sys
 from urllib.parse import quote, urlsplit
 
-from . import megabrain, transport
+from . import confirm, credentials, managed, megabrain, transport
 from .display import dumps
 from .errors import CliError
 from .megabrain import CONTENT_BYTES, REQUEST_BYTES, ROUTES as MEGABRAIN
@@ -29,10 +29,16 @@ WHO = {"me": "owner", "team": "team", "org": "sunport"}
 WHO_LATER = {
     "chat": "Megabrain has no audience for a conversation's people yet. In a person's own web chat, me is them and their "
             "agents; in a shared channel, use org.",
-    "link": "Pages open only for people signed in to this Sunport; there is no public link yet. Use org.",
+    "link": "For a live page there is no public link yet. Use org to share it on this Sunport. "
+            "For a public template, see oo artifacts public --help.",
 }
 # An artifact by its ID, its megabrain:source/ reference, or its link: the source's ID at the end.
 ID = re.compile(r"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:@[0-9]+)?/?$")
+
+
+def _artifact(parser) -> None:
+    # Resolve links before confirmation so the prompt names just the ID, never a private URL.
+    parser.add_argument("artifact", type=_artifact_id, help="its ID, megabrain:source/ reference or link")
 
 
 def add_parsers(groups, connection) -> None:
@@ -46,12 +52,16 @@ def add_parsers(groups, connection) -> None:
         "other hosts (fetch, XHR and WebSocket reach only its own origin), post forms or reach the Sunport's "
         "session. Who may open it: me (the default: you, or the person you work for, and their agents), team (their "
         "teams) or org (everyone signed in to this Sunport, as people in a shared channel need); these are Megabrain's "
-        "audiences owner, team and sunport. chat and link aren't served yet."), epilog=(
+        "audiences owner, team and sunport. For one reviewed version anyone can download, see oo artifacts public."), epilog=(
         "examples:\n"
         "  oo artifacts publish mockup.html --title \"Pricing page mockup\" --audience org\n"
         "  oo artifacts publish mockup.html --to ARTIFACT_ID --note \"Bigger sign-up button\"\n"
         "  oo artifacts versions ARTIFACT_ID\n"
         "  oo artifacts share ARTIFACT_ID --to org\n"
+        "  oo artifacts list-on-explore ARTIFACT_ID on\n"
+        "  oo artifacts explore --query pricing\n"
+        "  oo artifacts explore --public --query calculator\n"
+        "  oo artifacts copy ARTIFACT_ID --version 2 --include-html\n"
         "  oo artifacts get ARTIFACT_ID --output mockup.html\n"
         "  oo artifacts list"))
     commands = artifacts.add_subparsers(dest="artifacts_command")
@@ -69,32 +79,112 @@ def add_parsers(groups, connection) -> None:
                               "(oo artifacts share changes it)")
     publish.add_argument("--note", help="what this version changed, in a line people read beside it")
     commands.add_parser("list", parents=[connection], help="the artifacts you may open, newest change first")
+    explore = commands.add_parser("explore", parents=[connection], help="find pages shared on Explore",
+                                  description="Find pages their owners listed on Explore that you may open. Featured "
+                                              "pages appear first. Open url to see the live page. With --public, find "
+                                              "approved templates instead. Only public results show HTML as text at "
+                                              "url and include downloadUrl to save the file. "
+                                              "To continue, repeat the same filters with --cursor and the nextCursor "
+                                              "from the last page.")
+    explore.add_argument("--query", help="all these words in the title, ignoring case and accents (up to 500 characters)")
+    scope = explore.add_mutually_exclusive_group()
+    scope.add_argument("--author-of", metavar="ARTIFACT_ID", help="pages by the author of this listed page")
+    scope.add_argument("--public", action="store_true", help="search this Sunport's public templates without signing in")
+    explore.add_argument("--cursor", help="nextCursor from the previous page")
+    listing = commands.add_parser("list-on-explore", parents=[connection], help="show or hide a page on Explore",
+                                  description="List a page you own or one owned by your agent for its current audience. "
+                                              "Share it with team or org first. Removing it keeps its audience and link. "
+                                              "With megabrain.manage you can remove any listed page you may read.")
+    _artifact(listing)
+    listing.add_argument("state", choices=("on", "off"), help="on lists the page, off removes it from Explore")
+    confirm.risky(listing, lambda args: (f"Remove page {args.artifact} from Explore? Its link still works. "
+                                        "To list it again, you must own the page or the agent that owns it.")
+                  if args.state == "off" else None)
+    feature = commands.add_parser("feature", parents=[connection], help="pin or unpin a listed page on Explore",
+                                  description="Feature a listed page at the top of Explore or stop featuring it. "
+                                              "Requires megabrain.manage and access to the page.")
+    _artifact(feature)
+    feature.add_argument("state", choices=("on", "off"), help="on features the page, off leaves it listed")
+    copy = commands.add_parser("copy", parents=[connection], help="make a private copy of one HTML version",
+                               description="Choose a version with oo artifacts versions or oo artifacts explore --public. "
+                                           "Its HTML, including scripts and embedded data, becomes a new private page "
+                                           "with its own link and history. Changes to either page leave the other alone.")
+    _artifact(copy)
+    copy.add_argument("--version", dest="number", metavar="N", type=int, required=True, help="the exact version to copy")
+    copy.add_argument("--include-html", action="store_true", required=True,
+                      help="confirm copying all the HTML, including embedded data and scripts")
+    copy.add_argument("--title", help="up to 200 characters (default: the original title)")
+    copy.add_argument("--public", action="store_true",
+                      help="copy a template from oo artifacts explore --public. Check the HTML before opening your "
+                           "copy. Scripts blocked in the preview can run in the copy.")
+    pending = commands.add_parser("public-pending", parents=[connection],
+                                  help="list public template submissions awaiting your review as an administrator")
+    pending.add_argument("--cursor", help="nextCursor from the previous page")
+    public = commands.add_parser("public", parents=[connection], help="submit, approve or remove a public template",
+                                 description="Sign in as yourself. As the owner, share a page with org and submit "
+                                             "its current version for an administrator's approval. If you're an "
+                                             "administrator, submitting publishes it immediately. Check the exact HTML "
+                                             "with oo artifacts get first. Anyone can see the title and download the "
+                                             "file, including scripts and embedded data. A new version takes it down. "
+                                             "Removing a template cannot recall copies.")
+    _artifact(public)
+    public.add_argument("action", choices=("submit", "approve", "remove"), help="the owner or an administrator can remove it")
+    public.add_argument("--version", dest="number", metavar="N", type=int, help="reviewed version, required to submit or approve")
+    public.add_argument("--include-html", action="store_true",
+                        help="include the full file, required to submit or approve")
+    confirm.risky(public, _public_question)
     show = commands.add_parser("show", parents=[connection], help="one artifact: title, version, audience, link")
-    show.add_argument("artifact", help="its ID, megabrain:source/ reference or link")
+    _artifact(show)
     versions = commands.add_parser("versions", parents=[connection], help="the artifact's HTML versions, with notes",
                                    description="Print the artifact's HTML versions, oldest first: number, note, when "
                                                "and by whom. Incompatible file versions remain in Megabrain. The link "
                                                "opens the newest; LINK?v=N opens version N held still.")
-    versions.add_argument("artifact", help="its ID, megabrain:source/ reference or link")
+    _artifact(versions)
     share = commands.add_parser("share", parents=[connection], help="set who may open a page",
                                 description="Set who may open the artifact, and find it in Megabrain: me (its owner: "
                                             "you, or the person you work for, and their agents), team (their teams) "
                                             "or org (everyone signed in to this Sunport). People who lose access cannot "
                                             "open or reload it, but a copy already loaded may remain visible. Its owner, "
                                             "or who may change its source, sets it.")
-    share.add_argument("artifact", help="its ID, megabrain:source/ reference or link")
+    _artifact(share)
     share.add_argument("--to", dest="who", choices=[*WHO, *WHO_LATER], required=True, help="me, team or org")
     get = commands.add_parser("get", parents=[connection], help="print a version's exact HTML, to edit it",
                               description="Print the HTML of the artifact's newest version, or of --version N, to "
                                           "standard output or --output.")
-    get.add_argument("artifact", help="its ID, megabrain:source/ reference or link")
+    _artifact(get)
     get.add_argument("--version", dest="number", metavar="N", type=int, help="that version instead of the newest")
     get.add_argument("--output", help="write it to this file instead of standard output")
     unpublish = commands.add_parser("unpublish", parents=[connection], help="stop serving a page; Megabrain keeps it",
                                     description="Stop serving the artifact. A copy already loaded may remain visible. "
                                                 "Its source stays in Megabrain; delete it there with oo megabrain source "
                                                 "delete.")
-    unpublish.add_argument("artifact", help="its ID, megabrain:source/ reference or link")
+    _artifact(unpublish)
+
+
+def _public_question(args) -> str:
+    if args.action == "remove":
+        if args.number is not None or args.include_html:
+            raise CliError("invalid_arguments", "Leave --version and --include-html out when removing a template.")
+        return f"Withdraw the submission or remove the public template for {args.artifact}? Existing copies remain."
+    # A workflow preview may still have a placeholder for the version.
+    if args.number is None or (isinstance(args.number, int) and args.number < 1) or not args.include_html:
+        raise CliError("invalid_arguments", "Review the full HTML, then give --version N and --include-html.")
+    version = f"version {args.number} of {args.artifact}"
+    question = (f"Submit {version} for publication? If you're an administrator, it goes public immediately."
+                if args.action == "submit" else f"Approve and publish {version} now?")
+    return f"{question} After publication, anyone can download the full HTML, including scripts and embedded data."
+
+
+def public_templates(args, credential) -> int:
+    """An explicit key or managed run selects its own Sunport. The public list never sends the key."""
+    selected, token_file = getattr(args, "sunport", None), getattr(args, "token_file", None)
+    if credential is None and (token_file or managed.injected()):
+        credential = credentials.resolve(selected, token_file)
+    origin = credential.origin if credential else credentials.selected_origin(selected)
+    query = megabrain._query(q=args.query, cursor=args.cursor)
+    with _explained():
+        return transport.run_request(transport.Request(method="GET", path=f"{ROUTES['artifacts']}/public",
+                                                       base_url=origin, queries=query))
 
 
 def run(args, credential) -> int:
@@ -103,7 +193,13 @@ def run(args, credential) -> int:
         return _publish(args, credential)
     if command == "list":
         return _call(credential, "GET", ROUTES["artifacts"])
-    artifact = _artifact_id(args.artifact)
+    if command == "explore":
+        author = _artifact_id(args.author_of) if args.author_of is not None else None
+        return _call(credential, "GET", f"{ROUTES['artifacts']}/explore",
+                     query=megabrain._query(q=args.query, author=author, cursor=args.cursor))
+    if command == "public-pending":
+        return _call(credential, "GET", f"{ROUTES['artifacts']}/public/pending", query=megabrain._query(cursor=args.cursor))
+    artifact = args.artifact
     path = f"{ROUTES['artifacts']}/{artifact}"
     if command == "show":
         return _call(credential, "GET", path)
@@ -114,6 +210,22 @@ def run(args, credential) -> int:
         return 0
     if command == "share":
         print(dumps(_read(credential, "PUT", path, {"audience": _audience(args.who)})["artifact"]))
+        return 0
+    if command in ("list-on-explore", "feature"):
+        field = "listed" if command == "list-on-explore" else "featured"
+        print(dumps(_read(credential, "PUT", f"{path}/explore", {field: args.state == "on"})["artifact"]))
+        return 0
+    if command == "copy":
+        body = megabrain._given(version=args.number, includeHtml=args.include_html, title=args.title)
+        if args.public:
+            body["public"] = True
+        print(dumps(_read(credential, "POST", f"{path}/copy", body)["artifact"]))
+        return 0
+    if command == "public":
+        body = {"action": args.action}
+        if args.action != "remove":
+            body.update(version=args.number, includeHtml=args.include_html)
+        print(dumps(_read(credential, "PUT", f"{path}/public", body)["artifact"]))
         return 0
     if command == "get":
         shown = _read(credential, "GET", path)["artifact"]
@@ -173,11 +285,11 @@ def _explained():
         raise
 
 
-def _call(credential, method: str, path: str) -> int:
+def _call(credential, method: str, path: str, *, query: tuple[str, ...] = ()) -> int:
     """One call to the artifact routes, its answer printed as the Sunport sent it."""
     with _explained():
         return transport.run_request(transport.Request(method=method, path=path, base_url=credential.origin,
-                                                       token=credential.token))
+                                                       token=credential.token, queries=query))
 
 
 def _read(credential, method: str, path: str, body: dict | None = None) -> dict:

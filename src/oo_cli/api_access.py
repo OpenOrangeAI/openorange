@@ -37,6 +37,7 @@ KIND_LABELS = {"api_key": "Personal key", "user_session": "CLI sign-in", "agent_
 ADDS_NOTHING = {
     "fullAccess": "Adding and changing users needs full access.",
     "peopleInvite": "Only people can use delegated invitations.",
+    "peerOwner": "Only the owner can use an agent’s connections to other Sunports. Giving someone else this permission changes nothing.",
     "othersContent": "Other people's request content stays with administrators.",
     "keyValues": "Only people set and remove an agent's keys, so a key never passes through a bot.",
     "auditReaders": "Audit diagnostics require a person's own administrator credential; agents cannot read them.",
@@ -121,7 +122,10 @@ def add_parsers(groups, connection):
     listing = commands.add_parser("list", parents=[connection], help="explicit permissions; yours by default")
     _target_options(listing, kinds=PERMISSION_TARGETS)
     _json_option(listing)
-    add = commands.add_parser("add", parents=[connection], help="allow or deny a choice or exact permissions")
+    add = commands.add_parser("add", parents=[connection], help="allow or deny a choice or exact permissions",
+                              description="Allow or deny a choice or exact permissions. For an agent connected through "
+                                          "Agent trust, use --access chat with --agents naming only IDs with "
+                                          "canReceive set to true in oo workloads list. A grant cannot change eligibility.")
     _target_options(add, required=True, kinds=PERMISSION_TARGETS)
     add.add_argument("areas", nargs="*", metavar="AREA:LEVEL",
                      help="areas to view or manage, written together, such as agents:manage billing:view")
