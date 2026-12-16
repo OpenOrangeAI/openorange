@@ -982,7 +982,8 @@ def settings(args, credential) -> int:
 
 # How the agent's last ask for a person ended, as its own read of its browser says.
 ASK_ENDED = {"done": "{by} pressed Done", "withdrawn": "you withdrew it", "expired": "nobody helped within 30 minutes",
-             "idle": "its helper gave no input for 10 minutes", "access": "its helper's access ended",
+             "idle": "its helper gave no input for 10 minutes", "left": "its helper left the screen",
+             "access": "its helper's access ended",
              "restart": "the Sunport's API restarted"}
 # The agent's live view, which its chat's Browser panel shows.
 LIVE_VIEW = {"ready": "is live on its Screen page and in its chat's Browser panel", "installing": "is being set up",
@@ -1053,12 +1054,19 @@ def browser_state(agent: str, state: dict) -> list[str]:
     if request:
         lines.append(f"{agent} needs a person since {request.get('since')}: {printable(request.get('reason'))}"
                      + (f" ({printable(request['url'])})" if request.get("url") else ""))
+        asked = request.get("for") if isinstance(request.get("for"), dict) else None
+        if asked:
+            lines.append("It asked you, who come first." if asked.get("mine") is True
+                         else f"It asked {printable(asked.get('name'))}, who comes first.")
         if helper and helper.get("mine") is True:
-            lines.append(f"You help since {helper.get('since')}: press Done in the panel, or oo agents browser done {agent}.")
+            lines.append(f"You help since {helper.get('since')}: press Done in the panel, or oo agents browser done {agent}; "
+                         f"oo agents browser release {agent} lets go and keeps the ask open.")
         elif helper:
-            lines.append(f"{printable(helper.get('name'))} helps since {helper.get('since')}.")
+            lines.append(f"{printable(helper.get('name'))} helps since {helper.get('since')}; everyone else watches."
+                         + (f" oo agents browser release {agent} lets them go, keeping the ask open." if request.get("release") is True
+                            else ""))
         else:
-            lines.append("Nobody helps yet: help on its Screen page or in its chat's Browser panel." if acts
+            lines.append("Nobody helps yet: press Help on its Screen page or in its chat's Browser panel." if acts
                          else "Nobody helps yet.")
     else:
         lines.append(f"{agent} isn't asking for a person.")
@@ -1251,6 +1259,12 @@ def browser(args, credential) -> int:
     elif command == "done":
         result = browsers._call(credential, "DELETE", agent_path(agent, "/browser/needs-person"))
         said = [f"{agent}'s ask for a person has ended, and its browser goes on." if result.get("ended") is True
+                else f"{agent} isn't asking for a person."]
+    elif command == "release":
+        result = browsers._call(credential, "DELETE", agent_path(agent, "/browser/needs-person/helper"))
+        said = [f"The person helping {agent} let go. Its ask stays open for someone else to press Help; done ends it."
+                if result.get("released") is True
+                else f"Nobody helps {agent} now." if isinstance(result.get("request"), dict)
                 else f"{agent} isn't asking for a person."]
     elif command == "proxy":
         if (args.username_secret or args.password_secret) and not args.server:
@@ -2281,6 +2295,11 @@ def add_parsers(commands, connection, wait_options) -> None:
                                        description=(
         "Give the agent's browser back after helping, or withdraw your own ask. It doesn't tell a web chat that asked "
         "to go on, as Done in that chat does."))
+    releasing = browser_commands.add_parser("release", parents=[connection],
+                                            help="let go of the person helping in the agent's browser, keeping its ask open",
+                                            description=(
+        "Let go of the person helping in the agent's browser: yourself, or, as an administrator, someone else whose screen "
+        "stopped answering. The agent's ask stays open for someone else to press Help; done ends it."))
     opening = browser_commands.add_parser("open", parents=[connection],
                                           help="start the agent's browser, or open a page in it: prints the dashboard link where "
                                           "it shows")
@@ -2366,7 +2385,7 @@ def add_parsers(commands, connection, wait_options) -> None:
     # --url already names the Sunport, as --sunport does.
     asking.add_argument("--page", help="the http(s) page they act on, if not the one in front")
     opening.add_argument("--page", help="the http(s) page to open in a new tab")
-    for command in (status, asking, done, opening, proxying, remembering):
+    for command in (status, asking, done, releasing, opening, proxying, remembering):
         command.add_argument("agent", metavar="AGENT_ID", help="the agent's ID, from oo agents list")
         command.add_argument("--json", action="store_true", dest="json_output", help="print the Sunport's JSON")
     remembering.add_argument("limit", nargs="?", metavar="MB", help="the limit in MB, or default; without it, prints it")

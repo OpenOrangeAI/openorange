@@ -39,7 +39,7 @@ by this guide, replace `sunport.example` below with that Sunport's HTTPS
 origin. uv installs Python if needed and creates the `oo` command:
 
 ```sh
-uv tool install --python 3.14 https://sunport.example/cli/oo_cli-1.126.22-py3-none-any.whl
+uv tool install --python 3.14 https://sunport.example/cli/oo_cli-1.126.23-py3-none-any.whl
 ```
 
 Use `uv tool update-shell` if `oo` is not on PATH. Read the guide served by that
@@ -160,8 +160,9 @@ which now redirects to the new one, the new login replaces it under its name.
 `oo auth use NAME` switches, `oo auth use` lists the profiles, and
 `oo auth logout` says which one is current afterwards. Agents or terminals
 working side by side pin a Sunport for their own shell with
-`OPENORANGE_API_URL`, set to a profile name or an address, so one login never
-redirects another's commands:
+`OPENORANGE_API_URL`, set to a profile name or an address. If that setting
+still selects another Sunport or profile after `oo auth use NAME`, oo warns
+in the terminal. Check which login this shell uses with `oo auth status`.
 
 ```sh
 oo auth use

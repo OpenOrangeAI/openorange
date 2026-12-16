@@ -7,7 +7,6 @@ import json
 import os
 from pathlib import Path
 import re
-import shlex
 import sys
 from urllib.parse import quote
 
@@ -575,6 +574,16 @@ def _dollars_only(value):
     return value
 
 
+def _left_behind(home: dict) -> str:
+    """What of the agent's home folder the move leaves on the old VM, beside the keys and files only that VM uses."""
+    def named(*reasons: str) -> str:
+        return ", ".join(item["path"] + (f" ({max(item['bytes'] / 1e9, 0.1):.1f} GB)" if item.get("bytes") else "")
+                         for item in home.get("left") or [] if item.get("reason") in reasons)
+    caches, files = named("cache"), named("size", "mount", "processor")
+    return ((f"Stays on the old VM, which the move deletes: {files}. First copy what the agent needs from there. " if files else "")
+            + (f"Caches stay behind and fill again: {caches}. " if caches else ""))
+
+
 def _move(args, credential: Credential) -> int:
     params = {"botId": args.name, "provider": args.provider, "region": args.region, "size": args.size}
     quote_job = args.quote_job
@@ -596,11 +605,15 @@ def _move(args, credential: Credential) -> int:
     side_bots = ", ".join(result.get("side_bot_ids") or [])
     grants = result.get("grant_ids") or []
     exposed = current.get("networkMode") == "private_nat" and destination.get("networkMode") == "public_ipv4"
+    processors = current.get("architecture"), destination.get("architecture")
     summary = (f"Move {args.name}{f' and {side_bots}' if side_bots else ''} from {_placed(current)} to {_placed(destination)}? "
                f"{'The new VM has a public IP address; the current one has none. ' if exposed else ''}"
                f"New VM: {_monthly(destination, 'monthly', charged)}. "
                f"Both VMs while they overlap: {_monthly(price, 'overlapMonthly', charged)}. "
-               f"{result['pause']} The move carries {len(grants)} active VM access grant(s). Quote job {quote_job}.")
+               f"{_left_behind(result.get('home') or {})}"
+               + (f"The new VM's processor is {processors[1]}, not {processors[0]}: programs the agent installed in its home "
+                  "folder may need to be installed again. " if all(processors) and processors[0] != processors[1] else "")
+               + f"{result['pause']} The move carries {len(grants)} active VM access grant(s). Quote job {quote_job}.")
     if args.yes:
         print(summary, file=sys.stderr)
     else:
@@ -613,11 +626,7 @@ def _move(args, credential: Credential) -> int:
         **params, "apply": True, "confirmAgentId": args.name, "sourceResourceId": price["sourceResourceId"],
         **prices, **({"priceBasis": "charged"} if charged else {}), "approvedGrantIds": grants,
     })
-    status = jobs.finish(args, credential, submitted)
-    if status == 124:
-        command = jobs.wait_command(credential, submitted["job"]["id"], token_file=getattr(args, "token_file", None))
-        print(f"The move continues. Run `{shlex.join(command)}` to follow it.", file=sys.stderr)
-    return status
+    return jobs.finish(args, credential, submitted)
 
 
 def _ssh(args, credential: Credential, agent: bool) -> int:

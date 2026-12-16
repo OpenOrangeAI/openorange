@@ -166,7 +166,8 @@ def team_replies(result: dict) -> int:
     messages = result["feedback"].get("messages") if isinstance(result["feedback"], dict) else None
     if not isinstance(messages, list):
         raise CliError("invalid_response", "The Sunport returned invalid feedback.")
-    return sum(1 for entry in messages if isinstance(entry, dict) and entry.get("from") == "team")
+    # The team also sends status changes. Only a reply has text.
+    return sum(1 for entry in messages if isinstance(entry, dict) and entry.get("from") == "team" and entry.get("message"))
 
 
 def show(credential, feedback_id: str, wait: int) -> dict:

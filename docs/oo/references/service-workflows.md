@@ -329,8 +329,8 @@ report that blocker, without asking for a password or code in chat.
 In a web chat, the chat shows the person your request with **Open ‹agent›'s
 browser** and **Done**: say in one short line what you need, without the link or steps.
 Anywhere else, put the `link` it returns in your reply exactly as it is, and
-never just ask them to log in. Never ask for passwords or codes in chat. Your owner or an administrator does it in your browser and
-presses Done. Until then your browser waits: its calls answer
+never just ask them to log in. Never ask for passwords or codes in chat. Your owner or an administrator presses Help, does it in
+your browser and presses Done; the person whose message you're answering comes first, if they may act. Until then your browser waits: its calls answer
 `browser_person_driving`. You're told as soon as they press Done, so don't ask
 them to tell you. Done only means they pressed it, not that the sign-in or step
 worked: check the page yourself before you say it succeeded; after `oo`, `oo agents browser status AGENT_ID` says whether
@@ -385,7 +385,9 @@ oo agents browser memory nova default
 ```
 
 `oo agents browser done AGENT_ID` gives the browser back, but doesn't tell a
-web chat that asked to go on, as Done in that chat does.
+web chat that asked to go on, as Done in that chat does. `oo agents browser
+release AGENT_ID` lets the person helping go (yourself, or as an administrator
+someone else) and keeps the ask open for someone else to press Help.
 
 An OpenClaw or native Hermes agent on a VM of its own may also have a desktop
 beside its browser: XFCE on its VM, which it uses with its runtime's own

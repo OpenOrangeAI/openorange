@@ -153,14 +153,15 @@ def read_config() -> dict:
     return data
 
 
-def _selection(selected: str | None) -> tuple[str, str | None, dict]:
+def _selection(selected: str | None, config: dict | None = None) -> tuple[str, str | None, dict]:
     """The Sunport chosen; the profile chosen to act there, if any; the config.
 
     A profile --sunport or OPENORANGE_API_URL names is chosen. The current profile, or an address, chooses only the
     Sunport: who acts there is the one oo auth use chose for it, else resolve's choice.
     """
     named = selected or os.environ.get("OPENORANGE_API_URL")
-    config = read_config()
+    if config is None:
+        config = read_config()
     selection = named or config.get("current")
     if not isinstance(selection, str) or not selection:
         raise CliError(old_names.OUTPUT_CODES["sunport_required"],
@@ -557,7 +558,7 @@ def model_key(credential: Credential) -> tuple[str, str | None]:
 
 
 def use(name: str) -> dict:
-    """Make a saved profile current: the Sunport later commands use without --sunport."""
+    """Save the default profile. A shell may still have its own choice."""
     config = read_config()
     profile = config["profiles"].get(name)
     if not isinstance(profile, dict):
@@ -567,6 +568,16 @@ def use(name: str) -> dict:
     # A choice of who acts on the Sunport, as --sunport NAME is for one command: the person, where an agent is too.
     config.setdefault("acting", {})[target] = name
     atomic_write(config_root() / "config.json", config)
+    if os.environ.get("OPENORANGE_API_URL") and sys.stderr.isatty() and not managed.injected():
+        # Compare the next command's selection without opening a keychain or printing the shell's value.
+        try:
+            selected, pinned, _ = _selection(None, config)
+        except (CliError, KeyError):
+            pass  # An invalid shell setting selects no profile. The saved change still succeeded.
+        else:
+            if selected != target or pinned != name:
+                print("Saved the default profile. OPENORANGE_API_URL still selects a different Sunport or profile "
+                      "in this shell. Run oo auth status to check.", file=sys.stderr)
     return {**sunport_keys(target), "current": name, **({"agent": profile["agent"]} if _agent_key(profile) else {})}
 
 

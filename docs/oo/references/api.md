@@ -663,6 +663,8 @@ checks current permission again before an executor claims queued work. A
 successful submission means accepted at submission, not a final status read.
 Use `--wait` or `oo jobs wait JOB_ID` before reporting the outcome. Waiting follows
 the exact job. A timeout or interruption does not cancel remote work.
+On exit 124, follow that job with `oo jobs wait JOB_ID` using the same
+connection. The terminal shows how to keep waiting without submitting it again.
 
 Managed dashboard chat is always on: a person's send from an agent's native
 dashboard into a managed Chat session runs through Chat as that person, with

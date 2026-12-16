@@ -293,8 +293,9 @@ def build_parser() -> argparse.ArgumentParser:
                                          "keychain, with the profile it is saved under.")
     use = auth_commands.add_parser("use", help="list the saved logins, or make one current", description=(
         "Without NAME, list the saved logins (profiles) as JSON: each one's name, Sunport and storage, and the "
-        "connected agent it is for, if any, with the current one. With NAME, make that profile current: commands "
-        "without --sunport use its Sunport, and act as it there. Where an agent is connected, oo acts as the agent "
+        "connected agent it is for, if any, with the current one. With NAME, save that profile as the default. "
+        "--sunport and OPENORANGE_API_URL take precedence. If the shell still selects a different Sunport or "
+        "profile, oo warns in the terminal. Check with oo auth status. Where an agent is connected, oo acts as the agent "
         "until a person's profile is chosen this way; the agent's own commands (oo inbox, oo me) act as it always."))
     use.add_argument("profile", nargs="?", metavar="NAME", help="the profile to make current")
     auth_commands.add_parser("logout", help="revoke this credential and remove the saved login", parents=[connection],
@@ -1341,9 +1342,9 @@ def build_parser() -> argparse.ArgumentParser:
             cancelling.add_argument("id", help="job ID from oo jobs list")
             waiting = commands.add_parser("wait", parents=[connection], help="wait until a job finishes",
                                           description="Follow a job until it succeeds or fails: exit 0 succeeded, "
-                                                      "1 failed, 124 timed out while the job continues; run the "
-                                                      "same command again to keep waiting. If an update pauses new "
-                                                      "jobs, the wait reports when the Sunport expects them to start again.")
+                                                      "1 failed, 124 timed out while the job continues. On timeout, "
+                                                      "the terminal shows how to keep waiting for that job. If an update "
+                                                      "pauses new jobs, the wait reports when the Sunport expects them to start again.")
             waiting.add_argument("id", help="job ID from oo run or oo jobs list")
             wait_options(waiting)
             running = commands.add_parser("run", parents=[connection], help="run one action of a job family as a job",

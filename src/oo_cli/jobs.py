@@ -8,11 +8,13 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
+import subprocess
 import sys
 import time
 from urllib.parse import quote
 
-from . import auth, credentials, transport
+from . import auth, credentials, portable, transport
 from .credentials import Credential
 from .errors import CliError
 from .job_actions import JOB_ACTIONS
@@ -174,11 +176,25 @@ def exit_status(result: dict) -> int:
     return _EXIT_STATUS.get(result["job"].get("status"), 124)
 
 
-def wait_command(credential: Credential, job_id: str, *, token_file: str | None = None) -> list[str]:
-    command = ["oo", "--sunport", credential.origin]
+def wait_command(sunport: str, job_id: str, *, token_file: str | None = None) -> list[str]:
+    command = ["oo", "--sunport", sunport]
     if token_file:
         command.extend(["--token-file", token_file])
     return [*command, "jobs", "wait", job_id]
+
+
+def _timeout_hint(credential: Credential, job_id: str, token_file: str | None) -> str:
+    # An address alone could select another profile on the same Sunport. Never replay the original action.
+    sunport = credential.profile or credential.origin
+    # Keep terminal controls and option-like values out of pasted commands.
+    # Windows list2cmdline quotes spaces but doesn't escape shell metacharacters.
+    for value in (sunport, token_file):
+        if value and (not value.isprintable() or value.startswith("-") or credential.token in value
+                      or portable.WINDOWS and not re.fullmatch(r"[\w .:/\\-]+", value)):
+            return f"Use oo jobs wait with the same connection options and job ID {job_id}."
+    command = wait_command(sunport, job_id, token_file=token_file)
+    line = subprocess.list2cmdline(command) if portable.WINDOWS else shlex.join(command)
+    return f"To keep waiting for this job, run\n{line}"
 
 
 def follow(credential: Credential, job_id: str, timeout: float, interval: float, *, token_file: str | None = None,
@@ -187,13 +203,18 @@ def follow(credential: Credential, job_id: str, timeout: float, interval: float,
     if completes_command and WORKFLOW_WAIT is not None and WORKFLOW_WAIT.effect_receipt is not None:
         credentials.atomic_write(WORKFLOW_WAIT.effect_receipt, {"job": job_id, "budget": timeout, "interval": interval})
     try:
-        return poll(credential, job_id, timeout, interval, conversation_bound)
+        result = poll(credential, job_id, timeout, interval, conversation_bound)
     except (CliError, transport.RequestFailure, OSError, UnicodeError, KeyboardInterrupt):
         # Preserve the accepted ID even when the transport or the user stops
         # polling. Keep stdout's single terminal result contract unchanged.
-        resume = wait_command(credential, job_id, token_file=token_file)
+        resume = wait_command(credential.origin, job_id, token_file=token_file)
         print(json.dumps({"job": {"id": job_id}, "resume": resume, "message": "Polling stopped; remote work was not cancelled."}), file=sys.stderr)
         raise
+    # Only the command's own job. A workflow has its own resume, and a runtime's identity can't be pasted.
+    if (completes_command and WORKFLOW_WAIT is None and result["job"].get("status") in {"queued", "running"}
+            and sys.stderr.isatty() and credential.source not in {"run", "agent"}):
+        print(_timeout_hint(credential, job_id, token_file), file=sys.stderr)
+    return result
 
 
 def poll(credential: Credential, job_id: str, timeout: float, interval: float, conversation_bound: bool | None = None) -> dict:
