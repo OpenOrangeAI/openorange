@@ -35,6 +35,7 @@ oo chat follow THREAD_ID --run RUN_ID
 oo chat get THREAD_ID
 oo chat fork THREAD_ID --message MESSAGE_ID --agent research
 oo chat rename THREAD_ID --title "Launch plan"
+oo chat pin THREAD_ID
 oo chat archive THREAD_ID
 oo chat delete THREAD_ID
 oo chat commands research
@@ -124,7 +125,12 @@ proxy books it to `chat-titles`); a connected agent's conversations stay
 unnamed. `oo chat rename THREAD_ID --title NAME` gives it a name of your own,
 up to 200 characters, which its agent then leaves as it is. Each new name is a
 `thread_renamed` event in the conversation, with `title` and `by` (`agent` or
-`person`). `oo chat archive THREAD_ID` (`POST /api/v1/chat/threads/:threadId/archive`)
+`person`). `oo chat pin THREAD_ID` (`PATCH` on the thread with `pinned: true`)
+keeps a conversation at the top of the person's own sidebar, in the order they
+pinned, whatever is said since; `oo chat unpin` takes the pin off, and
+`oo chat list --pinned-first` (`pinned=first`) lists pinned ones first, each with
+its `pinned_at`. A pin is one person's: an agent's, a task's or a service key
+gets `403 pin_person_required`. `oo chat archive THREAD_ID` (`POST /api/v1/chat/threads/:threadId/archive`)
 archives a conversation: its reply in progress and
 the messages waiting behind it stop, it leaves `oo chat list` (`--archived`, or
 `status=archived` on the API, lists those) and a message to it is refused

@@ -31,6 +31,8 @@ CHAT_COMMANDS = {
     "terminal": "the line that goes on with a conversation in its agent's VM's terminal",
     "fork": "go on from a conversation in a new one, with any agent; the conversation stays as it is",
     "rename": "give a conversation a name; its agent no longer names it",
+    "pin": "keep a conversation at the top of your list in web chat",
+    "unpin": "take your pin off a conversation",
     "archive": "archive a conversation: it leaves the list and takes no more messages",
     "delete": "delete a conversation and its messages for good",
 }
@@ -233,6 +235,7 @@ def add_parsers(groups, connection):
         "  oo chat get THREAD_ID\n"
         "  oo chat fork THREAD_ID --agent research\n"
         "  oo chat rename THREAD_ID --title \"Launch plan\"\n"
+        "  oo chat pin THREAD_ID\n"
         "  oo chat archive THREAD_ID\n"
         "  oo chat list --archived\n"
         "  oo chat commands research\n"
@@ -258,6 +261,8 @@ def add_parsers(groups, connection):
     listing.add_argument("--background-jobs", action="store_true", help="add the id, label and start time of jobs each agent is waiting on")
     listing.add_argument("--archived", action="store_true", help="list the archived conversations instead")
     listing.add_argument("--groups", action="store_true", help="list only your group chats")
+    listing.add_argument("--pinned-first", action="store_true",
+                         help="list the conversations you pinned first, in the order you pinned them, as web chat does")
     create = commands.add_parser("create", parents=[connection], help="start a conversation with an agent")
     create.add_argument("--agent", required=True)
     create.add_argument("--title")
@@ -397,6 +402,11 @@ def add_parsers(groups, connection):
                                    "names a conversation itself after its first answer, unless it has a name; once a "
                                    "person names it, the agent leaves the name as it is.")
             command.add_argument("--title", required=True, help="the conversation's new name")
+        if name == "pin":
+            command.description = (
+                "Pin the conversation and print it as JSON. It stays at the top of your list in web chat, in the order you "
+                "pinned, whatever is said in it or in others; oo chat list --pinned-first lists it so too. Pins are your "
+                "own: nobody else in a group sees them. You need your own sign-in or key.")
         if name == "archive":
             command.description = ("Archive the conversation and print it as JSON. Its reply in progress, and the "
                                    "messages waiting behind it, stop; it leaves oo chat list (oo chat list --archived "
@@ -593,7 +603,8 @@ def _run(args, credential):
                                                              ("order", order), ("cursor", args.cursor),
                                                              ("status", args.archived and "archived"),
                                                              ("kind", args.groups and "group"),
-                                                             ("background_jobs", args.background_jobs and "1")) if value]
+                                                             ("background_jobs", args.background_jobs and "1"),
+                                                             ("pinned", args.pinned_first and "first")) if value]
             include = [name for name, enabled in (("unfinished_run", args.unfinished), ("latest_run", args.latest_run)) if enabled]
             options = {"queries": (*queries, *(("include=" + ",".join(include),) if include else ()))}
         elif command == "commands":
@@ -658,6 +669,8 @@ def _run(args, credential):
                 if not args.title.strip():
                     raise CliError("invalid_arguments", "Give the conversation a name with --title.")
                 method, options = "PATCH", {"json_value": {"title": args.title}}
+            elif command in ("pin", "unpin"):
+                method, options = "PATCH", {"json_value": {"pinned": command == "pin"}}
             elif command == "download":
                 path += "/files/" + quote(args.file_id, safe="")
                 options = {"output_path": args.output, "overwrite": args.overwrite, "stream": True,
