@@ -1,9 +1,9 @@
 """`oo artifacts`: HTML pages an agent or a person publishes on the Sunport and keeps changing.
 
 An artifact is a Megabrain source holding one HTML page, published: the Sunport serves its newest version live, from an
-origin of its own, to whoever may read the source, at one link that never changes. Publishing keeps the page in
-Megabrain (oo megabrain), and a republish keeps its next version; open live pages reload automatically. The
-commands call /api/v1/megabrain/sources and /api/v1/artifacts and print their JSON. Only a search for public templates
+origin of its own, to its owner, or to anyone who has its link without signing in, while its owner shares it. Publishing
+keeps the page in Megabrain (oo megabrain), and a republish keeps its next version; open live pages reload automatically.
+The commands call /api/v1/megabrain/sources and /api/v1/artifacts and print their JSON. Only a search for public templates
 needs no sign-in.
 """
 
@@ -22,18 +22,12 @@ from .errors import CliError
 from .megabrain import CONTENT_BYTES, REQUEST_BYTES, ROUTES as MEGABRAIN
 
 ROUTES = {"artifacts": "/api/v1/artifacts"}
-# Who may open a page, in the words people see beside it, and the Megabrain audience each one is. `chat` (the people in
-# the conversation it was made in) and `link` (anyone with the link, no sign-in) aren't served yet: WHO_LATER says what
-# to use instead.
-WHO = {"me": "owner", "team": "team", "org": "sunport"}
-WHO_LATER = {
-    "chat": "Megabrain has no audience for a conversation's people yet. In a person's own web chat, me is them and their "
-            "agents; in a shared channel, use org.",
-    "link": "For a live page there is no public link yet. Use org to share it on this Sunport. "
-            "For a public template, see oo artifacts public --help.",
-}
+# Who may open a page, in the words people see beside it, and the API's audience for each.
+WHO = {"me": "owner", "link": "link"}
 # An artifact by its ID, its megabrain:source/ reference, or its link: the source's ID at the end.
 ID = re.compile(r"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:@[0-9]+)?/?$")
+# Or its shared link, on the page's own host: art-<the ID without dashes>.
+HOST = re.compile(r"^art-([0-9a-f]{8})([0-9a-f]{4})([0-9a-f]{4})([0-9a-f]{4})([0-9a-f]{12})\.")
 
 
 def _artifact(parser) -> None:
@@ -44,20 +38,22 @@ def _artifact(parser) -> None:
 def add_parsers(groups, connection) -> None:
     artifacts = groups.add_parser("artifacts", parents=[connection], help="HTML pages you publish and change live",
                                   description=(
-        "Publish an HTML page (a mockup, a report, a small tool) on this Sunport and share its link: it opens for "
-        "whoever may read it, in the web chat, from Mattermost or Slack, or in a browser, after they sign in. Change it "
+        "Publish an HTML page (a mockup, a report, a small tool) on this Sunport and share its link: it opens in the web "
+        "chat, from Mattermost or Slack, or in a browser, without signing in. Change it "
         "by publishing the same file again with --to: the link stays, and open live pages reload automatically. "
-        "The page is kept in Megabrain as a source with every version, so oo megabrain search finds it.\n\n"
+        "The page is kept in Megabrain as its owner's source with every version, so oo megabrain search finds it for "
+        "them.\n\n"
         "Write one self-contained HTML file: its own CSS and JavaScript inline or from https CDNs; it can't call "
         "other hosts (fetch, XHR and WebSocket reach only its own origin), post forms or reach the Sunport's "
-        "session. Who may open it: me (the default: you, or the person you work for, and their agents), team (their "
-        "teams) or org (everyone signed in to this Sunport, as people in a shared channel need); these are Megabrain's "
-        "audiences owner, team and sunport. For one reviewed version anyone can download, see oo artifacts public."), epilog=(
+        "session. Who may open it: me (the default: you, or the person you work for, and their agents) or link (anyone "
+        "who has the link, without an account, as people in a shared channel need; it isn't listed or found in "
+        "search). Post the link the command prints. For one reviewed version anyone can download, see oo artifacts "
+        "public."), epilog=(
         "examples:\n"
-        "  oo artifacts publish mockup.html --title \"Pricing page mockup\" --audience org\n"
+        "  oo artifacts publish mockup.html --title \"Pricing page mockup\" --audience link\n"
         "  oo artifacts publish mockup.html --to ARTIFACT_ID --note \"Bigger sign-up button\"\n"
         "  oo artifacts versions ARTIFACT_ID\n"
-        "  oo artifacts share ARTIFACT_ID --to org\n"
+        "  oo artifacts share ARTIFACT_ID --to link\n"
         "  oo artifacts list-on-explore ARTIFACT_ID on\n"
         "  oo artifacts explore --query pricing\n"
         "  oo artifacts explore --public --query calculator\n"
@@ -67,18 +63,20 @@ def add_parsers(groups, connection) -> None:
     commands = artifacts.add_subparsers(dest="artifacts_command")
     publish = commands.add_parser("publish", parents=[connection], help="publish a page, or its next version",
                                   description=(
-        "Keep FILE in Megabrain as an HTML page and publish it, then print the artifact: its id, version and url, the "
-        "link to post. With --to, keep FILE as the next version of that artifact instead: its link stays and open "
+        "Keep FILE in Megabrain as an HTML page and publish it, then print the artifact: its id, version, url (the page "
+        "in the dashboard, for you) and, shared, link (the link to post). With --to, keep FILE as the next version of "
+        "that artifact instead: its link stays and open "
         "pages reload. Only its owner, or an agent acting for them, adds a version. Pages are at most just under 6 MiB; "
         "the API refuses larger sources with artifact_too_large."))
     publish.add_argument("file", help="the HTML file")
     publish.add_argument("--title", help="its title, at most 200 characters (default: the file's name); a new page only")
     publish.add_argument("--to", metavar="ARTIFACT_ID", help="publish FILE as the next version of this artifact")
-    publish.add_argument("--audience", choices=[*WHO, *WHO_LATER],
-                         help="who may open a new page: me (default), team or org; a republish keeps it "
+    publish.add_argument("--audience", choices=WHO,
+                         help="who may open a new page: me (default) or link; a republish keeps it "
                               "(oo artifacts share changes it)")
     publish.add_argument("--note", help="what this version changed, in a line people read beside it")
-    commands.add_parser("list", parents=[connection], help="the artifacts you may open, newest change first")
+    commands.add_parser("list", parents=[connection], help="your artifacts, and others you find in Megabrain, newest "
+                                                           "change first")
     explore = commands.add_parser("explore", parents=[connection], help="find pages shared on Explore",
                                   description="Find pages their owners listed on Explore that you may open. Featured "
                                               "pages appear first. Open url to see the live page. With --public, find "
@@ -92,8 +90,9 @@ def add_parsers(groups, connection) -> None:
     scope.add_argument("--public", action="store_true", help="search this Sunport's public templates without signing in")
     explore.add_argument("--cursor", help="nextCursor from the previous page")
     listing = commands.add_parser("list-on-explore", parents=[connection], help="show or hide a page on Explore",
-                                  description="List a page you own or one owned by your agent for its current audience. "
-                                              "Share it with team or org first. Removing it keeps its audience and link. "
+                                  description="List a page you own or one owned by your agent, so everyone who may open it "
+                                              "finds it there. Share its link first. Removing it keeps its audience and "
+                                              "link. "
                                               "With megabrain.manage you can remove any listed page you may read.")
     _artifact(listing)
     listing.add_argument("state", choices=("on", "off"), help="on lists the page, off removes it from Explore")
@@ -121,7 +120,7 @@ def add_parsers(groups, connection) -> None:
                                   help="list public template submissions awaiting your review as an administrator")
     pending.add_argument("--cursor", help="nextCursor from the previous page")
     public = commands.add_parser("public", parents=[connection], help="submit, approve or remove a public template",
-                                 description="Sign in as yourself. As the owner, share a page with org and submit "
+                                 description="Sign in as yourself. As the owner, share a page's link and submit "
                                              "its current version for an administrator's approval. If you're an "
                                              "administrator, submitting publishes it immediately. Check the exact HTML "
                                              "with oo artifacts get first. Anyone can see the title and download the "
@@ -137,17 +136,21 @@ def add_parsers(groups, connection) -> None:
     _artifact(show)
     versions = commands.add_parser("versions", parents=[connection], help="the artifact's HTML versions, with notes",
                                    description="Print the artifact's HTML versions, oldest first: number, note, when "
-                                               "and by whom. Incompatible file versions remain in Megabrain. The link "
-                                               "opens the newest; LINK?v=N opens version N held still.")
+                                               "and by whom. Incompatible file versions remain in Megabrain. Its url "
+                                               "opens the newest; URL?v=N opens version N held still for you. A shared "
+                                               "link opens the newest alone.")
     _artifact(versions)
     share = commands.add_parser("share", parents=[connection], help="set who may open a page",
-                                description="Set who may open the artifact, and find it in Megabrain: me (its owner: "
-                                            "you, or the person you work for, and their agents), team (their teams) "
-                                            "or org (everyone signed in to this Sunport). People who lose access cannot "
-                                            "open or reload it, but a copy already loaded may remain visible. Its owner, "
-                                            "or who may change its source, sets it.")
+                                description="Set who may open the artifact: me (its owner: you, or the person you "
+                                            "work for, and their agents) or link (anyone who has the link, without "
+                                            "an account; only its owner finds it in Megabrain). It prints the artifact "
+                                            "with its link to post. Setting me ends the link at once, and sharing again "
+                                            "makes a new one. A page shared with a "
+                                            "team or everyone before stays so until you set this. People who lose "
+                                            "access cannot open or reload it, but a copy already loaded may remain "
+                                            "visible. Its owner, or who may change its source, sets it.")
     _artifact(share)
-    share.add_argument("--to", dest="who", choices=[*WHO, *WHO_LATER], required=True, help="me, team or org")
+    share.add_argument("--to", dest="who", choices=WHO, required=True, help="me or link")
     get = commands.add_parser("get", parents=[connection], help="print a version's exact HTML, to edit it",
                               description="Print the HTML of the artifact's newest version, or of --version N, to "
                                           "standard output or --output.")
@@ -209,7 +212,7 @@ def run(args, credential) -> int:
                      "versions": shown.get("versions")}))
         return 0
     if command == "share":
-        print(dumps(_read(credential, "PUT", path, {"audience": _audience(args.who)})["artifact"]))
+        print(dumps(_read(credential, "PUT", path, {"audience": WHO[args.who]})["artifact"]))
         return 0
     if command in ("list-on-explore", "feature"):
         field = "listed" if command == "list-on-explore" else "featured"
@@ -255,15 +258,15 @@ def _publish(args, credential) -> int:
         body = {"title": args.title or path.stem, "kind": "file", "content": content}
         if args.note:
             body["note"] = args.note
-        if args.audience:
-            body["audience"] = _audience(args.audience)
         source = _json(credential, "POST", MEGABRAIN["sources"], body, explained=megabrain._explained).get("id")
         if not isinstance(source, str):
             raise CliError("invalid_response", "The Sunport kept the page but returned no id.")
-    artifact = _read(credential, "PUT", f"{ROUTES['artifacts']}/{quote(source, safe='')}")["artifact"]
+    artifact = _read(credential, "PUT", f"{ROUTES['artifacts']}/{quote(source, safe='')}",
+                     {"audience": WHO[args.audience]} if args.audience else None)["artifact"]
     print(dumps(artifact))
-    if artifact.get("url"):
-        print(f"Published version {artifact['version']}: {artifact['url']}", file=sys.stderr)
+    shown = artifact.get("link") or artifact.get("url")
+    if shown:
+        print(f"Published version {artifact['version']}: {shown}", file=sys.stderr)
     return 0
 
 
@@ -315,18 +318,15 @@ def _json(credential, method: str, path: str, body: dict | None = None, *, expla
     return value
 
 
-def _audience(who: str) -> str:
-    """The Megabrain audience for who may open a page; one not served yet, refused with what to use instead."""
-    if who in WHO_LATER:
-        raise CliError("invalid_arguments", WHO_LATER[who])
-    return WHO[who]
-
-
 def _artifact_id(value: str) -> str:
     try:
-        match = ID.search(urlsplit(value.strip()).path.lower())
+        parts = urlsplit(value.strip().lower())
     except ValueError:
-        match = None
-    if not match:
+        parts = None
+    match = parts and ID.search(parts.path)
+    if match:
+        return match.group(1)
+    shared = parts and HOST.match(parts.hostname or "")
+    if not shared:
         raise CliError("invalid_arguments", "Give the artifact's ID, its megabrain:source/ reference or its link.")
-    return match.group(1)
+    return "-".join(shared.groups())

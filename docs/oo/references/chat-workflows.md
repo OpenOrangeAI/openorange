@@ -246,7 +246,11 @@ agent can run the same command in the dashboard terminal on the agent's
 and the agent say there shows in the conversation; a session a person starts
 in that terminal stays there. The line refuses while a reply is in progress,
 and while its CLI has the session open a message fails with
-`managed_harness_session_in_terminal`: quit the CLI, then send again. An
+`managed_harness_session_in_terminal`: quit the CLI, then send again. For an
+agent on the person's own computer, the line is for that computer's terminal:
+it goes on in the permission mode, and on the OpenOrange model, the
+conversation last ran in. That line starts whatever the chat does:
+`terminal.replying` says that a reply is in progress, so wait for it. An
 agent that keeps no such session answers `409 chat_terminal_unavailable`.
 
 OO Code is retired. After that update, each Code session went to its owner,

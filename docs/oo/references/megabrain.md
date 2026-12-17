@@ -460,25 +460,34 @@ oo megabrain packet withdraw PACKET_ID --reason "The test run was on the wrong b
 When a mockup, a report or a small tool is clearer as a page than as text,
 write one self-contained HTML file and publish it. It is kept as a `file`
 source (`text/html`) and served live on this Sunport; post the link it prints.
-Whoever may read the source opens it after signing in: in the web chat, beside
-the conversation, or in a browser from Mattermost, Slack or email.
+People open it in the web chat, beside the conversation, or in a browser from
+Mattermost, Slack or email: you after signing in, others by its shared link
+without an account.
 
 ```bash
 oo artifacts publish pricing.html --title "Pricing page" --note "First version."
 oo artifacts publish pricing.html --to ARTIFACT_ID --note "Yearly prices."
 oo artifacts versions ARTIFACT_ID
-oo artifacts share ARTIFACT_ID --to org
+oo artifacts share ARTIFACT_ID --to link
 oo artifacts get ARTIFACT_ID --output pricing.html
 ```
 
 - **Who opens it.** `--audience me` (the default: you or the person you work
-  for, and their agents), `team`, or `org` (everyone signed in to this
-  Sunport). In a shared channel, use `org`, or the people there can't open
-  it. `oo artifacts share ID --to …` changes it later. People who lose access
-  cannot open or reload it, but a copy already loaded may remain visible.
-  Signing out stops that browser's view from getting new content.
-  A live page has no conversation audience or public link. A public template
-  shares one reviewed version separately.
+  for, and their agents) or `link` (anyone who has the link, without an
+  account). In a shared channel, use `link` and post the `link` the command
+  prints, or the people there can't open it. `oo artifacts share ID --to me|link`
+  changes it later. Setting `me` ends the link at once: open pages reload to
+  "no longer shared", though a copy already loaded may remain visible. Sharing
+  again makes a new link, and the old one stays dead. A public template shares
+  one reviewed version separately.
+- **What the link gives.** The newest version of the page, and nothing else:
+  no earlier version, no Megabrain, no Sunport API, connector or data, for the
+  visitor or as you. Search engines don't index it. The source stays its
+  owner's: nobody else finds it with `oo megabrain search`, `oo artifacts list`
+  or recall. A page shared with a team or everyone before `link` existed keeps
+  that audience (`team` or `sunport` in `oo artifacts show`) until its owner
+  sets `me` or `link`. Whoever the link is forwarded to opens the page too:
+  don't post it where people outside the intended group read it.
 - **Change it** by publishing the same file again with `--to ID` and a
   `--note` saying what changed: the link stays, and open live pages update
   automatically. Only its owner, or an agent acting for them,
@@ -490,12 +499,13 @@ oo artifacts get ARTIFACT_ID --output pricing.html
   session. Pages are at most just under 6 MiB.
 - **Versions.** Each publish is a source version with its note;
   `oo artifacts versions ID` lists the HTML versions that can be shown, and
-  `LINK?v=N` opens one held still. Other file versions stay in Megabrain.
+  `URL?v=N` (its `url`) opens one held still for you; the shared link opens
+  the newest alone. Other file versions stay in Megabrain.
   To keep an incompatible new version, first unpublish the artifact.
-  `oo megabrain search` finds the page by its words, like any file, and its
+  `oo megabrain search` finds your page by its words, like any file, and its
   hit's `artifactUrl` is the live link to pass on (recall shows it as
-  `live page`); `oo artifacts list` shows the pages you may open,
-  `oo artifacts show ID` one.
+  `live page`); `oo artifacts list` shows your pages and others you find in
+  Megabrain, `oo artifacts show ID` one you may open.
 - **Where it can't be served.** `artifacts_unavailable` means this Sunport has
   no isolated origin for pages yet: attach the HTML file instead and say so.
   `artifact_too_large` means the file exceeds the HTML viewer's size limit.
@@ -522,9 +532,10 @@ oo artifacts copy ARTIFACT_ID --version 2 --include-html --title "Annual pricing
   with its own link and history, without the original's browser storage.
   Check it before sharing.
 - `oo artifacts list-on-explore ARTIFACT_ID on` lists a page you own or one
-  owned by your agent for its existing audience. For `artifact_private`, ask
-  before sharing with a team or Sunport. Use `off` to remove the listing while
-  keeping the link. Add `--yes` only after the person confirms the removal.
+  owned by your agent, so everyone who may open it finds it there. For
+  `artifact_private`, ask before sharing its link. Use `off` to remove the
+  listing while keeping the link. Add `--yes` only after the person confirms
+  the removal.
   Making the page private also removes it from Explore.
 - With `megabrain.manage`, remove a listing you can read or use
   `oo artifacts feature ARTIFACT_ID on` to feature it. Use `off` to unpin it.
@@ -561,11 +572,11 @@ add `--yes` after checking the exact action and page.
   status. Inspect the file with `oo artifacts get ARTIFACT_ID --version 2 --output review.txt`.
   Everyone can see the title and download all embedded data and scripts.
   The public template excludes history, notes and browser storage.
-- The owner of a page shared with `org` can run
+- The owner of a page shared with `link` can run
   `oo artifacts public ARTIFACT_ID submit --version 2 --include-html`.
   A submission by an administrator who owns the page publishes it immediately.
   For an agent-owned page, the person first makes their own private copy
-  with `oo artifacts copy`. Check its HTML before sharing it with `org`.
+  with `oo artifacts copy`. Check its HTML before sharing it with `link`.
 - An administrator checks `oo artifacts public-pending`, inspects that version,
   then runs `oo artifacts public ARTIFACT_ID approve --version 2 --include-html`.
   For `artifact_public_changed`, review the current version again.

@@ -92,6 +92,8 @@ oo keys model create --name mia-openclaw --owner PERSON_ID --local-agent --prima
 oo keys model local-agent mia-openclaw --embedding none
 oo keys model audit
 oo keys model narrow reporting
+oo keys model review
+oo keys model scope reporting --integration
 oo keys agent list
 oo keys agent create --name support-site --agents support --output support-key.json
 oo keys agent update KEY_ID --agents support,sales
@@ -127,6 +129,20 @@ keeps or edits one (`full_identity_admin_required` otherwise); their own key
 only the Sunport's owner keeps (`own_key`).
 `--personal --owner PERSON_ID` makes it act as that person again, again
 starting its chats afresh.
+
+An administrator's model key with no user follows the person who made it: it
+is revoked when they are removed (their removal preview lists it), and it
+pauses while they can't manage keys, until they can again, or until it is kept
+as an integration key. One Clem made for an administrator follows that
+administrator. One another agent made follows that agent: it pauses once the
+agent can't manage keys, and its owner's removal revokes it. One whose maker
+is unknown is listed as such and stops on its review date unless kept. A key
+made before this rule works as it did until its review date. `oo keys model review` lists each key that pauses on its date or
+is paused now; `oo keys model scope KEY --integration` keeps one an
+integration needs, with its models and budget and no user. Only administrators
+keep one; their own key (they made it or use it) only the Sunport's owner
+keeps (`own_key`). `--personal` makes it follow its user, or the person who
+made it, again.
 
 For an integration that has been retired, use `oo keys agent revoke KEY_ID`.
 Run the report again to confirm the key has left the list. The key then acts

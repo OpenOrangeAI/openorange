@@ -27,6 +27,15 @@ oo agents models AGENT --rollback-move CHECKPOINT
 Moving and rolling back ask for confirmation. For a non-interactive call,
 pass `--yes` once the person has confirmed the change.
 
+A chat whose model was picked by hand keeps that model across `/new` and never
+falls back. If it uses a provider the move takes away, or one the gateway no
+longer has, the move points it at the same model on the bot's own key; the
+preview lists it by its session key. A chat whose agent may use that model only
+once the move updates its allowlist moves on the next preview. A rollback
+returns such a chat only to a provider the restored configuration still has.
+A gateway whose model picks apply to the whole agent or gateway, not one chat,
+refuses moving chats.
+
 The move and rollback check both the gateway config and affected schedules.
 If the operation finds a conflicting edit, the result names the affected
 configuration or schedule. A new preview shows the live state and any

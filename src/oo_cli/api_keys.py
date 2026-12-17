@@ -49,6 +49,8 @@ def add_parsers(keys, connection) -> None:
         "  oo keys model update reporting --budget 50 --budget-window 30d\n"
         "  oo keys model audit\n"
         "  oo keys model narrow reporting\n"
+        "  oo keys model review\n"
+        "  oo keys model scope reporting --integration\n"
         "  oo keys model revoke reporting"))
     commands = model.add_subparsers(dest="model_key_command")
     _json_option(commands.add_parser("list", parents=[connection], help="every model API key, with its status and models"))
@@ -126,6 +128,24 @@ def add_parsers(keys, connection) -> None:
     _key(narrow)
     confirm.risky(narrow, "Narrow the model API key {key} to model routes? Whatever calls it on another route stops working.")
     _json_option(narrow)
+    _json_option(commands.add_parser("review", parents=[connection], help="which keys stop with the person who made them",
+                                     description=(
+        "An administrator's model key with no user follows the person who made it: it goes when they are removed, and "
+        "it pauses while they can't manage keys, until they can again. A key made before this works as it did until "
+        "its review date. This lists, for administrators, each key that pauses on its date or is paused now. Keep one "
+        "an integration needs with oo keys model scope KEY --integration.")))
+    model_scope = commands.add_parser("scope", parents=[connection],
+                                      help="keep a key as an integration key, or make it follow its people again",
+                                      description=(
+        "An integration key follows no one: it keeps its models and budget, has no user, and keeps working when the "
+        "people who made or used it leave or change roles; a paused one works again at once. Administrators only; your "
+        "own key (you made it or use it) only the Sunport's owner keeps. --personal makes a key follow its user, or "
+        "with none the person who made it, again."))
+    _key(model_scope)
+    model_kind = model_scope.add_mutually_exclusive_group(required=True)
+    model_kind.add_argument("--integration", action="store_true", help="follow no one, and outlive its people")
+    model_kind.add_argument("--personal", action="store_true", help="follow its user, or the person who made it")
+    _json_option(model_scope)
 
     agent = keys.add_parser("agent", parents=[connection], help="agent API keys: for chatting with agents",
                             description=(
@@ -245,7 +265,8 @@ def run(args, credential) -> int:
                 "scope": agent_scope}[args.agent_key_command](client, args)
     return {"list": model_list, "show": model_show, "create": model_create, "reveal": model_reveal,
             "update": model_update, "local-agent": model_local_agent, "revoke": model_remove,
-            "delete": model_remove, "audit": model_audit, "narrow": model_narrow}[args.model_key_command](client, args)
+            "delete": model_remove, "audit": model_audit, "narrow": model_narrow, "review": model_review,
+            "scope": model_scope}[args.model_key_command](client, args)
 
 
 # Model API keys
@@ -259,7 +280,8 @@ def model_list(client: Client, args) -> int:
         print("No model API keys.")
         return 0
     rows = [[key.get("name", ""), "Local agent" if key.get("local_agent_runtime") else "Model key", _status(key),
-             ", ".join(key.get("allowed_models") or []) or "all", key.get("owner_name") or "nobody",
+             ", ".join(key.get("allowed_models") or []) or "all",
+             "integration key" if key.get("key_scope") == "integration" else key.get("owner_name") or "nobody",
              key.get("key_alias", ""), key.get("id", "")] for key in keys]
     _print_table(["NAME", "KIND", "STATUS", "MODELS", "OWNER", "ALIAS", "ID"], rows)
     return 0
@@ -377,6 +399,28 @@ def _verdict(key: dict) -> str:
 
 def _routes(routes) -> str:
     return routes if isinstance(routes, str) else ", ".join(routes or [])
+
+
+def model_review(client: Client, args) -> int:
+    report = client.call("GET", AGENT_KEYS + "/impact")
+    keys = report.get("model_keys", [])
+    if args.json_output:
+        return _print_json({"keys": keys})
+    if not keys:
+        print("No administrator's model key stops with the person who made it.")
+        return 0
+    rows = [[key.get("name", ""), (key.get("maker") or {}).get("name") or "maker unknown",
+             "paused" if key.get("change") == "stopped" else "pauses on " + (key.get("review_until") or "")[:10],
+             key.get("id", "")] for key in keys]
+    _print_table(["NAME", "MADE BY", "CHANGE", "ID"], rows)
+    print("Keep one an integration needs with oo keys model scope KEY --integration.", file=sys.stderr)
+    return 0
+
+
+def model_scope(client: Client, args) -> int:
+    key = _model_key(client, args.key)
+    body = {"scope": "integration" if args.integration else "personal"}
+    return _changed(args, key, client.call("PUT", f"{MODEL_KEYS}/{key['id']}/scope", body))
 
 
 def model_narrow(client: Client, args) -> int:

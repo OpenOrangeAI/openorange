@@ -769,9 +769,12 @@ server:
 
 - A hosted app is installed again for it, as `oo apps install` needs.
 - The server the Sunport is connected to with an admin token gets a job that
-  puts the plugin in through that server's API, with a key that is the
-  caller's own; it needs a person, not an agent's key. Each release updates the
-  plugin there.
+  puts the plugin in through that server's API; it needs a person, not an
+  agent's key. Each release updates the plugin there.
+
+Either way the plugin's key is its own, an integration key listed under the
+administrator who turned it on: it only reads cards on that server, and it
+keeps working when that person leaves or is demoted.
 
 Off removes the plugin and revokes its key. It prints the server, `on` and the
 `job`, which is null when nothing changes. `servers` in `oo services get

@@ -451,7 +451,9 @@ def add_parsers(groups, connection):
                 "conversation; a session started in the terminal stays there. The line refuses while a reply is in "
                 "progress here, and a message here is refused while the line's CLI has the session open. In Pi, web chat "
                 "model access does not carry over. Use /login if a provider sign-in is "
-                "needed, then choose an available model with /model.")
+                "needed, then choose an available model with /model. For an agent on your own computer, the line is for "
+                "that computer's terminal and goes on in the permission mode, and on the OpenOrange model, the "
+                "conversation last ran in.")
         if name == "answer":
             command.add_argument("question_id", type=lambda value: str(UUID(value)), help="question ID from oo chat questions")
             answer = command.add_mutually_exclusive_group(required=True)
