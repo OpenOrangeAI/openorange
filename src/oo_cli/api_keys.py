@@ -141,6 +141,8 @@ def add_parsers(keys, connection) -> None:
         "  oo keys agent create --name support-site --agents support\n"
         "  oo keys agent create --name mia-support --agents support --owner PERSON_ID --output mia-support.json\n"
         "  oo keys agent update KEY_ID --agents support,sales --budget 20 --budget-window 7d\n"
+        "  oo keys agent audit\n"
+        "  oo keys agent scope KEY_ID --integration\n"
         "  oo keys agent revoke KEY_ID"))
     commands = agent.add_subparsers(dest="agent_key_command")
     listing = commands.add_parser("list", parents=[connection], help="agent API keys, with their agents and user",
@@ -179,6 +181,25 @@ def add_parsers(keys, connection) -> None:
         _agent_key(command)
         confirm.risky(command, f"{name.title()} the agent API key {{key}}?")
         _json_option(command)
+    _json_option(commands.add_parser("audit", parents=[connection], help="which keys following their user stops or shrinks",
+                                     description=(
+        "A key acts as its user, so it reaches only the agents they may chat with now, and stops when they leave. "
+        "A key made before this works as it did until its review date. This lists, for administrators, each key that "
+        "following its user stops or shrinks, or that isn't pinned to one of its user's logins: what it reaches now, "
+        "after its review date, and kept as an integration key. Keep one an integration needs with oo keys agent "
+        "scope KEY_ID --integration.")))
+    scope = commands.add_parser("scope", parents=[connection], help="keep a key as an integration key, or make it personal",
+                                description=(
+        "An integration key acts as itself, not as a person: it keeps exactly the agents it reaches now, working fully "
+        "only where it does now, and keeps working when people leave or change roles. Administrators only, within "
+        "their own access; your own key only the Sunport's owner keeps. --personal makes one act as the person "
+        "--owner names again."))
+    _agent_key(scope)
+    kind = scope.add_mutually_exclusive_group(required=True)
+    kind.add_argument("--integration", action="store_true", help="act as itself, and outlive its user")
+    kind.add_argument("--personal", action="store_true", help="act as the person --owner names")
+    scope.add_argument("--owner", metavar="PERSON_ID", help="with --personal: who it acts as, employeeId in oo people list")
+    _json_option(scope)
 
 
 def _key(parser) -> None:
@@ -220,7 +241,8 @@ def run(args, credential) -> int:
     client = Client(credential)
     if args.keys_command == "agent":
         return {"list": agent_list, "show": agent_show, "create": agent_create, "update": agent_update,
-                "revoke": agent_remove, "delete": agent_remove}[args.agent_key_command](client, args)
+                "revoke": agent_remove, "delete": agent_remove, "audit": agent_audit,
+                "scope": agent_scope}[args.agent_key_command](client, args)
     return {"list": model_list, "show": model_show, "create": model_create, "reveal": model_reveal,
             "update": model_update, "local-agent": model_local_agent, "revoke": model_remove,
             "delete": model_remove, "audit": model_audit, "narrow": model_narrow}[args.model_key_command](client, args)
@@ -434,9 +456,55 @@ def agent_list(client: Client, args) -> int:
         return 0
     rows = [[key.get("name", ""), "revoked" if key.get("revoked_at") else "active",
              ", ".join(agent.get("display_name") or agent.get("bot_id", "") for agent in key.get("agents") or []) or "none",
-             key.get("owner_name") or "nobody", key.get("id", "")] for key in keys]
+             "integration key" if key.get("key_scope") == "integration" else key.get("owner_name") or "nobody",
+             key.get("id", "")] for key in keys]
     _print_table(["NAME", "STATUS", "AGENTS", "USER", "ID"], rows)
     return 0
+
+
+def agent_audit(client: Client, args) -> int:
+    report = client.call("GET", AGENT_KEYS + "/impact")
+    if args.json_output:
+        return _print_json(report)
+    keys = report.get("keys", [])
+    if not keys:
+        print("No agent API key stops or shrinks by following its user.")
+        return 0
+    names = report.get("agents") or {}
+
+    def reach(value: dict) -> str:
+        if not value.get("works", True) or not value.get("agents"):
+            return "stopped"
+        full = set(value.get("full_access") or [])
+        return ", ".join(names.get(agent, agent) + (" (full)" if agent in full else "") for agent in value["agents"])
+
+    def user(key: dict) -> str:
+        person = key.get("person")
+        if not person:
+            return "nobody"
+        return person.get("name", "") + (" (removed)" if person.get("removed") else "" if person.get("login") else " (no login)")
+
+    def kept(value: dict) -> str:
+        # Clem is for people: an integration key never keeps it.
+        shown = reach(value) if value.get("agents") else "nothing"
+        return shown + ("; Clem: not kept" if value.get("not_kept") else "")
+
+    rows = [[key.get("name", ""), user(key), key.get("change", "") + ("" if key.get("pinned") else ", not pinned"),
+             reach(key.get("now") or {}), reach(key.get("personal") or {}), kept(key.get("integration") or {}),
+             (key.get("review_until") or "")[:10] or "-", key.get("id", "")] for key in keys]
+    _print_table(["NAME", "USER", "CHANGE", "NOW", "AS PERSONAL", "AS INTEGRATION", "REVIEW UNTIL", "ID"], rows)
+    print("Keep one an integration needs with oo keys agent scope KEY_ID --integration.", file=sys.stderr)
+    return 0
+
+
+def agent_scope(client: Client, args) -> int:
+    key = _agent_key_id(args.key)
+    if args.personal and not args.owner:
+        raise CliError("owner_required", "A personal key acts as a person: name them with --owner PERSON_ID.")
+    if args.integration and args.owner:
+        raise CliError("invalid_owner", "An integration key acts as itself: leave out --owner.")
+    body = {"scope": "integration"} if args.integration else {"scope": "personal", "owner_employee_id": args.owner}
+    return _changed(args, key, client.call("PUT", f"{AGENT_KEYS}/{key['id']}/scope", body))
 
 
 def agent_show(client: Client, args) -> int:

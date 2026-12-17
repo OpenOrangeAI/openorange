@@ -95,6 +95,8 @@ oo keys model narrow reporting
 oo keys agent list
 oo keys agent create --name support-site --agents support --output support-key.json
 oo keys agent update KEY_ID --agents support,sales
+oo keys agent audit
+oo keys agent scope KEY_ID --integration
 oo keys agent revoke KEY_ID
 ```
 
@@ -107,6 +109,24 @@ administrator sign-in:
 ```sh
 oo api request PUT /api-keys/KEY_ID/authorization-owner --json '{"account_id":"LOGIN_ID"}'
 ```
+
+An agent API key acts as its user: it reaches only the agents they may chat
+with now, and stops when they are removed (their removal preview lists it).
+A key made before this rule works as it did until its review date.
+`oo keys agent audit` shows administrators each key that following its user
+stops or shrinks, or that isn't pinned to one of its user's logins, with what
+it reaches now, as a personal key, and kept as an integration key.
+`oo keys agent scope KEY_ID --integration` keeps a key a company integration
+needs: it acts as itself, keeps exactly the agents it reaches now except Clem,
+which is for people (working fully only where it does now), spends from its
+own budget, and keeps working when people leave or change roles. It starts
+its chats afresh: its earlier chats stay with the person it acted as, and it
+gets HTTP 409 `chat_started_as_other_actor` for one of them, so start a new
+chat. Only an administrator with every permission
+keeps or edits one (`full_identity_admin_required` otherwise); their own key
+only the Sunport's owner keeps (`own_key`).
+`--personal --owner PERSON_ID` makes it act as that person again, again
+starting its chats afresh.
 
 For an integration that has been retired, use `oo keys agent revoke KEY_ID`.
 Run the report again to confirm the key has left the list. The key then acts
