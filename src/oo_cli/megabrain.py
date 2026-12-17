@@ -447,7 +447,7 @@ def _content(parser, several: bool = False) -> None:
     content.add_argument("--text", help="the text itself")
     content.add_argument("--stdin", action="store_true", help="the text standard input holds")
     if several:
-        content.add_argument("--file", metavar="PATH", nargs="+",
+        content.add_argument("--file", metavar="PATH", nargs="+", action="extend",
                              help="a file, or several, each kept as its exact bytes, of any size the Sunport has room for")
     else:
         content.add_argument("--file", metavar="PATH",

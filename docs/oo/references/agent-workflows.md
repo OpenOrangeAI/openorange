@@ -133,9 +133,10 @@ memory. The answer lists its files in `message.files`, each with its
 access only reads. Without a mode, a person's own sign-in or key works as
 fully as their level allows. A managed agent's key defaults to full access
 on a direct hop covered by a named `agents.full_access` grant and its key's
-permissions. A connected agent's key defaults to read-only and uses
-`--mode full_access` to request full access. A task key hands on within
-its own permissions. `--thread`
+permissions. A connected agent's key works as fully as its owner may in
+their own chat with that agent. On Clem, and where its owner can't use the
+agent's tools, it has web search only; given Clem by name, Clem also uses its
+permissions. A task key hands on within its own permissions. `--thread`
 keeps the conversation's own mode: `--mode` with another one is refused (409
 `chat_thread_mode_mismatch`), and a full conversation whose sender may now
 only read goes on read-only, and the conversation says so. One exception: a

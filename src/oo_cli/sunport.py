@@ -414,7 +414,12 @@ def add_parsers(groups, connection):
             confirm.risky(command, "Archive the conversation {thread_id}? It takes no more messages.")
         if name == "delete":
             command.description = ("Delete the conversation for good, with its messages, after stopping its reply in "
-                                   "progress. One support had access to is kept by the record of that access: archive it.")
+                                   "progress. The memory search of Clem, or of an OpenClaw agent OpenOrange runs, may "
+                                   "still find it, usually until the agent next starts. After that, copies can stay in "
+                                   "the agent's archive, which search doesn't use, in its own notes and in backups. An "
+                                   "OpenClaw agent on your own server may keep finding it, and any other agent keeps its "
+                                   "own copy. A conversation support had access to is kept by the record of that access: "
+                                   "archive it.")
             confirm.risky(command, "Delete the conversation {thread_id} for good? Its messages go.")
         if name == "download":
             command.add_argument("file_id", help="ID of a file in the conversation")

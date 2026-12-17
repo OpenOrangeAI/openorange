@@ -16,6 +16,7 @@ administrator who asked it in chat (`vm`, `access`).
 from __future__ import annotations
 
 import base64
+import binascii
 import json
 import re
 import sys
@@ -35,6 +36,8 @@ ACTIONS = ("tabs", "open", "navigate", "snapshot", "click", "type", "press", "sc
 # A screenshot is at most 8 MiB, sent as base64.
 ACTION_SECONDS = 120
 ACTION_BYTES = 12 * 1024 * 1024
+PNG_HEADER = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR"
+PNG_END = b"\0\0\0\0IEND\xaeB\x60\x82"
 # needs-person and done were handoff and release, as commands and as routes: new → old. The old commands keep
 # working for a while, and a Sunport from before the rename serves only the old routes.
 OLD_NAMES = {"needs-person": "handoff", "done": "release"}
@@ -88,7 +91,7 @@ def add_parsers(groups, connection) -> None:
     act.add_argument("--amount", type=int, help="for scroll: pixels, 1 to 10000")
     act.add_argument("--offset", type=int, help="for snapshot: where a long snapshot continues")
     act.add_argument("--full-page", action="store_true", help="for screenshot: the whole page, not just the screen")
-    act.add_argument("--out", metavar="FILE", help="for screenshot: write the PNG here instead of printing JSON")
+    act.add_argument("--out", metavar="FILE", help="save the screenshot as a PNG; without one in the answer, an existing file stays")
     act.add_argument("--file", metavar="FILE", help="for upload: the file to attach, up to 16 GiB, sent as it's read; the "
                      "page sees its name")
     _asking(commands.add_parser("needs-person", parents=[connection],
@@ -218,7 +221,7 @@ def action_body(args) -> dict:
             body[key] = value
     if args.full_page:
         body["fullPage"] = True
-    if args.out and args.action != "screenshot":
+    if args.out is not None and args.action != "screenshot":
         raise CliError("invalid_arguments", "--out is for screenshot only.")
     if args.file:
         raise CliError("invalid_arguments", "--file is for upload only.")
@@ -243,6 +246,38 @@ def upload(args, credential) -> dict:
                           lambda write: vm_files._write_file(file, write), method="POST")
 
 
+def _intact_png(data: bytes) -> bool:
+    """Check chunk boundaries and checksums without decompressing the screenshot."""
+    if not data.startswith(PNG_HEADER) or not data.endswith(PNG_END):
+        return False
+    offset = 8  # Skip the signature. Each chunk has a length, type, payload and CRC.
+    limit = len(data) - len(PNG_END)
+    pixels = False
+    while offset < limit:
+        size = int.from_bytes(data[offset:offset + 4], "big")
+        end = offset + 8 + size
+        if end + 4 > limit or binascii.crc32(data[offset + 4:end]) != int.from_bytes(data[end:end + 4], "big"):
+            return False
+        if size and data[offset + 4:offset + 8] == b"IDAT":
+            pixels = True
+        offset = end + 4
+    return pixels
+
+
+def _save_screenshot(path: str, image) -> None:
+    try:
+        data = base64.b64decode(image["data"], validate=True)
+        if image["mimeType"] != "image/png" or not _intact_png(data):
+            raise ValueError
+    except (KeyError, TypeError, ValueError):
+        raise CliError("invalid_response", "The Sunport did not return a PNG screenshot.") from None
+    # An ordinary write: the file keeps its permissions, owner and links, so a site that serves it still can.
+    try:
+        Path(path).write_bytes(data)
+    except OSError:
+        raise transport.RequestFailure("api_output_unwritable") from None
+
+
 def run(args, credential) -> int:
     # An old command runs as its new name.
     command = {old: new for new, old in OLD_NAMES.items()}.get(args.browser_command, args.browser_command)
@@ -258,10 +293,9 @@ def run(args, credential) -> int:
     if command == "act":
         result = _call(credential, "POST", _path(args.browser, "actions"), action_body(args), seconds=ACTION_SECONDS,
                        limit=ACTION_BYTES)
-        image = result.get("image")
-        if args.out and isinstance(image, dict) and isinstance(image.get("data"), str):
-            Path(args.out).write_bytes(base64.b64decode(image["data"], validate=True))
-            print(json.dumps({"saved": args.out, "mimeType": image.get("mimeType")}))
+        if args.out is not None:
+            _save_screenshot(args.out, result.get("image"))
+            print(json.dumps({"saved": args.out, "mimeType": "image/png"}))
             return 0
         print(dumps(result))
         return 0

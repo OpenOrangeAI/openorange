@@ -11,6 +11,7 @@ goes to each of its agents with files of their own the sender reaches.
 from __future__ import annotations
 
 import mimetypes
+import os
 import sys
 from pathlib import Path
 from urllib.parse import quote
@@ -29,17 +30,26 @@ INLINE_FILES, INLINE_BYTES, INLINE_TOTAL_BYTES = 5, 5 * MIB, 10 * MIB
 METADATA = "workspace_files"
 
 
+def _check_path(local: Path) -> None:
+    if not local.is_file() or not os.access(local, os.R_OK):
+        raise CliError("invalid_arguments", f"No readable file at {local}.")
+
+
 def prepare(credential: Credential, thread_id: str, paths: list[str], attached: int = 0) -> tuple[list[str], list[dict]]:
     """The files' attachment IDs, for those that go with the message beside `attached` uploads, and where the others
     went in agents' files. The conversation is read once a file doesn't fit inline: it names the agents, and whether
     the chat sends links."""
+    files = [Path(path) for path in paths]
+    for local in files:
+        _check_path(local)
+
     attachments: list[str] = []
     placed: list[dict] = []
     thread: dict | None = None
     count, total = attached, 0
-    for local in map(Path, paths):
-        if not local.is_file():
-            raise CliError("invalid_arguments", f"Nothing to send at {local}.")
+    for local in files:
+        # A later path may have changed while an earlier file was uploading.
+        _check_path(local)
         mime = mimetypes.guess_type(local.name)[0] or "application/octet-stream"
         size = local.stat().st_size
         if thread is None and not _with_message(mime, size, count, total, links=False):

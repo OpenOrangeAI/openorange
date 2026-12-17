@@ -39,7 +39,7 @@ by this guide, replace `sunport.example` below with that Sunport's HTTPS
 origin. uv installs Python if needed and creates the `oo` command:
 
 ```sh
-uv tool install --python 3.14 https://sunport.example/cli/oo_cli-1.126.25-py3-none-any.whl
+uv tool install --python 3.14 https://sunport.example/cli/oo_cli-1.126.26-py3-none-any.whl
 ```
 
 Use `uv tool update-shell` if `oo` is not on PATH. Read the guide served by that
@@ -274,8 +274,12 @@ hash; add `--insecure-storage` on a computer without a keychain. A code works
 once, for fifteen minutes. On a computer that reaches the internet only
 through a proxy, as hosted assistants' computers often do, oo tunnels to the
 Sunport through the proxy `HTTPS_PROXY` names (`NO_PROXY` applies); TLS
-still runs end to end, so the proxy never sees the key. Tasks a connected agent sends run with web search
-only: the agent it asks cannot read files or run commands for it.
+still runs end to end, so the proxy never sees the key. Tasks a connected agent sends
+use the tools its owner has in their own chat with the agent it asks. Where its
+owner can't use that agent's tools, and on Clem, they run with web search and
+OpenOrange's docs only. If it was given Clem by name, Clem also uses the
+connected agent's own permissions, and most other changes wait for an
+administrator.
 Whether it may read Megabrain, or also keep and publish there, is part of the
 access chosen at the invitation, from its first key on; what it reads goes to
 its vendor.

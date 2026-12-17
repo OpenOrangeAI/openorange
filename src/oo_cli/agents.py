@@ -1463,9 +1463,11 @@ def schedules(args, credential) -> int:
         method = "POST"
         body = {"message": args.message, **({"at": args.at} if args.at else {"cron": args.cron}),
                 **({"tz": args.tz} if args.tz else {}), **({"tools": args.tools} if args.tools else {})}
-        if args.channel or args.to:
+        if args.channel or args.to or args.thread:
             if not args.channel:
                 raise CliError("invalid_arguments", "Give --channel when naming a conversation.")
+            if args.thread and not args.to:
+                raise CliError("invalid_arguments", "Give --to when naming a thread.")
             body["conversation"] = {"channel": args.channel, **({"to": args.to} if args.to else {}),
                                     **({"thread_id": args.thread} if args.thread else {})}
     elif command == "cancel":

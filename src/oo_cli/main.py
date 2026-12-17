@@ -1748,6 +1748,10 @@ def main(argv: list[str] | None = None, *, workflow_credential=None) -> int:
         if asked is not None:
             return asked
         message = {"message": UNANSWERED[exc.code]} if exc.code in UNANSWERED else {}
+        if exc.code == "api_output_exists" and "message" not in exc.details:
+            message = {"message": "The output file already exists. Choose a new file name."}
+            if getattr(args, "overwrite", None) is False:
+                message["message"] += " To replace the file, use --overwrite."
         report({"error": {"code": exc.code, **message, **exc.details}})
         # Clem asked for a change that waits for a person's approval: not a failure.
         return 3 if exc.code in {"approval_required", "request_checking"} else 1

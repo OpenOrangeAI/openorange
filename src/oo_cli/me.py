@@ -209,8 +209,8 @@ def last_month(today: date) -> tuple[str, str]:
 
 
 def usage(args, credential) -> dict:
-    if args.period_from or args.period_to:
-        if not (args.period_from and args.period_to):
+    if args.period_from is not None or args.period_to is not None:
+        if args.period_from is None or args.period_to is None:
             raise CliError("invalid_period", "Give both --from and --to, or neither.")
         query = {"from": day(args.period_from, "--from"), "to": day(args.period_to, "--to")}
         return all_models(read(credential, f"{USAGE}?{urlencode(query)}"))
@@ -266,7 +266,7 @@ def run(args, credential) -> int:
         raise CliError("invalid_arguments", "--summary goes with oo me, not oo me usage.")
     if args.view == "usage":
         result = usage(args, credential)
-    elif args.period_from or args.period_to:
+    elif args.period_from is not None or args.period_to is not None:
         raise CliError("invalid_arguments", "--from and --to go with oo me usage.")
     else:
         result = overview(credential)

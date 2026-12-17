@@ -1379,7 +1379,8 @@ class _OutputTarget:
         except OSError as exc:
             raise RequestFailure("api_output_unwritable") from exc
         try:
-            os.fchmod(descriptor, 0o600)
+            if hasattr(os, "fchmod"):  # Unavailable on Windows before Python 3.13.
+                os.fchmod(descriptor, 0o600)
         except OSError as exc:
             os.close(descriptor)
             os.unlink(temp_path)

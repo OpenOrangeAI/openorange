@@ -244,7 +244,7 @@ def _publish(args, credential) -> int:
     with path.open("rb") as handle:
         data = megabrain._fits(handle.read(CONTENT_BYTES + 1))
     content = {"base64": base64.b64encode(data).decode("ascii"), "mediaType": "text/html", "name": path.name}
-    if args.to:
+    if args.to is not None:
         if args.title or args.audience:
             raise CliError("invalid_arguments", "A republish keeps the page's title and audience: leave --title and "
                                                 "--audience out with --to.")

@@ -60,10 +60,10 @@ def add_parsers(groups, connection) -> None:
 
 def period(args) -> tuple[str, str]:
     """The UTC days the services read counts: its first day, and the day after its last, as the route takes them."""
-    if not (args.period_from or args.period_to):
+    if args.period_from is None and args.period_to is None:
         first = datetime.now(timezone.utc).date().replace(day=1)
         return first.isoformat(), date(first.year + first.month // 12, first.month % 12 + 1, 1).isoformat()
-    if not (args.period_from and args.period_to):
+    if args.period_from is None or args.period_to is None:
         raise CliError("invalid_period", "Give both --from and --to, or neither.")
     first, last = date.fromisoformat(day(args.period_from, "--from")), date.fromisoformat(day(args.period_to, "--to"))
     if last < first:

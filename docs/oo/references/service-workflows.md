@@ -173,12 +173,17 @@ chooses who may watch it (`browsers.view`) and who may use it
 oo browser list
 oo browser act BROWSER_ID open --page https://example.com/login
 oo browser act BROWSER_ID snapshot --tab TAB_ID
+oo browser act BROWSER_ID screenshot --tab TAB_ID --out page.png
 oo browser act BROWSER_ID click --tab TAB_ID --ref e12
 oo browser act BROWSER_ID type --tab TAB_ID --ref e14 --text "Quarterly report"
 oo browser act BROWSER_ID upload --tab TAB_ID --ref e15 --file video.mp4
 oo browser needs-person BROWSER_ID "Log in to the supplier site"
 oo browser done BROWSER_ID
 ```
+
+`screenshot --out` checks that the PNG is complete before it writes the file.
+If the response lacks one, oo reports `invalid_response` and keeps the old file.
+Without `--out`, oo prints the response as JSON.
 
 To put a file in a site's file input, such as a video or a profile photo,
 use `upload` with the file on your machine: never click the site's Choose File,

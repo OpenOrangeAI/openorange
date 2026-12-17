@@ -16,6 +16,9 @@ never failed arguments or server text. A denial points to identity and
 permissions, not an alternate identity or an automatic retry. Route-catalog
 validation retains its separate compact/text error format.
 
+If oo reports `api_output_exists`, choose a new name. Use `--overwrite` only
+when the command offers it and you intend to replace the existing file.
+
 ## Identity
 
 People sign in once per Sunport. `oo login` goes through the OpenOrange App,

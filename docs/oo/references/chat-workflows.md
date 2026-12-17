@@ -136,15 +136,20 @@ the messages waiting behind it stop, it leaves `oo chat list` (`--archived`, or
 `status=archived` on the API, lists those) and a message to it is refused
 (`409 thread_archived`), while `oo chat get` still shows it.
 `oo chat delete THREAD_ID` (`DELETE /api/v1/chat/threads/:threadId`) deletes it
-with its messages, and then its session on an OpenClaw agent's runtime; while
-the agent's VM is off that part waits until it is back, and the delete answers
-at once all the same. The agent's runtime keeps an archived copy in its own
-records, which the agent may still find when it searches its memory; a Hermes or
-connected agent keeps its own copy, which OpenOrange can't remove; backups keep
-a copy for up to six months. One that support had access to is kept by the
-record of that access (`409 thread_support_access`): archive it instead. Anyone
-who may rename a conversation may archive or delete it, and both ask first
-(`--yes` once the person confirmed it).
+with its messages at once, and then its session on an OpenClaw agent's runtime;
+while the agent's VM is off that part waits until it is back. On Clem, and on
+an OpenClaw agent OpenOrange runs, the agent's memory search may still find the
+chat, or what the agent remembered from it, usually until the agent next
+starts, for example with an update. Then OpenOrange removes it from that
+search; if one start can't finish that, it waits for the next. The agent's
+archive keeps a copy that search doesn't use, notes the agent wrote itself can
+stay and still be found, and backups keep a copy for up to six months. On an
+OpenClaw agent on a person's own server, memory search may keep finding the
+chat. Any other agent, or one on a person's computer, keeps its own copy, which
+OpenOrange can't remove. One that support had access to is kept by the record
+of that access (`409 thread_support_access`): archive it instead. Anyone who
+may rename a conversation may archive or delete it, and both ask first (`--yes`
+once the person confirmed it).
 
 A person's direct messages with an agent on a chat app (iMessage, Telegram,
 Slack, Discord, Mattermost), Clem's too, are a conversation of theirs in the
@@ -289,8 +294,9 @@ limits (`chat_attachment_total_too_large`).
 Text over 50,000 characters in a task goes as one or more text files when
 the agent accepts chat attachments. The chat API reports conversions in
 `OpenOrange-Notice`. `oo chat send` and `oo agents ask` print these notices to stderr.
-`oo chat send --file PATH` (again for each file) sends a file of any size. A
-file goes with the message, as a chat upload, only while the chat takes it: in
+With `oo chat send`, repeat `--file PATH` for each file. oo checks every path for a
+readable file before uploading the first one. A file goes with the message,
+as a chat upload, only while the chat takes it: in
 a full-access chat with an OpenClaw agent, which sends files as links past the
 inline limits, one up to 8 MiB; in any other chat, or a group, only while the
 message keeps to 5 files, 5 MiB each and 10 MiB in all. oo reads the
