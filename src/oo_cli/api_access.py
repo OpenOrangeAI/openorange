@@ -208,14 +208,30 @@ def run(args, credential) -> int:
 
 # Keys
 
+def _following(client: Client, person: str | None) -> list:
+    """The agent and model API keys that follow the person too (GET /auth/keys); none from a Sunport that predates it."""
+    try:
+        listed = client.call("GET", "/auth/keys", query={"kind": "personal", **({"person": person} if person else {})})
+    except transport.RequestFailure as exc:
+        if exc.code != "api_not_found":
+            raise
+        return []
+    return [key for key in listed.get("keys", []) if key.get("type") not in {"api_key", "sign_in"}]
+
+
 def keys_list(client: Client, args) -> int:
     principal = _principal(client, args)
     listed = client.call("GET", "/auth/credentials", query=_principal_query(principal))
+    person = (principal or {}).get("employee_id")
+    others = _following(client, person) if not principal or (principal.get("kind") == "user" and person) else []
     if args.json_output:
-        return _print_json(listed)
+        return _print_json({**listed, "other_keys": others})
     keys = listed.get("credentials", [])
-    if not keys:
+    if not keys and not others:
         print("No keys or sign-ins.")
+        return 0
+    if not keys:
+        _print_others(others)
         return 0
     # Another principal's keys read as an administrator's choices would.
     held = EVERYTHING if principal else _held(client)
@@ -227,7 +243,21 @@ def keys_list(client: Client, args) -> int:
              _status(key), _expires(key), _date(key.get("last_used_at")) or "never",
              key.get("id", "")] for key in keys]
     _print_table(["NAME", "KIND", "ACCESS", "STATUS", "EXPIRES", "LAST USED", "ID"], rows)
+    if others:
+        print()
+        _print_others(others)
     return 0
+
+
+OTHER_KINDS = {"agent_key": "Agent API key", "model_key": "Model API key", "personal_model_key": "Personal model key"}
+
+
+def _print_others(keys: list[dict]) -> None:
+    """Agent and model API keys that follow the person too, each managed where it always was."""
+    print("Agent and model API keys that follow you (oo keys agent, oo keys model, oo models key):")
+    _print_table(["NAME", "KIND", "LAST USED", "ID"], [[key.get("name", ""), OTHER_KINDS.get(key.get("type"), ""),
+                                                      str(key.get("last_used_at") or "")[:10] or "never", key.get("id", "")]
+                                                     for key in keys])
 
 
 def keys_create(client: Client, args) -> int:

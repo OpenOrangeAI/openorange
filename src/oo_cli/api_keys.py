@@ -1,10 +1,12 @@
-"""`oo keys model` and `oo keys agent`: the API page's model API keys and agent API keys.
+"""`oo keys model`, `oo keys agent` and `oo keys integration`: the API page's model, agent and integration keys.
 
 A model API key calls this Sunport's models (OpenAI-compatible) and nothing else. The model proxy checks it;
 the Sunport keeps its name, owner, models and budget (/api/v1/inference-keys). A local agent is a model key
 set up for an OpenClaw agent on someone's own computer. An agent API key (oo_...) calls the Sunport's API to
 chat with the agents it names (/api/v1/auth/legacy-credentials,
-/api/v1/api-keys). A new secret is shown once. The API checks credentials.read and credentials.manage.
+/api/v1/api-keys). An integration key, of either kind or a hosted app's plugin key, follows no one: `oo keys
+integration` lists every one (/api/v1/auth/keys?kind=integration) and works on each through its own routes, which
+stay as they are. A new secret is shown once. The API checks credentials.read and credentials.manage.
 """
 
 from __future__ import annotations
@@ -220,6 +222,57 @@ def add_parsers(keys, connection) -> None:
     kind.add_argument("--personal", action="store_true", help="act as the person --owner names")
     scope.add_argument("--owner", metavar="PERSON_ID", help="with --personal: who it acts as, employeeId in oo people list")
     _json_option(scope)
+    _integration_parsers(keys, connection)
+
+
+def _integration_parsers(keys, connection) -> None:
+    integration = keys.add_parser("integration", parents=[connection],
+                                  help="integration keys: agent and model API keys that follow no one", description=(
+        "Integration keys follow no one: they keep working when the people who made or used them leave or change "
+        "roles. They are agent API keys and model API keys an administrator kept or made as integration keys, and "
+        "the keys hosted apps hold, such as the Mattermost plugin's. Every other key is someone's own and follows "
+        "them: oo keys list shows yours. Only an administrator, by their own unrestricted access, makes or changes "
+        "one, and gives it only what they hold themselves (full_identity_admin_required, permission_escalation); "
+        "it never reaches Clem. oo keys agent and oo keys model still work on these keys too."), epilog=(
+        "examples:\n"
+        "  oo keys integration list\n"
+        "  oo keys integration create --name crm-sync --agents support --output crm-sync.json\n"
+        "  oo keys integration create --name reports --models openai/gpt-5.5\n"
+        "  oo keys integration show crm-sync\n"
+        "  oo keys integration update crm-sync --agents support,sales\n"
+        "  oo keys integration revoke crm-sync"))
+    commands = integration.add_subparsers(dest="integration_key_command")
+    _json_option(commands.add_parser("list", parents=[connection], help="every integration key, of each kind",
+                                     description="List every integration key: its name, kind, when it became one, its "
+                                                 "last use and its ID. Administrators who manage keys only."))
+    show = commands.add_parser("show", parents=[connection], help="one integration key, as JSON")
+    show.add_argument("key", metavar="KEY", help="key ID or name")
+    create = commands.add_parser("create", parents=[connection], help="make an integration key; its secret is shown once",
+                                 description=(
+        "Make a key that is an integration key from the start: with --agents, an agent API key that reads and chats "
+        "with those agents (never Clem); with --models or --all-models, a model API key for those models. It has no "
+        "user. Administrators only, within their own access."))
+    create.add_argument("--name", required=True, help="what the key is for")
+    reach = create.add_mutually_exclusive_group(required=True)
+    reach.add_argument("--agents", metavar="A,B", help="an agent API key for these agents, by ID or name")
+    reach.add_argument("--models", metavar="M,N", help="a model API key for these models, by alias")
+    reach.add_argument("--all-models", action="store_true", help="a model API key for every model")
+    _secret_options(create)
+    create.set_defaults(workflow_secret=True)
+    update = commands.add_parser("update", parents=[connection], help="change an integration key's name, agents or models",
+                                 description="Change an integration key's name, its agents (an agent API key) or its "
+                                             "models (a model API key); what you leave out stays. A plugin key changes "
+                                             "only with its plugin.")
+    update.add_argument("key", metavar="KEY", help="key ID or name")
+    update.add_argument("--name", help="its new name")
+    update.add_argument("--agents", metavar="A,B", help="an agent API key's agents: the whole list")
+    update.add_argument("--models", metavar="M,N", help="a model API key's models: the whole list")
+    update.add_argument("--all-models", action="store_true", help="a model API key for every model")
+    _json_option(update)
+    revoke = commands.add_parser("revoke", parents=[connection], help="stop an integration key at once")
+    revoke.add_argument("key", metavar="KEY", help="key ID or name")
+    confirm.risky(revoke, "Revoke the integration key {key}? Whatever uses it stops at once.")
+    _json_option(revoke)
 
 
 def _key(parser) -> None:
@@ -259,6 +312,9 @@ def _local_agent_options(parser, *, keep: bool = False) -> None:
 
 def run(args, credential) -> int:
     client = Client(credential)
+    if args.keys_command == "integration":
+        return {"list": integration_list, "show": integration_show, "create": integration_create,
+                "update": integration_update, "revoke": integration_revoke}[args.integration_key_command](client, args)
     if args.keys_command == "agent":
         return {"list": agent_list, "show": agent_show, "create": agent_create, "update": agent_update,
                 "revoke": agent_remove, "delete": agent_remove, "audit": agent_audit,
@@ -588,6 +644,91 @@ def _agent_key_id(value: str) -> dict:
     if not _UUID.fullmatch(value):
         raise CliError("invalid_key_id", "Use the key's ID, from oo keys agent list.")
     return {"id": value.lower()}
+
+
+# Integration keys
+
+INTEGRATION = {"kind": "integration"}
+KEY_TYPES = {"agent_key": "Agent API key", "model_key": "Model API key", "plugin_key": "Plugin key",
+             "personal_model_key": "Personal model key", "api_key": "Personal key", "sign_in": "CLI sign-in"}
+
+
+def integration_list(client: Client, args) -> int:
+    listed = client.call("GET", "/auth/keys", query=INTEGRATION)
+    if args.json_output:
+        return _print_json(listed)
+    keys = listed.get("keys", [])
+    if not keys:
+        print("No integration keys.")
+        return 0
+    rows = [[key.get("name", ""), KEY_TYPES.get(key.get("type"), key.get("type") or ""),
+             str(key.get("integration_at") or "")[:10], str(key.get("last_used_at") or "")[:10] or "never",
+             key.get("id", "")] for key in keys]
+    _print_table(["NAME", "KIND", "SINCE", "LAST USED", "ID"], rows)
+    return 0
+
+
+def _integration_key(client: Client, value: str) -> dict:
+    keys = client.call("GET", "/auth/keys", query=INTEGRATION).get("keys", [])
+    found = [key for key in keys if key.get("id") == value.lower()] or [key for key in keys if key.get("name") == value]
+    if len(found) > 1:
+        raise CliError("ambiguous_key", "Several integration keys have that name; use the ID from oo keys integration "
+                                        "list.", ids=[key["id"] for key in found])
+    if not found:
+        raise CliError("key_not_found", "No integration key has that ID or name; see oo keys integration list.")
+    return found[0]
+
+
+def _route(key: dict) -> str:
+    """The key's own route, under /api/v1, which oo's client adds."""
+    return str(key["route"]).removeprefix("/api/v1")
+
+
+def integration_show(client: Client, args) -> int:
+    key = _integration_key(client, args.key)
+    return _print_json(key if key.get("type") == "plugin_key" else client.call("GET", _route(key)))
+
+
+def integration_create(client: Client, args) -> int:
+    output = _Output(args)
+    # An empty --agents is a mistake to name, not a model key (_chosen refuses it).
+    if args.agents is not None:
+        body = {"name": args.name, "botIds": _chosen(args.agents, _agents(client)), "ownerEmployeeId": None,
+                "keyScope": "integration"}
+        created = output.guard(lambda: client.call("POST", "/auth/legacy-credentials", body))
+        return output.secret(client, created, f"Created integration key {_quoted(args.name)}", field="secret",
+                             key_id=created.get("keyId"))
+    body = {"name": args.name, "models": [] if args.all_models else _names(args.models), "prompt_caching_enabled": True,
+            "delivery": "dashboard_response", "key_scope": "integration"}
+    created = output.guard(lambda: client.call("POST", MODEL_KEYS, body))
+    key = created.get("key") if isinstance(created.get("key"), dict) else {}
+    return output.secret(client, created, f"Created integration key {_quoted(args.name)}", field="secret",
+                         key_id=key.get("id"), credential=False)
+
+
+def integration_update(client: Client, args) -> int:
+    key = _integration_key(client, args.key)
+    if key.get("type") == "plugin_key":
+        raise CliError("plugin_key_unchanged", "A plugin key changes only with its plugin: turn the plugin off and on.")
+    if key.get("type") == "agent_key":
+        if args.models is not None or args.all_models:
+            raise CliError("not_a_model_key", "This is an agent API key: give it --agents.")
+        body = {**({"name": args.name} if args.name else {}),
+                **({"bot_ids": _chosen(args.agents, _agents(client))} if args.agents is not None else {})}
+    else:
+        if args.agents is not None:
+            raise CliError("not_an_agent_key", "This is a model API key: give it --models or --all-models.")
+        if args.models is not None and args.all_models:
+            raise CliError("conflicting_options", "Use --models or --all-models, not both.")
+        body = {**({"name": args.name} if args.name else {}),
+                **({"models": []} if args.all_models else {"models": _names(args.models)} if args.models is not None else {})}
+    return _changed(args, key, client.call("PATCH", _route(key), _something(body)))
+
+
+def integration_revoke(client: Client, args) -> int:
+    key = _integration_key(client, args.key)
+    client.call("DELETE", _route(key))
+    return _removed(args, key, False)
 
 
 # Shared

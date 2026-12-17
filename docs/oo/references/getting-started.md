@@ -39,7 +39,7 @@ by this guide, replace `sunport.example` below with that Sunport's HTTPS
 origin. uv installs Python if needed and creates the `oo` command:
 
 ```sh
-uv tool install --python 3.14 https://sunport.example/cli/oo_cli-1.126.28-py3-none-any.whl
+uv tool install --python 3.14 https://sunport.example/cli/oo_cli-1.126.29-py3-none-any.whl
 ```
 
 Use `uv tool update-shell` if `oo` is not on PATH. Read the guide served by that

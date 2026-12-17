@@ -100,7 +100,24 @@ oo keys agent update KEY_ID --agents support,sales
 oo keys agent audit
 oo keys agent scope KEY_ID --integration
 oo keys agent revoke KEY_ID
+oo keys integration list
+oo keys integration create --name crm-sync --agents support --output crm-sync.json
+oo keys integration revoke crm-sync
 ```
+
+Keys are of two kinds. A personal key follows one person: `oo keys list`
+shows yours, your personal keys and sign-ins and, below them, the agent and
+model API keys that follow you. An integration key follows no one:
+`oo keys integration list` shows every one, of each kind (agent API keys and
+model API keys kept or made as integration keys, and the keys hosted apps
+hold, such as the Mattermost plugin's). Keys are personal unless someone
+makes one an integration key on purpose: `oo keys integration create` with
+`--agents A,B`, or `--models M,N` or `--all-models`, makes one from the start,
+or `oo keys agent scope` and `oo keys model scope` keep an existing one. Only
+an administrator with every permission does either, giving it only what they
+could give themselves, and an integration key never reaches Clem.
+`oo keys integration show`, `update` and `revoke` work on each through its own
+route; a plugin key changes only with its plugin.
 
 Administrators can find older agent API keys that need an authorization owner
 with `oo api request GET /api-keys/owner-reconciliation`. For a key that should

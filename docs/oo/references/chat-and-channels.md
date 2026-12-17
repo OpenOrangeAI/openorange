@@ -93,9 +93,12 @@ link offer, including on Hermes and older plugins that ignore `dmAccess`.
 
 Clem's own bots have their Groups switch on Clem's own page (**Agents** →
 **Clem** → **Channels**).
+In those groups, and in a web group chat, Clem reads only its rules and the
+Sunport's instructions for it, whoever writes, an administrator too: never what
+it keeps about people or from other chats. Ask private things in a direct message.
 An administrator can trust one of those groups too (**Trusted groups** there, or
 `oo clem bots trust CHANNEL GROUP on`): Clem then acts as them for whoever writes
-there, as in their own direct message with Clem.
+there, as in their own direct message with Clem, and reads all it keeps.
 
 A group of an OpenClaw VM agent's that an administrator trusted (**Trusted
 groups** under the switch, or `oo agents channels trust AGENT CHANNEL GROUP

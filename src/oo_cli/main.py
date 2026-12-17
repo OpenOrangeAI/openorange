@@ -1535,7 +1535,7 @@ def run(args, workflow_credential=None) -> int:
         return peers.run(args, credential)
     if args.group == "run" or args.group == "jobs" and args.resource_command in {"get", "wait", "run", "cancel"}:
         return jobs.run(args, credential)
-    if args.group == "keys" and args.keys_command in {"model", "agent"}:
+    if args.group == "keys" and args.keys_command in {"model", "agent", "integration"}:
         return api_keys.run(args, credential)
     if args.group in {"keys", "permissions"}:
         return api_access.run(args, credential)
