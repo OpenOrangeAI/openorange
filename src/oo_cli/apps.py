@@ -30,7 +30,8 @@ LABEL = re.compile(r"[a-z](?:[a-z0-9-]{0,46}[a-z0-9])?")
 PLACEMENT = re.compile(r"[a-z0-9-]{1,80}")
 # The routes' own 404s; any other 404 means the Sunport doesn't serve hosted apps yet.
 NOT_FOUND = {"hosted_app_not_found", "hosted_app_unknown", "hosted_app_keeps_no_accounts", "hosted_app_account_not_found",
-             "hosted_app_makes_no_tokens", "hosted_app_token_not_found", "hosted_app_agent_credentials_disabled"}
+             "hosted_app_makes_no_tokens", "hosted_app_token_not_found", "hosted_app_agent_credentials_disabled",
+             "edge_gateway_not_found"}
 # The list carries every catalog app's icon as a data URL.
 RESPONSE_BYTES = 4 * 1024 * 1024
 STEPS = ("plan", "vm", "install", "retry", "stop", "start")
@@ -59,6 +60,7 @@ def add_parsers(groups, connection) -> None:
         "  oo apps vm APP_ID\n"
         "  oo apps update APP_ID\n"
         "  oo apps address APP_ID chat.example.com\n"
+        "  oo apps alias APP_ID chat.old-server.example.com\n"
         "  oo apps people APP_ID\n"
         "  oo apps account APP_ID\n"
         "  oo apps password APP_ID\n"
@@ -105,19 +107,23 @@ def add_parsers(groups, connection) -> None:
         "The VM is on OpenOrange capacity, without a public IP; --node puts it on one node. --hetzner puts it on "
         "Hetzner Cloud instead. The Sunport picks the smallest size the app fits there, unless --size, and "
         "answers hosted_app_size_unavailable when none does. Its address is the app's own first label under the "
-        "Sunport's domain, such as git, or that with -2 and on while it is taken, unless --name. Unless "
-        "--chosen-only, everyone in the Sunport may sign in."), epilog=(
+        "Sunport's domain, such as git, or that with -2 and on while it is taken, unless --name. On Hetzner, --edge "
+        "reaches it through one of the Sunport's own edge gateways (oo vm edges list), as the Sunport's web may be, "
+        "instead of straight; it is chosen here only. Unless --chosen-only, everyone in the Sunport may sign in."),
+        epilog=(
         "examples:\n"
         "  oo apps add forgejo\n"
         "  oo apps add forgejo --name code --chosen-only\n"
         "  oo apps add forgejo --size standard-4-8-60 --node gra-1\n"
         "  oo apps add forgejo --hetzner fsn1\n"
+        "  oo apps add mattermost --hetzner fsn1 --edge EDGE_ID\n"
         "  oo apps add mattermost --no-plugin"))
     adding.add_argument("app", metavar="APP", help="the app, such as forgejo, from oo apps catalog")
     adding.add_argument("--name", metavar="LABEL", help="the address's first label, such as code")
     adding.add_argument("--size", help="the VM's size, such as standard-4-8-60; by default the smallest the app fits")
     adding.add_argument("--hetzner", metavar="REGION", help="on Hetzner Cloud in this region, such as fsn1")
     adding.add_argument("--node", metavar="NODE", help="on this OpenOrange capacity node, instead of any with room")
+    adding.add_argument("--edge", metavar="EDGE_ID", help="with --hetzner, reach it through this edge gateway of the Sunport's")
     adding.add_argument("--chosen-only", action="store_true",
                         help="only administrators and the people given access sign in, not everyone in the Sunport")
     adding.add_argument("--no-plugin", action="store_true",
@@ -176,6 +182,21 @@ def add_parsers(groups, connection) -> None:
     _app(address)
     address.add_argument("hostname", nargs="?", metavar="NAME", help="your name for the app, such as chat.example.com")
     address.add_argument("--remove", action="store_true", help="serve the Sunport address alone again")
+    alias = commands.add_parser("alias", parents=[connection], help="keep an old name of the app's working",
+                                description=(
+        "Keep an old name of an app's working, such as the one the server it moved from had, so whatever still calls "
+        "it, a bot, a webhook, a phone, goes on working: the app's VM serves what calls the name as the app's own "
+        "address, and sends people's page loads there. First point the name at the app's Sunport address (a CNAME, or "
+        "the same IPv4 addresses); the Sunport takes it only once it points there, then installs the app again, which "
+        "restarts it for up to a minute. The app's own name (oo apps address) may become its alias in one step, and "
+        "back: its own URL changes, and the name never stops answering. --remove stops serving it. For an app on its "
+        "own Hetzner VM whose app keeps one, such as Mattermost (hosted_app_alias_unsupported otherwise)."), epilog=(
+        "examples:\n"
+        "  oo apps alias APP_ID chat.old-server.example.com\n"
+        "  oo apps alias APP_ID --remove"))
+    _app(alias)
+    alias.add_argument("hostname", nargs="?", metavar="NAME", help="the app's old name, such as chat.old-server.example.com")
+    alias.add_argument("--remove", action="store_true", help="stop serving the old name")
     _app(commands.add_parser("people", parents=[connection], help="who may sign in to the app, and why", description=(
         "Print everyone in the Sunport as JSON, as the app's page lists them, each with whether they may sign in "
         "(access: administrator, granted by their own or their team's grant, everyone while everyone in the Sunport "
@@ -338,12 +359,15 @@ def add_body(args) -> dict:
             raise CliError("invalid_arguments", f"{option} takes lowercase letters, digits and dashes.")
     if args.hetzner is not None and args.node is not None:
         raise CliError("invalid_arguments", "--node is an OpenOrange capacity node; leave it out with --hetzner.")
+    edge = getattr(args, "edge", None)
+    if edge is not None and (args.hetzner is None or not PLACEMENT.fullmatch(edge)):
+        raise CliError("invalid_arguments", "--edge names an edge gateway of the Sunport's, with --hetzner.")
     compute = ({"provider": "hetzner_cloud", "region": args.hetzner} if args.hetzner is not None
                else {"provider": "incus", **({"capacityNodeId": args.node} if args.node else {})})
     if args.size is not None:
         compute["size"] = args.size
     return {"app": args.app, **({"label": label} if label else {}), "compute": compute, "everyone": not args.chosen_only,
-            **({"plugin": False} if getattr(args, "no_plugin", False) else {})}
+            **({"plugin": False} if getattr(args, "no_plugin", False) else {}), **({"edgeGatewayId": edge} if edge else {})}
 
 
 def _run(args, credential) -> dict:
@@ -377,6 +401,10 @@ def _run(args, credential) -> dict:
         if bool(args.hostname) == args.remove:
             raise CliError("invalid_arguments", "Name the app's own address, or pass --remove.")
         return _call(credential, "PUT", _path(args.app_id, "address"), {"hostname": None if args.remove else args.hostname})
+    if command == "alias":
+        if bool(args.hostname) == args.remove:
+            raise CliError("invalid_arguments", "Name the app's old name, or pass --remove.")
+        return _call(credential, "PUT", _path(args.app_id, "alias"), {"hostname": None if args.remove else args.hostname})
     if command == "remove":
         # Confirmed already; the API takes the app's label, as the dashboard's dialog has it typed.
         app = _call(credential, "GET", _path(args.app_id)).get("app")
@@ -508,7 +536,7 @@ def run(args, credential) -> int:
         if exc.code == "api_not_found" and not (isinstance(body, dict) and body.get("error") in NOT_FOUND):
             # A Sunport with hosted apps from before an app's people and first administrator were API routes.
             what = "this" if args.apps_command in ("people", "account", "password", "sync", "tokens", "existing", "adopt",
-                                                   "first-admin") else "hosted apps"
+                                                   "first-admin", "address", "alias") else "hosted apps"
             raise CliError("apps_unavailable", f"This Sunport offers {what} only after its next update.") from None
         raise
     print(dumps(result))

@@ -754,6 +754,16 @@ agent needs a person's root grant there, as for a shared browser's install.
 of yours too, once a CNAME points it at the app's address (`ownAddress.target`
 in `oo apps show`); it becomes the app's address and installs it again, and
 `--remove` undoes it.
+`oo apps alias APP_ID chat.old.example.com` keeps an old name of an app working
+after it moved here, such as Mattermost's old server name: whatever still calls
+it (bots, webhooks, phones, scripts) keeps working, and people's page loads go
+to the app's own address. It needs the name pointed at the app first, and
+installs it again; the app's own name becomes its alias in one step, and back
+with `oo apps address`, so the name never stops answering. `--remove` stops
+serving it; an app whose app keeps none answers `hosted_app_alias_unsupported`.
+On Hetzner, `oo apps add APP --hetzner REGION --edge EDGE_ID` reaches the app
+through one of the Sunport's own edge gateways (`oo vm edges list`) instead of
+straight; it is chosen when the app is added.
 `oo apps access APP_ID chosen` lets only administrators and the people given
 access sign in; `oo apps people` lists everyone with whether they may sign in
 and their own grants on the app, and needs `people.read` on everything too.
