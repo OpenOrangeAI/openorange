@@ -607,6 +607,8 @@ oo people relink LOGIN_ID OTHER_PERSON_ID
 oo people delete-login LOGIN_ID
 oo people remove PERSON_ID --preview
 oo people remove PERSON_ID
+oo people list --removed
+oo people delete PERSON_ID
 ```
 
 `update` changes the name and the contact email, where they are reached
@@ -652,11 +654,20 @@ The preview and result list surviving grants in `kept_agent_grants`. Every model
 own is revoked, owner-assigned and local agents' ones too (`model_keys` lists
 each; one the model proxy couldn't reach stays `active` with its `error`, for
 `oo keys model revoke`); the person record stays,
-archived, with their chats and web usage, and the people list shows them as removed
-(`removed: true`) rather than by their role. Their chat accounts are unlinked, so
+archived, with their chats and web usage, and their spend limits go. The people list
+leaves removed people out and counts them in `removedCount`; `oo people list
+--removed` lists only them, as removed (`removed: true`) rather than by their role,
+and `--include-removed` lists everyone. Their chat accounts are unlinked, so
 those accounts' spend stays on an unnamed row, not under the person. An allowlist change on an agent whose
 updates are held waits for the hold. `--preview` prints what it would do and
-changes nothing; tell the person that list before they confirm. Nobody removes
+changes nothing; tell the person that list before they confirm. `delete`
+deletes someone already removed permanently, as Delete permanently on their page
+does: their archived person record, sign-ins and limits go for good. Only someone
+with no history goes: no requests, chats, agents, keys or actions, and nothing else
+that names them. Anyone else stays archived (HTTP 409 `person_has_history`, with
+where their history is in `reasons`); someone not removed yet is refused
+(`person_not_removed`), and when their requests can't be checked nothing is
+deleted (`history_unavailable`). Nobody removes
 themselves, nor the Sunport's owner (`owner_login_protected`), whose owner is
 set in the OpenOrange app, nor someone whose agent is still being created
 (`agent_being_created`). The last active administrator's login can't be made a user, turned
@@ -668,7 +679,7 @@ off, moves, deletes or sends it a sign-in link, or touches the owner's
 invitation while it waits; making it an administrator again or turning it back
 on is allowed, and a new owner is set in the OpenOrange app. Clem makes these for the
 administrator who asks; a change to who is an administrator or whose login is
-whose, deleting a login, removing someone or sending a sign-in link waits for
+whose, deleting a login, removing or deleting someone or sending a sign-in link waits for
 their click (`approval_required`, exit code 3).
 
 ## Chat accounts

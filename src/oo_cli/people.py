@@ -37,8 +37,8 @@ def add_parsers(resource, commands, connection) -> None:
         "\n\nAn administrator also invites people, changes a person's name or contact email, manages their sign-in "
         "(its role, whether it signs in, a new sign-in link, which person it belongs to, deleting it), their pending "
         "invitation, their chat accounts and their limits, as Users and a person's page do, decides who asked an "
-        "agent's bot for access (requests), and removes someone from "
-        "the Sunport altogether (remove). Nobody changes their own "
+        "agent's bot for access (requests), removes someone from "
+        "the Sunport altogether (remove), and deletes someone removed with no history permanently (delete). Nobody changes their own "
         "sign-in that way (self_change): their own password is oo profile password. The Sunport owner's sign-in, and "
         "their invitation while it waits, are the owner's alone (owner_login_protected): it can only be made an "
         "administrator again or turned back on, and a new owner is set in the OpenOrange app. Teams are oo teams; "
@@ -47,9 +47,31 @@ def add_parsers(resource, commands, connection) -> None:
         "exits with code 3 (oo clem waiting).")
     resource.epilog += "".join(f"\n  oo people {line}" for line in (
         "invite sam@example.com --agents nova,vega", "update PERSON_ID --email sam@example.com",
-        "role LOGIN_ID admin", "sign-in-link PERSON_ID", "remove PERSON_ID --preview", "invites resend INVITE_ID",
+        "role LOGIN_ID admin", "sign-in-link PERSON_ID", "remove PERSON_ID --preview", "list --removed",
+        "delete PERSON_ID", "invites resend INVITE_ID",
         "chats link PERSON_ID telegram:123456789", "requests approve REQUEST_ID", "limits set telegram:123456789 --daily 5"))
     _invite_parser(commands, connection)
+
+    listing = commands.choices["list"]
+    listing.description = (
+        "List people in this Sunport, as Users does, with their sign-in, invitation, chat accounts and usage in the "
+        "period. People removed from the Sunport are left out and counted in removedCount: --removed lists only "
+        "them, --include-removed everyone. --query passes other filters, such as search=NAME.")
+    removed = listing.add_mutually_exclusive_group()
+    removed.add_argument("--removed", dest="removed", action="store_const", const="only",
+                         help="list only the people removed from the Sunport")
+    removed.add_argument("--include-removed", dest="removed", action="store_const", const="include",
+                         help="list the people removed from the Sunport too")
+    deleting = commands.choices["delete"]
+    deleting.description = (
+        "Delete someone already removed from the Sunport permanently, as Delete permanently on their page does: their "
+        "archived person record, their sign-ins and their limits go for good. Only someone with no history is deleted: "
+        "no requests, chats, agents, keys or actions, and nothing else that names them. Anyone else stays archived "
+        "(person_has_history, with where their history is in reasons); someone not removed is refused "
+        "(person_not_removed). When their requests can't be checked, nothing is deleted (history_unavailable). "
+        "It needs unrestricted credentials: an administrator's own key, or Clem in administrator mode, which then waits "
+        "for the administrator's click. It calls DELETE /api/v1/people/PERSON_ID and prints the JSON.")
+    deleting.epilog = "example:\n  oo people delete 6f1c2b3a-0000-4000-8000-000000000003"
 
     updating = commands.add_parser("update", parents=[connection], help="change a person's name or contact email",
                                    description=(

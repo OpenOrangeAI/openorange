@@ -779,6 +779,11 @@ private, and `--public-web` opens HTTP and HTTPS for its domains. A HOSTKEY
 plan takes its catalog preset with `oo run hosts.compute-plan --json @plan.json`.
 The finished job is the plan, with its exact target and price: review it, then
 `oo vm create PLAN_ID` creates the VM from that plan's job ID within 24 hours.
+A creation that fails after the provider made the server keeps it, billed like
+any VM: its error names the server, and `oo vm list` shows the VM as failed.
+`oo vm create` with a new plan of the same specification finishes it on that
+server with no new order; `oo vm remove NAME` deletes it. On OpenOrange
+capacity, delete it before you create it again, as its error says.
 Creating a VM that gives Clem root takes an administrator's own unrestricted
 key (`clem_access_needs_an_administrator` otherwise), one that gives an
 owner's SSH key root takes a person's key

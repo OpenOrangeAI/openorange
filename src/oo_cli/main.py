@@ -36,7 +36,7 @@ RESOURCES = {
 RESOURCE_METHODS = {
     "agents": {"get": "GET", "delete": "DELETE", "cleanup": "POST"},
     "models": {"create": "POST", "update": "PATCH", "delete": "DELETE"},
-    "people": {"get": "GET"},
+    "people": {"get": "GET", "delete": "DELETE"},
     "services": {"get": "GET"},
     "credentials": {"create": "POST", "delete": "DELETE"},
     "grants": {"create": "POST", "delete": "DELETE"},
@@ -46,6 +46,8 @@ RESOURCE_METHODS = {
 # The resource changes every face confirms first (the action table, for the agents' jobs).
 RISKY_OPERATIONS = {("agents", "delete"): "Delete the agent {id}?",
                     ("agents", "cleanup"): "Clean up the removed agent {id}? It deletes what the agent left behind.",
+                    ("people", "delete"): "Delete the removed person {id} permanently? Their archived record and "
+                                          "sign-ins go for good.",
                     ("credentials", "delete"): "Revoke the credential {id}? It stops working at once.",
                     ("grants", "delete"): "Remove the permission grant {id}?"}
 
@@ -1593,6 +1595,8 @@ def run(args, workflow_credential=None) -> int:
         if args.resource_command == "cleanup":
             path += "/cleanup"
         queries = tuple(getattr(args, "query", None) or ())
+        if getattr(args, "removed", None):
+            queries += (f"removed={args.removed}",)
         # The API deletes a removed agent only when the request repeats its ID, as the dashboard's dialog does;
         # --yes or the person's answer confirmed it already (confirm.ask).
         if (args.group, args.resource_command) == ("agents", "delete"):

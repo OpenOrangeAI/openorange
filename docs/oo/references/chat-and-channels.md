@@ -105,8 +105,12 @@ groups** under the switch, or `oo agents channels trust AGENT CHANNEL GROUP
 on`) gives a turn there every tool, whoever writes, as in that administrator's
 own direct message; in every other group each person's message runs as a turn
 of its own, at their own level, and someone with no level gets no tools. A
-Hermes agent's groups can be trusted the same way; in its other groups each
-person works at their own level, in a conversation it keeps for them alone.
+Hermes agent's groups can be trusted the same way. In its other groups, and in
+a topic or thread in one, a Slack group's direct message or a web group chat, it
+reads only its rules and the Sunport's instructions for it, whoever writes, an
+owner too: never its memory, what it knows about its user or its other
+conversations, and its tools there only read. Ask private things in a direct
+message.
 Only an administrator trusts
 one, after the warning "Everyone in this group, and any app or webhook posting
 there, can make the agent act with full access, as you."; `off` takes it back,
