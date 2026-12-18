@@ -30,11 +30,14 @@ LABEL = re.compile(r"[a-z](?:[a-z0-9-]{0,46}[a-z0-9])?")
 PLACEMENT = re.compile(r"[a-z0-9-]{1,80}")
 # The routes' own 404s; any other 404 means the Sunport doesn't serve hosted apps yet.
 NOT_FOUND = {"hosted_app_not_found", "hosted_app_unknown", "hosted_app_keeps_no_accounts", "hosted_app_account_not_found",
-             "hosted_app_makes_no_tokens", "hosted_app_token_not_found", "hosted_app_agent_credentials_disabled",
+             "hosted_app_makes_no_tokens", "hosted_app_token_not_found", "oidc_client_not_found", "hosted_app_agent_credentials_disabled",
              "edge_gateway_not_found"}
 # The list carries every catalog app's icon as a data URL.
 RESPONSE_BYTES = 4 * 1024 * 1024
 STEPS = ("plan", "vm", "install", "retry", "stop", "start")
+# Apps the Sunport doesn't run that offer its sign-in, and one's ID, as oo apps clients list shows it.
+CLIENTS = "/api/v1/oidc-clients"
+CLIENT_ID = re.compile(r"client-[a-z0-9]{12}")
 # An account's ID in the app, as oo apps existing lists it.
 PROVIDER_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
 # What a new token is for, as the app lists it: one line.
@@ -293,6 +296,32 @@ def add_parsers(groups, connection) -> None:
     _app(revoking)
     revoking.add_argument("token_id", metavar="TOKEN_ID", help="the token's ID, from oo apps tokens list")
     confirm.risky(revoking, "Revoke token {token_id} in {app_id}? Whatever uses it stops working there.")
+    clients = commands.add_parser("clients", parents=[connection], help="let an app you run yourself offer Sign in with OpenOrange",
+                                  description=(
+        "Apps you run yourself, such as your own Forgejo, that offer Sign in with OpenOrange beside their own sign-in, "
+        "through this Sunport's OpenID Connect provider. add registers one by the exact https address it sends people "
+        "back to, and saves what the app's settings need to a protected file: its client ID, its secret, shown only "
+        "this once, and the discovery address (discoveryUrl). The app then learns the name, email and role of whoever "
+        "opens its sign-in, without asking them, so only an administrator registers one, with their own sign-in or an "
+        "unrestricted key of their own (own_administrator_required otherwise), never an agent. remove ends its sign-in "
+        "at once; sessions people already have in the app, and their passwords there, are the app's own."), epilog=(
+        "examples:\n"
+        "  oo apps clients add \"Company Git\" https://git.example.com/user/oauth2/OpenOrange/callback --output git-sign-in.json\n"
+        "  oo apps clients list\n"
+        "  oo apps clients remove CLIENT_ID"))
+    client_commands = clients.add_subparsers(dest="clients_command")
+    client_commands.add_parser("list", parents=[connection], help="the registered apps, never their secrets")
+    registering = client_commands.add_parser("add", parents=[connection], help="register an app and save its secret")
+    registering.add_argument("name", metavar="NAME", help="the app's name, as people see it: one line, at most 64 characters")
+    registering.add_argument("redirect_uri", metavar="CALLBACK_URL", help="the https address the app sends people back to, exactly")
+    registering.add_argument("--chosen-only", action="store_true",
+                             help="only administrators and people given services.use on services/CLIENT_ID sign in, not everyone")
+    registering.add_argument("--output", metavar="FILE", required=True, help="write the client ID and secret to this protected file")
+    registering.add_argument("--overwrite", action="store_true", help="replace an existing --output file")
+    registering.set_defaults(workflow_secret=True)
+    unregistering = client_commands.add_parser("remove", parents=[connection], help="end an app's Sign in with OpenOrange")
+    unregistering.add_argument("client_id", metavar="CLIENT_ID", help="the app's client ID, from oo apps clients list")
+    confirm.risky(unregistering, "Remove client {client_id}? Nobody signs in to that app with OpenOrange any more.")
     first_admin = commands.add_parser("first-admin", parents=[connection], help="the app's first administrator account, once",
                                       description=(
         "Print the administrator account the app made when it was installed, as JSON: username, password and the "
@@ -423,6 +452,14 @@ def _run(args, credential) -> dict:
         return _call(credential, "POST", _path(args.app_id, "people", "sync"), {"people": people} if people else {})
     if command == "tokens":
         return _tokens(args, credential)
+    if command == "clients":
+        if args.clients_command == "list":
+            return _call(credential, "GET", CLIENTS)
+        if args.clients_command == "remove":
+            if not CLIENT_ID.fullmatch(args.client_id):
+                raise CliError("invalid_arguments", "Name the app by its client ID, as oo apps clients list shows it.")
+            return _call(credential, "DELETE", f"{CLIENTS}/{args.client_id}")
+        raise CliError("invalid_arguments", "Choose list, add or remove; oo apps clients --help shows them.")
     if command == "existing":
         if args.refresh:
             asked = _call(credential, "POST", _path(args.app_id, "people", "existing"))
@@ -432,7 +469,7 @@ def _run(args, credential) -> dict:
         links = [{"employeeId": person, "userId": user} for person, user in args.link]
         return _call(credential, "POST", _path(args.app_id, "people", "existing", "adopt"), {"links": links})
     raise CliError("invalid_arguments", "Choose catalog, list, show, add, plan, vm, install, update, retry, stop, start, "
-                   "access, people, account, password, sync, existing, adopt, tokens, first-admin or remove; "
+                   "access, people, account, password, sync, existing, adopt, tokens, clients, first-admin or remove; "
                    "oo apps --help shows them.")
 
 
@@ -530,13 +567,19 @@ def run(args, credential) -> int:
             return transport.run_request(transport.Request(
                 method="POST", path=_path(args.app_id, "tokens", _token(args.token_id), "reveal"), base_url=credential.origin,
                 token=credential.token, output_path=args.output, overwrite=args.overwrite))
+        if args.apps_command == "clients" and args.clients_command == "add":
+            # Its secret is answered once, so only into a protected file.
+            return transport.run_request(transport.Request(
+                method="POST", path=CLIENTS, base_url=credential.origin, token=credential.token,
+                json_value={"name": args.name, "redirectUri": args.redirect_uri, "everyone": not args.chosen_only},
+                output_path=args.output, overwrite=args.overwrite))
         result = _run(args, credential)
     except transport.RequestFailure as exc:
         body = exc.details.get("body")
         if exc.code == "api_not_found" and not (isinstance(body, dict) and body.get("error") in NOT_FOUND):
             # A Sunport with hosted apps from before an app's people and first administrator were API routes.
             what = "this" if args.apps_command in ("people", "account", "password", "sync", "tokens", "existing", "adopt",
-                                                   "first-admin", "address", "alias") else "hosted apps"
+                                                   "first-admin", "address", "alias", "clients") else "hosted apps"
             raise CliError("apps_unavailable", f"This Sunport offers {what} only after its next update.") from None
         raise
     print(dumps(result))

@@ -137,7 +137,11 @@ status, exit code and what it kept. `oo env runs logs` prints output from a byte
 `nextOffset`. What a run printed, and the files it named with `--output`, stay
 readable for 30 days after it ends, as its artifacts; `oo env artifacts get`
 checks each against its recorded sha256. `oo env cp` copies one file either
-way, naming the machine's side `ENV_ID:PATH`; an upload carries up to 8 MiB.
+way, naming the machine's side `ENV_ID:PATH`. Larger uploads go in 4 MiB parts.
+Use `oo env cp --continue` with the original paths to resume the only active upload for that destination.
+Pass `--upload-id ID` to choose among several active uploads.
+A single request carries up to 8 MiB of file data, or about 6 MiB through the
+Sunport address once JSON and base64 are included.
 
 Runs, files, the terminal, ports and the desktop answer only while the
 environment runs (`environment_not_running` otherwise). They never start a

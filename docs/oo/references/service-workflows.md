@@ -712,6 +712,25 @@ address (`url`) once it is `live`: before then it has none, so don't guess or
 look one up. `oo apps show APP_ID` adds your access to it. Never ask anyone for
 their own password in an app.
 
+### Apps you run yourself
+
+An app the Sunport doesn't run, such as your company's own Forgejo, can offer
+Sign in with OpenOrange beside its own sign-in:
+
+```sh
+oo apps clients add "Company Git" https://git.example.com/user/oauth2/OpenOrange/callback --output git-sign-in.json
+oo apps clients list
+oo apps clients remove CLIENT_ID
+```
+
+The address is the one the app sends people back to, exactly. The file gets the
+client ID, the secret, shown only this once, and the `discoveryUrl` for the
+app's settings. Only an administrator does this, with their own sign-in or an
+unrestricted key of their own (`own_administrator_required` otherwise): an agent
+asks one to. `--chosen-only` leaves out everyone but administrators and the
+people given `services.use` on `services/CLIENT_ID`. `remove` ends its sign-in
+at once; sessions and passwords people have in the app stay the app's own.
+
 ### Setting one up
 
 Adding, creating its VM, changing and removing an app need `services.write`

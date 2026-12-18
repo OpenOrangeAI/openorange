@@ -100,8 +100,10 @@ as server-sent events; a run ends with `run_done`, `run_failed` or
 `run_aborted`, but the stream goes on until `--max-time` (exit 1,
 `api_request_timeout`). A `run_status` event says what a run waits for:
 `waiting` `rate_limit` (the model is rate limited, with `attempt` and
-`maxAttempts`) or `earlier_work` (an OpenClaw agent is still busy with earlier
-work in that conversation; `oo chat abort` stops that work too).
+`maxAttempts`), `earlier_work` (an OpenClaw agent is still busy with earlier
+work in that conversation; `oo chat abort` stops that work too) or `quiet`
+(a Hermes agent keeps working after two minutes without new output, with
+`quietMs` giving the time since its last event).
 After a run, a `context_usage` event's `contextUsage` says how full the model's
 context window is: `totalTokens` of `modelContextWindow`.
 `oo api request GET /chat/threads/THREAD_ID --query include=context_usage` reads

@@ -2130,7 +2130,7 @@ oo agents removed
 ```
 
 `oo agents instructions AGENT_ID` prints the agent's instructions and whether
-they are applied; `--set FILE` saves new ones, at most 8000 characters, with
+they are applied; `--set FILE` saves new ones, at most 19000 UTF-16 units, with
 the `agents.instructions-update` job, followed to its end. Both need
 `agents.update` on the agent. `oo agents avatar` downloads (`--output`),
 changes (`--file`: PNG, JPEG or WebP, up to 3 MB) or resets (`--reset`) its

@@ -76,7 +76,8 @@ CARD_SENT_MAX = 4 * CARD_MAX
 REASON_MAX = 200
 MAX_MESSAGE = 32_000
 # The API's limits: an agent's instructions and a channel token.
-INSTRUCTIONS_MAX = 8000
+INSTRUCTIONS_MAX = 19000
+INSTRUCTIONS_WARN = 8000
 TOKEN_MAX = 300
 # How long the gateway check waits for the agent's runtime, as the dashboard's check does.
 HEALTH_TIMEOUT_MS = 5000
@@ -310,8 +311,13 @@ def read_text(path: str, limit: int) -> str:
 
 def instructions_file(path: str) -> str:
     text = read_text(path, INSTRUCTIONS_MAX)
-    if len(text) > INSTRUCTIONS_MAX:
-        raise CliError("invalid_arguments", f"An agent's instructions are at most {INSTRUCTIONS_MAX} characters.")
+    length = len(text.encode("utf-16-le", errors="surrogatepass")) // 2
+    if length > INSTRUCTIONS_MAX:
+        raise CliError("invalid_arguments", f"Instructions are at most {INSTRUCTIONS_MAX} UTF-16 units. "
+                       "Put longer details in a file in the agent’s workspace and reference its path.")
+    if length > INSTRUCTIONS_WARN:
+        print("These instructions add to the starting context of every new chat. "
+              "Keep longer details in a file in the agent’s workspace and reference its path.", file=sys.stderr)
     return text
 
 
@@ -1860,7 +1866,7 @@ def add_parsers(commands, connection, wait_options) -> None:
         "Without --set, print the agent's instructions as JSON: state (the instructions, whether they are applied, "
         "their sha256 and length; instructions is null when the Sunport no longer holds their text) and when they were "
         "read (fetchedAt). --set saves a file's text, or stdin's for -, as its instructions, as the agent's page does: "
-        "at most 8000 characters. Agents that take no instructions refuse it (instructions_unsupported). Saving also "
+        "at most 19000 UTF-16 units. Agents that take no instructions refuse it (instructions_unsupported). Saving also "
         "brings the agent to the Sunport's current release.\n\n"
         "Saving runs agents.config instructions (the agents.instructions-update job), follows it to its end and says so; "
         "--json prints the finished "

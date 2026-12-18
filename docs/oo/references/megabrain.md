@@ -732,6 +732,9 @@ A note holds just under 6 MiB of text (6,133,899 bytes), and one request
 a file of any size the Sunport has room for: a larger one is sent in parts of
 4 MiB, with how far it got shown on a terminal, and kept once the Sunport has
 read it through; when the keep is refused, oo drops what it sent.
+You can also keep longer text in smaller sources, with `--page URL` on
+each new source to record the original link. If a packet is too large to
+send, publish it in smaller requests.
 `--reply-file` keeps a file of any size the Sunport has room for: the Sunport
 reads it from the conversation itself, and oo waits up to five minutes for it,
 as it does for `packet publish`, whose sources may name reply files. A text

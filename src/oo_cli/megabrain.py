@@ -885,8 +885,9 @@ def _query(**values) -> tuple[str, ...]:
     return tuple(f"{name}={value}" for name, value in _given(**values).items())
 
 
-TOO_LARGE = ("A note holds just under 6 MiB of text: keep a larger text as a file with --file, which takes any size. One "
-             "request to Megabrain carries at most 8 MiB.")
+TOO_LARGE = ("A note holds just under 6 MiB. Keep larger text with source add --file, or keep it as smaller sources "
+             "and give each the original URL with --page. One request carries at most 8 MiB. For a larger packet, "
+             "split it into smaller requests.")
 
 
 @contextmanager

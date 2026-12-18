@@ -20,13 +20,17 @@ import time
 from urllib.parse import quote
 
 from .arguments import bounded_number
-from . import confirm, jobs, relay, transport
+from . import confirm, jobs, relay, transport, upload_progress
 from .errors import CliError
 
 # A run in any other status has ended.
 ACTIVE = {"starting", "start_unknown", "running", "cancelling"}
 # The most one API call carries: of a file, read or written, and of a run's output.
 FILE_BYTES = 8 * 1024 * 1024
+# Base64 and JSON around a 4 MiB part fit within an 8 MiB request.
+UPLOAD_PART_BYTES = 4 * 1024 * 1024
+# The Sunport address accepts an 8 MiB request, including JSON and base64.
+SINGLE_UPLOAD_BODY_BYTES = 8 * 1024 * 1024
 OUTPUT_BYTES = 1024 * 1024
 # Room for one file part as base64 in JSON, sent or received.
 MESSAGE_BYTES = 12 * 1024 * 1024
@@ -205,7 +209,8 @@ def add_parsers(groups, connection) -> None:
     copy = commands.add_parser("cp", parents=[connection], help="copy a file to or from a running environment", description=(
         "Copy one file between this computer and a running environment, where ENV_ID:PATH names the file on the "
         "machine. A download goes into a new protected file (--overwrite replaces one), in 8 MiB parts. An upload "
-        "sends a file of up to 8 MiB with its mode and replaces a file there; a PATH ending in / keeps the local name."),
+        "sends large files in 4 MiB parts and preserves the file mode. Resume an interrupted upload with --continue. Use --upload-id to choose a transfer. "
+        "A PATH ending in / keeps the local name."),
         epilog=(
         "examples:\n"
         "  oo env cp app.tar.gz ENV_ID:/work/\n"
@@ -214,6 +219,8 @@ def add_parsers(groups, connection) -> None:
     copy.add_argument("source", help="a local file, or ENV_ID:PATH on the machine")
     copy.add_argument("destination", help="ENV_ID:PATH on the machine, or a local file or directory")
     copy.add_argument("--overwrite", action="store_true", help="replace an existing local file")
+    copy.add_argument("--continue", dest="resume", action="store_true", help="continue an interrupted upload")
+    copy.add_argument("--upload-id", help="transfer ID from an interrupted upload")
 
     artifacts = commands.add_parser("artifacts", parents=[connection], help="what a run kept when it ended",
                                     description="List and download what a run kept when it ended: 0 is its stdout, 1 its "
@@ -573,14 +580,16 @@ def _cp(args, credential) -> int:
     env_id, remote = (destination or source).groups()
     path = f"/environments/{quote(env_id, safe='')}/files/content"
     if destination:
-        with Path(args.source).open("rb") as handle:
-            data = handle.read(FILE_BYTES + 1)
-            mode = os.fstat(handle.fileno()).st_mode & 0o777
-        if len(data) > FILE_BYTES:
-            raise CliError("file_too_large", "oo env cp uploads a file of up to 8 MiB.")
-        return show(call(credential, "PUT", path, body={
-            "path": remote + Path(args.source).name if remote.endswith("/") else remote,
-            "contentBase64": base64.b64encode(data).decode(), "mode": mode}))
+        local = Path(args.source)
+        name = remote + local.name if remote.endswith("/") else remote
+        with local.open("rb") as handle:
+            info = os.fstat(handle.fileno())
+            mode = info.st_mode & 0o777
+            if not info.st_size or (not args.resume and not args.upload_id and info.st_size <= UPLOAD_PART_BYTES):
+                return show(call(credential, "PUT", path, body={"path": name,
+                    "contentBase64": base64.b64encode(handle.read(UPLOAD_PART_BYTES)).decode(), "mode": mode}))
+            checksum = hashlib.file_digest(handle, "sha256").hexdigest()
+            return show(_upload_parts(credential, path, name, handle, info.st_size, mode, checksum, args))
 
     def parts():
         offset = 0
@@ -595,6 +604,82 @@ def _cp(args, credential) -> int:
     local = Path(args.destination)
     local = str(local / PurePosixPath(remote).name if local.is_dir() else local)
     return show({"path": remote, "bytes": _save(local, args.overwrite, parts()), "output": local})
+
+
+def _upload_parts(credential, path, name, handle, size, mode, checksum, args) -> dict:
+    upload_id = args.upload_id
+    command = ["oo", "env", "cp"]
+
+    def put(offset: int, data: bytes, discover: bool = False) -> dict:
+        body = {"path": name, "mode": mode, "offset": offset, "size": size,
+                "sha256": checksum, "contentBase64": base64.b64encode(data).decode()}
+        if upload_id:
+            body["uploadId"] = upload_id
+        elif discover:
+            body["resume"] = True
+        return call(credential, "PUT", path, body=body)
+
+    offset = 0
+    try:
+        if args.resume or upload_id:
+            try:
+                return put(size, b"", discover=not upload_id)
+            except transport.RequestFailure as exc:
+                body = exc.details.get("body")
+                if not isinstance(body, dict) or body.get("error") != "file_offset_mismatch":
+                    raise
+                offset = body.get("offset")
+                if type(offset) is not int or not 0 <= offset < size:
+                    raise CliError("invalid_response", "The Sunport returned an invalid upload offset.") from None
+                if not upload_id:
+                    upload_id = body.get("uploadId")
+                    if not isinstance(upload_id, str) or not upload_id:
+                        raise CliError("invalid_response", "The Sunport did not identify the active upload.") from None
+        else:
+            started = put(0, b"")
+            upload_id = started.get("uploadId")
+            if not isinstance(upload_id, str) or not upload_id or started.get("offset") != 0:
+                raise CliError("invalid_response", "The Sunport did not start an upload.")
+        resume = upload_progress.resume_command(command, upload_id, args)
+        upload_progress.announce("upload_started", upload_id, resume)
+        handle.seek(offset)
+        while offset < size:
+            length = min(UPLOAD_PART_BYTES, size - offset)
+            data = handle.read(length)
+            if len(data) != length:
+                raise CliError("local_file_changed", "The file changed while it was being copied. Start the upload again.")
+            response = put(offset, data)
+            offset += length
+            if (response.get("uploadId") != upload_id or response.get("offset") != offset
+                    or response.get("complete") is not (offset == size)):
+                raise CliError("invalid_response", "The Sunport did not confirm the uploaded part.")
+            if sys.stderr.isatty():
+                print(f"Uploaded {offset:,} of {size:,} bytes.", file=sys.stderr)
+        return response
+    except KeyboardInterrupt:
+        if upload_id:
+            upload_progress.announce("upload_interrupted", upload_id, upload_progress.resume_command(command, upload_id, args))
+        raise
+    except transport.RequestFailure as exc:
+        body = exc.details.get("body")
+        if not args.resume and not upload_id and isinstance(body, dict) and body.get("error") == "invalid_environment_request" and any(
+                "Unrecognized key" in issue and "offset" in issue for issue in body.get("issues", [])):
+            # Use the same JSON encoding as the transport to include the path and mode in the wire size.
+            single = {"path": name, "mode": mode, "contentBase64": ""}
+            envelope = len(json.dumps(single, separators=(",", ":")).encode())
+            if envelope + 4 * ((size + 2) // 3) <= SINGLE_UPLOAD_BODY_BYTES:
+                handle.seek(0)
+                data = handle.read(size + 1)
+                if len(data) != size:
+                    raise CliError("local_file_changed", "The file changed while it was being copied. Start the upload again.")
+                single["contentBase64"] = base64.b64encode(data).decode()
+                return call(credential, "PUT", path, body=single)
+            raise CliError("file_upload_unsupported", "This Sunport does not accept uploads in parts. Upload a smaller "
+                           "file or fetch it from inside the environment.") from None
+        if exc.code != "api_connection_failed" or not upload_id:
+            raise
+        raise transport.RequestFailure(exc.code, details={"message":
+            f"The Sunport confirmed {offset:,} bytes. Continue with {upload_progress.resume_command(command, upload_id, args)}.", "uploadId": upload_id}) from None
 
 
 def _artifact(args, credential) -> int:

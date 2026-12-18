@@ -32,8 +32,9 @@ program's end and exits with the program's own exit code; `--detach` returns
 at once, and `oo env runs logs` reads output from a byte offset. Runs, output
 and files answer only while the environment runs (`environment_not_running`
 otherwise). What a run printed, and the files it named with `--output`, stay
-readable for 30 days after it ends. `oo env cp` uploads up to 8 MiB per
-file. On a macOS environment, `oo env desktop screenshot` saves the screen, and
+readable for 30 days after it ends. `oo env cp` sends larger files in 4 MiB
+parts and resumes an interrupted upload with `--continue`. On a macOS
+environment, `oo env desktop screenshot` saves the screen, and
 `oo env desktop click`, `type` and `key` work it, at screen pixels: a
 screenshot's x and y times its scale. On macOS environments typed
 characters don't arrive yet, while Command shortcuts and left clicks do; put
@@ -234,7 +235,7 @@ new agent's VM would have). By default it mirrors the agent tool brought with `-
 terminal oo asks, that mirror first, and picking a tool found here brings its setup. Any
 setup moves into any runtime: Hermes into OpenClaw, OpenClaw into Codex, and so on (Agent tools,
 below), and a new agent takes the SOUL.md, CLAUDE.md, AGENTS.md or GEMINI.md brought as its
-instructions (up to 8,000 characters). `--vm NAME` moves into a service VM of the person's
+instructions (up to 19,000 UTF-16 units). `--vm NAME` moves into a service VM of the person's
 (`oo vm list`): no agent runs there, so every setup goes where its tool reads it, as on the
 laptop. An agent is made of it later, of any runtime, by `oo move-in --new-agent NAME --agents
 all` in a terminal on that VM (`oo vm shell NAME`).
