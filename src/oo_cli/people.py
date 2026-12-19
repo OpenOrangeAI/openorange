@@ -442,7 +442,8 @@ def add_parsers(resource, commands, connection) -> None:
         "  oo people limits set telegram:123456789 --model-cap MODEL monthly 50\n"
         "  oo people limits set webchat:6f1c2b3a-0000-4000-8000-000000000004 --models MODEL,MODEL\n"
         "  oo people limits set telegram:123456789 --block\n"
-        "  oo people limits clear telegram:123456789"))
+        "  oo people limits clear telegram:123456789\n"
+        "  oo people limits new-people set --monthly 100"))
     limit_commands = limits.add_subparsers(dest="limits_command")
     getting = limit_commands.add_parser("get", parents=[connection], help="show a person's limits",
                                         description=(
@@ -484,6 +485,34 @@ def add_parsers(resource, commands, connection) -> None:
     for command in (setting, clearing):
         command.add_argument("account", metavar="ACCOUNT", help=LIMITS_ACCOUNT)
 
+    new_people = limit_commands.add_parser("new-people", parents=[connection],
+                                           help="the default monthly limit for new people", description=(
+        "The default monthly limit for new people, as Settings > Billing shows and changes it: someone new starts with "
+        "a monthly cap of this many US dollars when they get their first sign-in or linked chat account, whoever "
+        "invited them, before they can make a model request. Someone who already has limits keeps them, and "
+        "administrators start with none. Setting it changes no one who is already here, and changing or clearing it "
+        "later changes no one's limits: change a person's own with oo people limits set. Reading needs billing.read; "
+        "changing it needs billing.write and is an administrator's (admin_required)."), epilog=(
+        "examples:\n"
+        "  oo people limits new-people get\n"
+        "  oo people limits new-people set --monthly 100\n"
+        "  oo people limits new-people clear"))
+    new_people_commands = new_people.add_subparsers(dest="new_people_command")
+    new_people_commands.add_parser("get", parents=[connection], help="show the default monthly limit for new people",
+                                   description=(
+        "Print it as JSON: monthly_usd in US dollars, null while there is none, and who changed it last and when "
+        "(changed_by, changed_at). It calls GET /api/v1/user-limits/new-people."))
+    new_people_commands.add_parser("set", parents=[connection], help="set the default monthly limit for new people",
+                                   description=(
+        "Set it: from now on, someone new starts with a monthly cap of --monthly US dollars. It calls PUT "
+        "/api/v1/user-limits/new-people and prints it.")).add_argument(
+        "--monthly", type=dollars, metavar="USD", required=True, help="the monthly cap in US dollars")
+    new_people_commands.add_parser("clear", parents=[connection],
+                                   help="clear the default monthly limit for new people: someone new starts with none",
+                                   description=(
+        "Clear it: from now on, someone new starts with no monthly cap. Whoever started with it keeps it. It calls "
+        "DELETE /api/v1/user-limits/new-people."))
+
 
 def _invite_parser(commands, connection) -> None:
     inviting = commands.add_parser("invite", parents=[connection],
@@ -503,7 +532,10 @@ def _invite_parser(commands, connection) -> None:
         "invitation then prints delivery_status waiting. Passwords not included in the email wait under Profile > Services. "
         "--language writes its email in English (en, the default), "
         "Russian (ru), Spanish (es), German (de) or Japanese (ja): Clem uses the language of the person who asked it, "
-        "and sending it again keeps it. An administrator can replace a pending invitation. A member granted "
+        "and sending it again keeps it. --monthly gives a user a monthly limit in US dollars, which they start with "
+        "when they register instead of the default monthly limit for new people (oo people limits new-people); "
+        "naming one takes an administrator with billing.write. An administrator can replace a pending invitation. "
+        "A member granted "
         "people.invite can invite a new user, with Chat on non-Clem agents and hosted apps they can grant. "
         "An agent's administrators can invite a new user with Chat on that agent and exact services.use permissions "
         "on its routes, and a service VM's administrators (hosts.vm.admin on exactly vms/NAME), or those of the agent it "
@@ -517,6 +549,7 @@ def _invite_parser(commands, connection) -> None:
         "  oo people invite sam@example.com --name \"Sam Lee\" --agents nova --level manage\n"
         "  oo people invite sam@example.com --apps APP_ID\n"
         "  oo people invite sam@example.com --language ru\n"
+        "  oo people invite sam@example.com --monthly 250\n"
         "  oo people invite ops@example.com --role admin"))
     inviting.add_argument("email", help="their email address, which they sign in with")
     inviting.add_argument("--role", choices=("user", "admin"), default="user", help="user (the default) or admin")
@@ -536,6 +569,8 @@ def _invite_parser(commands, connection) -> None:
                           help="an exact deny a user holds once they register; repeatable")
     inviting.add_argument("--language", choices=("en", "ru", "es", "de", "ja"),
                           help="the language of the invitation's email: en (the default), ru, es, de or ja")
+    inviting.add_argument("--monthly", type=dollars, metavar="USD",
+                          help="a user's monthly limit in US dollars, instead of the default for new people")
 
 
 def agent_access(value: str) -> dict:
@@ -609,6 +644,14 @@ def cap(value: str) -> float | None:
     if not math.isfinite(dollars) or dollars < 0:
         raise argparse.ArgumentTypeError("an amount of 0 or more, or none")
     return dollars
+
+
+def dollars(value: str) -> float:
+    """An amount in US dollars, 0 or more."""
+    amount = cap(value)
+    if amount is None:
+        raise argparse.ArgumentTypeError("an amount of 0 or more")
+    return amount
 
 
 COMMANDS = {"invite", "update", "agents", "role", "disable", "enable", "sign-in-link", "relink", "delete-login",
@@ -706,6 +749,11 @@ def run(args, credential) -> int:
         if args.moves_command == "list":
             return request("GET", "/chat-account-moves", queries=tuple(args.query or ()))
         return request("POST", f"/chat-account-moves/{_id(args.move)}/decision", {"decision": args.decision})
+    if args.limits_command == "new-people":
+        path = "/user-limits/new-people"
+        if args.new_people_command == "set":
+            return request("PUT", path, {"monthly_usd": args.monthly})
+        return request("DELETE" if args.new_people_command == "clear" else "GET", path)
     path = f"/user-limits/{_id(args.account)}"
     if args.limits_command == "get":
         return request("GET", path)
@@ -772,6 +820,7 @@ def invite(args, credential) -> int:
             **({"agents": [{"id": agent, "level": args.level} for agent in args.agents]} if args.agents else {}),
             **({"apps": args.apps} if args.apps else {}),
             **({"language": args.language} if args.language else {}),
+            **({"monthly_usd": args.monthly} if args.monthly is not None else {}),
             # Under the names every Sunport accepts, as oo keys create sends them.
             **({"team_id": team} if team else {}), **({"permissions": api_access._sent(permissions)} if permissions else {})}
     return transport.run_request(transport.Request(method="POST", path="/api/v1/dashboard-invites", json_value=body,

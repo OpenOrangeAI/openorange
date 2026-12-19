@@ -484,6 +484,19 @@ exact one, as `oo permissions add` would once they are here:
 oo people invite sam@example.com --team Sales --permission billing.read:*
 ```
 
+`--monthly USD` gives a user the monthly cap they start with when they
+register, or link their first chat account, instead of the default monthly
+limit for new people below, so one invitation sets it. Naming one needs
+`billing.write` and is an administrator's (`admin_required`); an
+administrator's invitation names none (`limit_for_admin`), and someone who
+already started keeps their own limits (`limit_for_started_person`: use
+`oo people limits set` instead). The invitation
+prints it as `monthly_usd`, as `oo people invites list` does.
+
+```sh
+oo people invite sam@example.com --name "Sam Lee" --monthly 250
+```
+
 A pending invitation is sent again with a new link, sent to a corrected
 address (a new invitation with the same role, agents and person), or revoked,
 as its row in Users does. Get `INVITE_ID` and who invited each person from
@@ -843,6 +856,27 @@ is traced to the conversation that started it, and a direct chat names its
 person. A group chat, a schedule or a heartbeat names no one, so work started
 there stays within the agent's own model access. To bound what an agent does
 in a group, set its **Allowed models** (`oo agents budget AGENT --models …`).
+
+### The default monthly limit for new people
+
+An administrator can give everyone new a monthly cap without a second step,
+as **Settings › Billing** does: whoever invited them, a person starts with it
+when they get their first sign-in or linked chat account, before they can make
+a model request. An invitation's own `--monthly` wins over it. Someone who
+already has limits keeps them, and administrators start with none. Setting it changes no one who is already here; changing or
+clearing it later changes no one's limits. After that it is the person's own
+limit, changed with `oo people limits set` or cleared for good with
+`oo people limits clear`. Reading it needs `billing.read`; changing it needs
+`billing.write` and is an administrator's (`admin_required`).
+
+```sh
+oo people limits new-people get
+oo people limits new-people set --monthly 100
+oo people limits new-people clear
+```
+
+It prints `monthly_usd`, `null` while there is none
+(`/api/v1/user-limits/new-people`).
 
 ## Teams
 

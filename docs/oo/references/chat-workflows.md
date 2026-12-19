@@ -41,6 +41,7 @@ oo chat delete THREAD_ID
 oo chat commands research
 oo chat models THREAD_ID
 oo chat abort THREAD_ID
+oo chat abort THREAD_ID --run-id RUN_ID
 oo chat approve THREAD_ID APPROVAL_ID --decision allow
 oo chat questions THREAD_ID
 oo chat answer THREAD_ID QUESTION_ID --text "Use the staging data"
@@ -113,7 +114,8 @@ estimate of what fills the window: `systemPromptTokens`, `workspaceFilesTokens`
 `toolsTokens` and `messagesTokens`, which sum to `totalTokens`. There is none
 while the agent's gateway has no fresh count or doesn't answer in time.
 `oo chat commands AGENT` lists the slash commands an
-agent takes in a message, and `oo chat abort` stops the reply in progress.
+agent takes in a message. `oo chat abort` stops the reply in progress.
+Pass `--run-id RUN_ID` to stop a specific reply from a send result.
 For Codex, Claude Code, Gemini CLI, OpenCode, Pi and Hermes agents these are
 `/skills` and one `/<skill>` for each skill the agent reads: a message that is
 just `/skills` gets the list as the answer, with no model call, and
@@ -453,20 +455,19 @@ oo chat group hide THREAD_ID
 oo chat group leave THREAD_ID
 ```
 
-A group chat is a conversation of several people and one agent
+A group chat is a conversation of several people and agents
 (`POST /api/v1/chat/groups`; its thread has `kind: group` and `agent_id: null`).
-Its creator owns it: the owner adds and removes people and its agent
+Its creator owns it: the owner adds and removes people and agents
 (`PUT` and `DELETE /api/v1/chat/groups/:threadId/members/person|agent/:id`), and
 anyone leaves (`POST …/leave`); an owner who leaves passes the group to the
 person in it longest. `oo chat group candidates` lists the people you may start
 one with, any active person of the Sunport, by person ID, and
 `oo chat group members THREAD_ID` lists who is in a group and, for its owner,
-the people they may add. Adding an agent takes chat access to it (`403 agent_not_granted`);
-a group has one agent for now (`409 group_agent_limit`), and an agent connected
+the people they may add. Adding an agent takes chat access to it (`403 agent_not_granted`). An agent connected
 from elsewhere can't join (`409 group_agent_unsupported`), since its inbox takes
 no group's messages.
 
-The owner also sets which messages the agent answers and passes the group on,
+The owner also sets how agents answer and passes the group on,
 both with `PATCH /api/v1/chat/groups/:threadId` (`403 group_owner_required` for
 anyone else): `oo chat group answers THREAD_ID all|mentions` (`answers`), and
 `oo chat group owner THREAD_ID --person PERSON_ID` (`owner`, a person in the
@@ -474,17 +475,21 @@ group, else `404 member_not_found`), after which the old owner stays in it as a
 member. A group's thread carries its `owner` (`id` and `name`) and `answers`.
 Every change is a `group_changed` event in the group, which `oo chat get` shows
 with the `names` of the people and agents it mentions: `created`, `added`,
-`removed`, `left`, `owner`, `renamed` (with its `title`) and `answers`, each
-with `by`, the person who did it.
+`removed`, `left`, `owner`, `renamed` (with its `title`), `answers` and
+`agent_mentions`. The latter explains how each additional agent answers.
 
-The agent answers a message that mentions it (`@` and its name or id), and one
-that mentions no one unless the owner set `answers` to `mentions`. A message
+Each named agent answers a message that mentions it (`@` and its name or id).
+They take turns in mention order. The first agent added answers a message that
+mentions no one unless the owner set `answers` to `mentions`. A message
 that mentions only people (`@` and their name,
 as `oo chat group members` shows it) is for them: it asks no agent (a
 `group_message` event, and `runtime_run_id: null`). A message the agent
 answers runs it for the person who wrote it, who needs chat access to it; a
-member without that reads its answers, their messages that mention no one ask
-no agent, and they can't mention it (`403 agent_not_granted`).
+member without that reads its answers and gets `403 agent_not_granted` when
+they ask it. A send with multiple agent mentions returns a `runs` array with
+each `agent_id` and its `runtime_run_id` or `403` error. The same
+idempotency key returns the original receipt. Use the individual run IDs to
+stop a reply. The group detail lists each agent's `may_chat` for the reader.
 Clem in administrator mode answers only an administrator or a person given Clem
 itself (chat access to every agent isn't that): anyone else's messages that
 mention no one don't ask it, and mentioning Clem is refused

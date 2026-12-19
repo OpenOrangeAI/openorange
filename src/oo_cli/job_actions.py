@@ -89,12 +89,16 @@ JOB_ACTIONS = json.loads("""
   "hosts.vm-logs": {"public":true,"readOnly":true,"risky":false,"adminOnly":false,"clem":"read","personOnly":false,"permission":"hosts.vm.read","oo":["vm logs"],"dashboard":"/compute/vm","familyActions":["vm logs"]},
   "hosts.vm-restart": {"public":true,"readOnly":false,"risky":true,"adminOnly":false,"clem":"change","personOnly":false,"permission":"hosts.vm.admin","oo":["vm restart"],"dashboard":null,"familyActions":["vm restart"]},
   "hosts.vm-exec": {"public":true,"readOnly":false,"risky":true,"adminOnly":false,"clem":"change","personOnly":false,"permission":"hosts.vm.admin","oo":["vm exec"],"dashboard":null,"familyActions":["vm exec"]},
+  "hosts.vm-exec-status": {"public":true,"readOnly":true,"risky":false,"adminOnly":false,"clem":"read","personOnly":false,"permission":"hosts.vm.admin","oo":["jobs wait"],"dashboard":"/compute/vm","familyActions":["vm exec-status"]},
+  "hosts.vm-exec-stop": {"public":true,"readOnly":false,"risky":false,"adminOnly":false,"clem":"change","personOnly":false,"permission":"hosts.vm.admin","oo":["jobs cancel"],"dashboard":"/compute/vm","familyActions":["vm exec-stop"]},
   "hosts.vm-write-file": {"public":true,"readOnly":false,"risky":true,"adminOnly":false,"clem":"change","personOnly":false,"permission":"hosts.vm.admin","oo":["vm put"],"dashboard":null,"familyActions":["vm write"]},
   "hosts.vm-ssh-keys": {"public":true,"readOnly":false,"risky":true,"adminOnly":false,"clem":"high","personOnly":false,"permission":"hosts.vm.admin","oo":["vm keys list","vm keys add","vm keys remove"],"dashboard":"/compute/vm","riskyWhen":{"action":["add","remove"]},"familyActions":["vm keys"]},
   "hosts.vm-agent-status": {"public":true,"readOnly":true,"risky":false,"adminOnly":false,"clem":"read","personOnly":false,"permission":"hosts.vm.read","oo":["vm status"],"dashboard":"/agents/detail","familyActions":["vm status"]},
   "hosts.vm-agent-logs": {"public":true,"readOnly":true,"risky":false,"adminOnly":false,"clem":"read","personOnly":false,"permission":"hosts.vm.read","oo":["vm logs"],"dashboard":"/agents/detail","familyActions":["vm logs"]},
   "hosts.vm-agent-restart": {"public":true,"readOnly":false,"risky":true,"adminOnly":false,"clem":"change","personOnly":false,"permission":"hosts.vm.admin","oo":["vm restart"],"dashboard":null,"familyActions":["vm restart"]},
   "hosts.vm-agent-exec": {"public":true,"readOnly":false,"risky":true,"adminOnly":false,"clem":"change","personOnly":false,"permission":"hosts.vm.admin","oo":["vm exec"],"dashboard":null,"familyActions":["vm exec"]},
+  "hosts.vm-agent-exec-status": {"public":true,"readOnly":true,"risky":false,"adminOnly":false,"clem":"read","personOnly":false,"permission":"hosts.vm.admin","oo":["jobs wait"],"dashboard":"/agents/detail","familyActions":["vm exec-status"]},
+  "hosts.vm-agent-exec-stop": {"public":true,"readOnly":false,"risky":false,"adminOnly":false,"clem":"change","personOnly":false,"permission":"hosts.vm.admin","oo":["jobs cancel"],"dashboard":"/agents/detail","familyActions":["vm exec-stop"]},
   "hosts.vm-agent-write-file": {"public":true,"readOnly":false,"risky":true,"adminOnly":false,"clem":"change","personOnly":false,"permission":"hosts.vm.admin","oo":["vm put"],"dashboard":null,"familyActions":["vm write"]}
 }
 """)

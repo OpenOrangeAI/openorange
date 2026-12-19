@@ -1199,7 +1199,17 @@ the Sunport's access to a service VM with `access --check` or `--setup`.
 `restart` restarts a unit or container, `exec` runs literal arguments after
 `--` or a bounded `--script`, and `put` writes a bounded file atomically: each
 runs as a job on a service VM, or with `--agent` on an agent's VM, and the last
-three need root. `put` writes as the owner of the folder the file goes into, so
+three need root. A long command can return shortened output. `oo vm exec` and
+`oo jobs wait` report the total bytes in both streams when that happens. Use
+`oo vm exec web-1 --background --runtime 3600 -- make` to run a build and
+keep its full output on the VM. Runtimes over 900 seconds run in the
+background automatically. Other commands on the VM can run while it builds.
+Status checks show the start and deadline. The launch ID remains the same
+after a Sunport update. Resume a wait with `oo jobs wait JOB_ID` or stop the
+command with `oo jobs cancel JOB_ID`. When output is shortened, the job also
+prints copy commands for any logs on the VM.
+Reading a full log needs root on that VM.
+`put` writes as the owner of the folder the file goes into, so
 in an agent's home the file is the agent's; root writes only into its own
 folders, where `--owner` and `--group` apply. Those three are risky, as the VM's Commands in Compute confirm
 them: they ask first, or take `--yes` (see Rules for agents). Administrators
@@ -1245,14 +1255,16 @@ On a service VM an agent with root there uses `ssh-config`, `cp` and `ls`
 too, as root, through the same relay; the Sunport's audit names the agent.
 
 `cp` copies a file, or a folder with `-r`, between this computer and the VM
-with no SSH set up: up to 16 GiB, for the same people as `ssh-config`, and the
+with no SSH set up, for the same people as `ssh-config`, and the
 Sunport's audit names who copied. `NAME:PATH` is the VM's side, `PATH` from the
 home of the user the copy runs as: on an agent's VM the agent's user (`--root`
 for root), on a service VM root. A path ending in `/` takes the local name. An
 upload asks once (or takes `--yes`), replaces a file there only once all of it
-arrived and its sha256 matched, and leaves nothing if it broke off. A folder
-goes only to a new folder. A download is kept only whole; one that broke off
-goes on from where it stopped with `--continue`, unless the file changed since.
+arrived and its sha256 matched. The VM needs free space for the file plus 1 GiB.
+Each request carries up to 16 GiB. `oo` sends larger files in parts, and uploads
+a folder up to 16 GiB as one archive to a new folder. Use `--continue` to resume
+a file in either direction. For an upload, use `--upload-id` when more than one interrupted transfer targets the same file.
+A download starts over if the file changed since.
 `ls NAME:PATH` lists a folder there as the same user, as the dashboard's Files
 panel shows it.
 If `cp` or `ls` reports `409 job_in_flight`, retry after the other operation

@@ -189,8 +189,9 @@ their key themselves (`oo secrets set WINDSURF_API_KEY --agent AGENT
 [agent-workflows](references/agent-workflows.md#create-an-agent).
 
 To copy files to or from an agent's VM, an administrator or the agent's owner
-runs `oo vm cp --agent ./report.pdf AGENT_ID:.openclaw/workspace/docs/`: up
-to 16 GiB, a folder with `-r`. For rsync or VS Code Remote-SSH, they add its
+runs `oo vm cp --agent ./report.pdf AGENT_ID:.openclaw/workspace/docs/`. Add
+`--continue` to resume a file transfer, or `-r` to copy a folder up to 16 GiB
+as one archive. For rsync or VS Code Remote-SSH, they add its
 SSH settings once: `oo vm ssh-config --agent AGENT_ID >> ~/.ssh/config`. They
 read its live CPU, memory, disk, network and processes with
 `oo vm stats --agent AGENT_ID`. See

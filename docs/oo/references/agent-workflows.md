@@ -1092,9 +1092,9 @@ oo agents config reset nova
 ```
 
 An agent's config is the `agents.config` job's, and these commands are its
-actions. For long work, raise an OpenClaw agent's run time limit,
-`agents.defaults.timeoutSeconds` (900 by default): a person's run keeps its
-OpenOrange access while it lasts, for up to 24 hours. Changes made through an agent itself stay across updates: its own CLI
+actions. An OpenClaw agent's run may take up to 48 hours unless
+`agents.defaults.timeoutSeconds` sets another limit, in seconds. A person's run
+keeps its OpenOrange access while it lasts, for up to 24 hours. Changes made through an agent itself stay across updates: its own CLI
 or Control UI, the agent acting on itself, hand edits on its VM, or
 `oo agents config set`. OpenOrange re-applies only the keys it manages, and
 who may reach the agent is the manifest's at most: access opened wider by hand
@@ -1724,12 +1724,11 @@ is theirs alone. Connecting needs that code on a screen, so `oo` has no
 registered in mainland China and Hong Kong, and turns other accounts away when
 they scan.
 
-What they write to that bot chat goes into their own chat with the agent, with
-what they may do there, and WeChat follows that conversation: whatever the
-agent writes in it reaches them as it is written. That is the answer to their
-message, however long the turn takes, and also a reply to what they typed in
-Chat and what the agent writes there by itself, such as a schedule's post in
-that conversation. The agent shows typing while its turn goes on. When it
+Messages go into their own chat with the current agent, at their level there.
+WeChat keeps each agent's conversation and delivers replies after a switch,
+including replies to what they wrote in Chat and what a schedule posts there.
+Replies start with the agent's name when WeChat follows multiple conversations.
+WeChat shows typing while any of those agents is working. When an agent
 waits for them (an approval, a question, a key to enter), WeChat says so with
 a link to the chat; a turn that fails says so too.
 
@@ -1739,16 +1738,18 @@ the conversation as their attachment, within what Chat takes inline (5 MiB each,
 five a message, no video). A file the agent's answer points to comes to them as a
 picture, a video or a file. If WeChat can't deliver it, the bot names the
 file and links to the conversation. If an incoming file is too large to
-attach, the bot links to the chat so the person can share a link. In the bot chat, `/new` starts a new conversation,
-`/agents` lists the agents they can talk to and `/use NAME` switches to one,
-`/stop` stops what the agent is doing, and `/help` lists these.
+attach, the bot links to the chat so the person can share a link. In the bot
+chat, `/agents` lists the agents they can talk to. `/use NAME` and `@NAME` switch
+to that agent's conversation. `@NAME` followed by a message or file caption
+switches and sends it. `/new` and `/stop` act on the current agent, and `/help`
+lists the commands.
 
-A person has one WeChat, reaching one agent at a time. `status` prints it as
-JSON: `connection` (`agent_id`, `agent_name`, `here`, and `state`: `connected`,
+A person has one WeChat bot. `status` prints the current recipient as
+JSON in `connection` (`agent_id`, `agent_name`, `here`, and `state`: `connected`,
 or `stale` once WeChat ended it, which **Scan again** on the card renews) and
-`login` while a scan is under way. `use` points it at this agent with no new
-scan, in a new conversation; it needs the person's own login, not a key limited
-in what it may do (`full_identity_required`), and an agent they can chat with
+`login` while a scan is under way. `use` makes the agent the current recipient
+and continues their conversation. It needs the person's own login
+(`full_identity_required`) and an agent they can chat with
 (`wechat_agent_not_yours`). `disconnect` ends it; the bot chat stays in WeChat
 and gets no answer. Each takes `agents.chat` on the agent
 (`/api/v1/agents/AGENT/wechat`: GET, PUT, DELETE).

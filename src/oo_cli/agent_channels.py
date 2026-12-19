@@ -317,20 +317,19 @@ def add_parsers(commands, connection, wait_options) -> None:
                                  description=(
         "Your own WeChat, as the WeChat card on an agent's Channels page shows it. You connect it there, by scanning a "
         "code in WeChat: that needs a QR code on a screen, so oo has no connect. WeChat allows it for accounts "
-        "registered in mainland China and Hong Kong. What you write to the bot chat WeChat opens is your own chat "
-        "with the agent, with what you may do in it, and whatever the agent writes in that conversation reaches you "
-        "in WeChat, as it is in your Chat. In the bot chat, /new starts a new conversation, /agents lists your "
-        "agents, /use NAME switches to one and /stop stops the agent. It takes text, voice messages, pictures and files, in your own "
-        "chat only. You have one WeChat, reaching one agent at a time. status prints it: connection (agent_id, here, "
-        "state connected or stale, where stale means scan again on the page) and a login under way. use points it "
-        "at this agent with no new scan, in a new conversation; it needs your own login, not a key limited in what "
-        "it may do (full_identity_required). disconnect ends it. Each needs agents.chat on the agent and calls "
+        "registered in mainland China and Hong Kong. Your WeChat bot follows your own conversation with each "
+        "agent you talk to there. In the bot chat, /agents lists the agents you can reach, /use NAME switches "
+        "to that agent's conversation, and @NAME followed by your message switches and sends it. Earlier "
+        "conversations still send replies. /new and /stop act on the current agent. status prints the current "
+        "recipient in connection (agent_id, here, state connected or stale) and a login under way. use switches "
+        "the recipient and continues your conversation with that agent. It needs your own login "
+        "(full_identity_required). disconnect ends the connection. Each needs agents.chat on the agent and calls "
         "/api/v1/agents/AGENT/wechat (GET, PUT, DELETE)."),
                                  epilog="examples:\n  oo agents wechat status nova\n  oo agents wechat use atlas\n"
                                         "  oo agents wechat disconnect nova")
     wechat_commands = wechat.add_subparsers(dest="wechat_command")
     for name, help_text in (("status", "print your WeChat connection, as this agent's page shows it"),
-                            ("use", "point your WeChat at this agent, with no new scan"),
+                            ("use", "switch to this agent and continue your conversation"),
                             ("disconnect", "end your WeChat connection")):
         wechat_commands.add_parser(name, parents=[connection], help=help_text).add_argument(
             "agent", help="the agent's ID, from oo agents list")

@@ -200,13 +200,14 @@ def add_parser(groups, connection) -> None:
         "Copy a file, or a folder with -r, between this computer and a VM machine, as the machine's Files tab does: "
         "as the machine's account, a Sunport administrator's too. "
         "NAME:PATH is the machine's side; PATH is absolute or from the account's home. An upload "
-        "replaces a file there only once all of it arrived, and a folder goes to a new folder. A broken download "
+        "replaces a file there only once all of it arrived, and a folder goes to a new folder. A broken file transfer "
         "goes on from where it stopped with --continue."))
     copying.add_argument("source", help="a path on this computer, or NAME:PATH on the machine")
     copying.add_argument("destination", help="NAME:PATH on the machine, or a path on this computer")
     copying.add_argument("-r", "--recursive", action="store_true", help="copy a folder, as a tar packed and unpacked on the fly")
     copying.add_argument("--continue", dest="resume", action="store_true",
-                         help="go on with a download that stopped, from its NAME.oo-partial file")
+                         help="continue a stopped transfer")
+    copying.add_argument("--upload-id", help="transfer ID from an interrupted upload")
     copying.add_argument("--overwrite", action="store_true", help="replace a file already at the local destination")
     listing = commands.add_parser("ls", parents=[connection], help="list a folder on a VM machine", description=(
         "List a folder on a VM machine as oo machines cp copies: its entries, each with its type, and a file's size. "

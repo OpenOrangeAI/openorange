@@ -71,13 +71,14 @@ def add_parser(groups, connection, wait_options):
                                  "VM its owner's, never an agent's. The VM's log and the Sunport's "
                                  "audit name you. It asks first, or takes --yes. It ends when the shell exits or your access "
                                  "ends; oo then exits 0 if it ended normally, 1 otherwise.",
-                        "cp": "Copy a file, or a folder with -r, between this computer and the VM through the Sunport: up "
-                              "to 16 GiB, streamed both ways. NAME:PATH is the VM's side, PATH from the home of the user "
+                        "cp": "Copy a file, or a folder with -r, between this computer and the VM through the Sunport. "
+                              "A file can use the space available on the VM. A folder upload is limited to 16 GiB. "
+                              "NAME:PATH is the VM's side, PATH from the home of the user "
                               "the copy runs as: on an agent's VM the agent's user, so what you copy is the agent's, or "
                               "root with --root; on a service VM root. Root writes only where no one else can change a "
                               "folder on the way: into another user's, such as the agent's home, an upload goes as that "
                               "user. An upload replaces a file there only once all of it arrived and its sha256 matched, "
-                              "and a folder goes to a new folder. A broken download goes on from where it stopped with "
+                              "and a folder goes to a new folder. A broken file transfer goes on from where it stopped with "
                               "--continue. Whoever may open oo vm shell there may copy, and on a service VM an agent "
                               "under its root grant there; the Sunport's audit names you. An upload asks first, or "
                               "takes --yes.",
@@ -128,7 +129,8 @@ def add_parser(groups, connection, wait_options):
             command.add_argument("destination", help="NAME:PATH on the VM, or a path on this computer")
             command.add_argument("-r", "--recursive", action="store_true", help="copy a folder, as a tar packed and unpacked on the fly")
             command.add_argument("--continue", dest="resume", action="store_true",
-                                 help="go on with a download that stopped, from its NAME.oo-partial file")
+                                 help="continue a stopped transfer")
+            command.add_argument("--upload-id", help="transfer ID from an interrupted upload")
             command.add_argument("--overwrite", action="store_true", help="replace a file already at the local destination")
             confirm.risky(command, copy_change)
         elif operation == "ls":
@@ -152,7 +154,8 @@ def add_parser(groups, connection, wait_options):
             command.add_argument("--lines", type=int, default=200); command.add_argument("--since-minutes", type=int)
         if operation == "exec":
             command.add_argument("--script", metavar="FILE|-", help="bounded script file, or stdin; otherwise use -- argv...")
-            command.add_argument("--cwd", default="/"); command.add_argument("--runtime", type=int, default=120, help="remote runtime, 1–900 seconds")
+            command.add_argument("--cwd", default="/"); command.add_argument("--runtime", type=int, default=120, help="remote runtime in seconds")
+            command.add_argument("--background", action="store_true", help="run in the background and keep the full log on the VM")
             command.add_argument("argv", nargs="*", help="literal command arguments after --")
         if operation == "put":
             command.add_argument("path", help="normalized absolute remote file path")
@@ -441,6 +444,8 @@ def _run(args, credential: Credential) -> int:
             params["argv"] = json.dumps(argv, ensure_ascii=False, separators=(",", ":"))
             if len(params["argv"].encode()) > 32768: raise CliError("invalid_vm_request", "argv exceeds 32 KiB.")
         params.update(cwd=args.cwd, timeoutSeconds=str(args.runtime))
+        if args.background:
+            params["background"] = "true"
     if operation == "put":
         params.update(path=args.path, contentBase64=base64.b64encode(bounded_file(args.file, 262144, PUT_LIMIT)).decode(),
                       mode=args.mode, owner=args.owner, group=args.file_group)

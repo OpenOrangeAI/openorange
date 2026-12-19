@@ -134,6 +134,7 @@ def submit(credential: Credential, capability: str, params: dict, *,
 
 
 _EXIT_STATUS = {"succeeded": 0, "failed": 1, "cancelled": 1}
+_VM_EXEC = {"hosts.vm-exec", "hosts.vm-agent-exec"}
 
 
 @dataclass(frozen=True)
@@ -167,8 +168,32 @@ def wait(credential: Credential, job_id: str, timeout: float, interval: float, *
          conversation_bound: bool | None = None) -> int:
     result = follow(credential, job_id, timeout, interval, token_file=token_file, conversation_bound=conversation_bound,
                     completes_command=True)
+    job = result["job"]
+    output = job.get("result")
+    if job.get("capability") in _VM_EXEC and isinstance(output, dict) and output.get("truncated") is True:
+        stdout, stderr = output.get("stdoutBytes"), output.get("stderrBytes")
+        if type(stdout) is int and type(stderr) is int:
+            print(f"VM command output was shortened (stdout: {stdout} bytes, stderr: {stderr} bytes).", file=sys.stderr)
+        _vm_log_hint(output)
     print(json.dumps(result))
     return exit_status(result)
+
+
+def _vm_log_hint(output: dict) -> None:
+    log = output.get("log")
+    if not isinstance(log, dict):
+        print("Use oo vm exec --background to keep the full log on the VM.", file=sys.stderr)
+        return
+    agent = output.get("agent")
+    name = agent or output.get("vm")
+    if not isinstance(name, str) or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,62}", name):
+        return
+    for stream in ("stdout", "stderr"):
+        path = log.get(stream + "Path")
+        if isinstance(path, str) and re.fullmatch(r"/[A-Za-z0-9/_-]+/" + stream, path):
+            root = "--agent --root " if agent else ""
+            target = f"--agent {name}" if agent else name
+            print(f"oo vm cp {root}--continue {name}:{path} .\noo vm exec {target} -- tail -n 200 {path}", file=sys.stderr)
 
 
 def exit_status(result: dict) -> int:
@@ -203,7 +228,10 @@ def follow(credential: Credential, job_id: str, timeout: float, interval: float,
     if completes_command and WORKFLOW_WAIT is not None and WORKFLOW_WAIT.effect_receipt is not None:
         credentials.atomic_write(WORKFLOW_WAIT.effect_receipt, {"job": job_id, "budget": timeout, "interval": interval})
     try:
+        deadline = time.monotonic() + timeout
         result = poll(credential, job_id, timeout, interval, conversation_bound)
+        if completes_command:
+            result = _follow_vm_exec(credential, result, deadline, interval)
     except (CliError, transport.RequestFailure, OSError, UnicodeError, KeyboardInterrupt):
         # Preserve the accepted ID even when the transport or the user stops
         # polling. Keep stdout's single terminal result contract unchanged.
@@ -211,10 +239,54 @@ def follow(credential: Credential, job_id: str, timeout: float, interval: float,
         print(json.dumps({"job": {"id": job_id}, "resume": resume, "message": "Polling stopped; remote work was not cancelled."}), file=sys.stderr)
         raise
     # Only the command's own job. A workflow has its own resume, and a runtime's identity can't be pasted.
-    if (completes_command and WORKFLOW_WAIT is None and result["job"].get("status") in {"queued", "running"}
-            and sys.stderr.isatty() and credential.source not in {"run", "agent"}):
+    job = result["job"]
+    progress = job.get("result")
+    background = job.get("capability") in _VM_EXEC and isinstance(progress, dict) and progress.get("status") in {
+        "started", "start_unconfirmed", "exec_pending", "exec_running",
+    }
+    if (completes_command and WORKFLOW_WAIT is None and job.get("status") in {"queued", "running"}
+            and (background or sys.stderr.isatty()) and credential.source not in {"run", "agent"}):
         print(_timeout_hint(credential, job_id, token_file), file=sys.stderr)
     return result
+
+
+def _follow_vm_exec(credential: Credential, launch: dict, deadline: float, interval: float) -> dict:
+    job = launch["job"]
+    receipt = job.get("result")
+    if job.get("capability") not in _VM_EXEC or not isinstance(receipt, dict):
+        return launch
+    if receipt.get("status") not in {"started", "start_unconfirmed"}:
+        return launch
+    handle = receipt.get("handle")
+    target = "agent" if job["capability"] == "hosts.vm-agent-exec" else "vm"
+    if (not isinstance(handle, dict) or handle.get("id") != job["id"]
+            or not isinstance(handle.get(target), str)):
+        raise CliError("invalid_job_response", "Invalid background VM command handle.")
+    capability = job["capability"] + "-status"
+    params = {target: handle[target], "execId": handle["id"]}
+    progress = receipt
+    while time.monotonic() < deadline:
+        asked = time.monotonic()
+        try:
+            submitted = submit(credential, capability, params)
+        except CliError as error:
+            if error.result["error"]["code"] != "job_in_flight":
+                raise
+        else:
+            report = poll(credential, submitted["job"]["id"], deadline - time.monotonic(), interval)["job"]
+            if report.get("status") in _EXIT_STATUS and report.get("error_code") not in {
+                "runner_abandoned", "interrupted_by_urgent_update", "executor_lease_unavailable",
+            }:
+                progress = {**(report.get("result") or {}), "handle": handle}
+                status = progress.get("status")
+                if status not in {"exec_pending", "exec_running"}:
+                    finished = {**job, **report, "id": job["id"], "capability": job["capability"], "result": progress}
+                    if status == "cancelled":
+                        finished["status"] = "cancelled"
+                    return {**launch, "job": finished}
+        time.sleep(max(0, min(asked + interval, deadline) - time.monotonic()))
+    return {**launch, "job": {**job, "status": "running", "result": progress},
+            "error": {"code": "timeout", "message": "Timed out waiting for the VM command."}}
 
 
 def poll(credential: Credential, job_id: str, timeout: float, interval: float, conversation_bound: bool | None = None) -> dict:

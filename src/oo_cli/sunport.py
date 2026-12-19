@@ -223,8 +223,8 @@ def add_parsers(groups, connection):
                              description=(
         "Talk to agents: start a conversation, send messages, follow a reply, stop it, download files and answer "
         "an agent's approval questions.\n\n"
-        "A conversation is a thread with one agent, or a group chat: several people and an agent that answers "
-        "every message unless it mentions only people (oo chat group). send returns once the message is accepted, "
+        "A conversation is a thread with one agent, or a group chat with people and agents (oo chat group). "
+        "send returns once the message is accepted, "
         "before the agent replies: read the reply with get, or follow it as it comes with follow. commands lists the "
         "slash commands an agent takes in a message."), epilog=(
         "examples:\n"
@@ -299,17 +299,17 @@ def add_parsers(groups, connection):
                         help="true: only those a message here may choose now; false: only those it can't, with why")
     group = commands.add_parser("group", parents=[connection], help="start a group chat and change who is in it",
                                 description=(
-        "A group chat is a conversation of several people and an agent. Its agent answers a message that mentions "
-        "it, @ and its name or id, or no one (unless its owner set answers mentions), and works for the person who "
-        "wrote it, who needs chat access to it: without it, a message that mentions no one asks no agent. "
+        "A group chat is a conversation of several people and agents. Mention agents with @ and their names or IDs. "
+        "They reply in mention order and take turns. The first agent added answers messages that mention no one "
+        "unless the owner set answers mentions. Each reply needs the sender's chat access to that agent. "
         "A message that mentions only people, @ and their name, is for them. The agent reads those too, the next "
         "time someone asks it there. Everyone in the group reads every message and answer. Its creator owns it: the "
-        "owner adds and removes people and its agent (one for now, "
-        "which the owner may chat with), sets which messages the agent answers and passes the group to another "
+        "owner adds and removes people and agents they may chat with, sets how agents answer and passes the group to another "
         "person in it; anyone in it renames it (oo chat rename), and anyone may leave; an owner who leaves passes it "
         "to the person in it longest. Anyone may hide it: it leaves their own oo chat list until something newer "
         "comes in it, and they stay in it. oo chat get shows who changed what (group_changed events) and their names. "
-        "Send, read and follow it as any conversation, with oo chat send, get and follow."), epilog=(
+        "Send, read and follow it with oo chat send, get and follow. A send that names multiple agents returns the "
+        "run ID or refusal for each agent in runs."), epilog=(
         "examples:\n"
         "  oo chat group create --title Launch\n"
         "  oo chat group candidates\n"
@@ -384,6 +384,8 @@ def add_parsers(groups, connection):
                                       "goes with --model, and the conversation keeps it")
             command.add_argument("--idempotency-key", help="reuse the same key when reconciling an uncertain submission "
                                  "(a new one each send by default)")
+        if name == "abort":
+            command.add_argument("--run-id", help="stop this specific reply, by its run ID from the send result")
         if name == "fork":
             command.description = (
                 "Start a conversation of your own with everything said in this one, or said up to one message, and print it "
@@ -663,7 +665,8 @@ def _run(args, credential):
                     **({"thinking_level": args.thinking} if args.thinking else {}),
                     "idempotency_key": args.idempotency_key or str(uuid4())}, "idempotent": True}
             elif command == "abort":
-                method, path, options = "POST", path + "/abort", {"json_value": {}}
+                method, path, options = "POST", path + "/abort", {
+                    "json_value": {"runtime_run_id": args.run_id} if args.run_id else {}}
             elif command == "fork":
                 method, path = "POST", path + "/fork"
                 options = {"json_value": {name: value for name, value in (

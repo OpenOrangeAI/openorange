@@ -1,8 +1,8 @@
 """Copies between this computer and a VM through the Sunport (oo vm cp).
 
-A file goes as it is read, with its size and sha256, and the VM keeps it only once all of it arrived and matches. A
-download is saved as NAME.oo-partial next to its target and takes the target's name once complete; --continue goes on
-from that file, unless the VM's file changed since. A folder (-r) travels as a tar packed and unpacked on the fly, and
+A file goes as it is read, with its size and sha256, and the VM keeps it only once all of it arrived and matches.
+Each side saves incoming file bytes as NAME.oo-partial next to the target, and --continue goes on from that file.
+A folder (-r) travels as a tar packed and unpacked on the fly, and
 goes to a new folder only. Nothing is held in memory, and nothing goes through an ambient proxy.
 """
 
@@ -23,7 +23,7 @@ import tempfile
 import time
 from urllib.parse import urlencode, urlsplit
 
-from . import auth, portable, transport
+from . import auth, portable, transport, upload_progress
 from .credentials import Credential
 from .errors import CliError
 
@@ -68,7 +68,7 @@ def run(args, credential: Credential) -> int:
 def copy(credential: Credential, route: str, query: dict, remote: str, args, upload: bool) -> int:
     """One copy to or from the VM's ROUTE (its files/content), REMOTE its side, as oo machines cp copies too."""
     if upload:
-        return _upload(credential, route, query, args.source, remote, args.recursive)
+        return _upload(credential, route, query, remote, args)
     return _download(credential, route, query, remote, args.destination, args)
 
 
@@ -102,27 +102,109 @@ def is_upload(args) -> bool:
     return bool(destination and not source)
 
 
-def _upload(credential: Credential, route: str, query: dict, local: str, remote: str, recursive: bool) -> int:
+def _upload(credential: Credential, route: str, query: dict, remote: str, args) -> int:
+    local = args.source
     path = Path(local)
     if path.is_dir():
-        if not recursive:
+        if not args.recursive:
             raise CliError("invalid_vm_request", f"{local} is a folder: copy it with -r.")
         entries = _tar_entries(path)
         size = _tar_size(entries)
         query = {**query, "path": _into(remote, path.name), "archive": "tar"}
-        produce = lambda write: _write_tar(entries, write)  # noqa: E731
+        if size > UPLOAD_LIMIT:
+            raise CliError("invalid_vm_request", "oo vm cp copies up to 16 GiB at a time. Copy more with rsync over oo vm ssh-config.")
+        print(json.dumps(_send(credential, route + "?" + urlencode(query), size, lambda write: _write_tar(entries, write))))
     elif path.is_file():
-        size = path.stat().st_size
         with path.open("rb") as handle:
+            size = os.fstat(handle.fileno()).st_size
+            if sys.stderr.isatty():
+                print(f"Sending {size:,} bytes. The VM disk needs those bytes plus 1 GiB free before a new upload.",
+                      file=sys.stderr)
             digest = hashlib.file_digest(handle, "sha256").hexdigest()
-        query = {**query, "path": _into(remote, path.name), "sha256": digest}
-        produce = lambda write: _write_file(path, write)  # noqa: E731
+            query = {**query, "path": _into(remote, path.name), "sha256": digest}
+            print(json.dumps(_upload_file(credential, route, query, handle, size, args)))
     else:
         raise CliError("invalid_vm_request", f"Nothing to copy at {local}.")
-    if size > UPLOAD_LIMIT:
-        raise CliError("invalid_vm_request", "oo vm cp copies up to 16 GiB at a time. Copy more with rsync over oo vm ssh-config.")
-    print(json.dumps(_send(credential, route + "?" + urlencode(query), size, produce)))
     return 0
+
+
+def _upload_file(credential, route, query, handle, size, args):
+    upload_id = getattr(args, "upload_id", None)
+    command = ["oo", "machines" if query.get("as") == "member" else "vm", "cp"]
+    if getattr(args, "agent", False):
+        command.append("--agent")
+    if getattr(args, "root", False):
+        command.append("--root")
+
+    def part(offset: int, length: int, multipart: bool = True, discover: bool = False) -> dict:
+        handle.seek(offset)
+
+        def produce(write):
+            remaining = length
+            while remaining and (data := handle.read(min(CHUNK, remaining))):
+                write(data)
+                remaining -= len(data)
+
+        fields = dict(query)
+        if multipart:
+            fields.update(offset=offset, size=size)
+            if upload_id:
+                fields["uploadId"] = upload_id
+            elif discover:
+                fields["resume"] = "1"
+        return _send(credential, route + "?" + urlencode(fields), length, produce)
+
+    offset = 0
+    try:
+        if not size:
+            return part(0, 0, multipart=False)
+        if args.resume or upload_id:
+            try:
+                return part(size, 0, discover=not upload_id)
+            except transport.RequestFailure as exc:
+                body = exc.details.get("body") or {}
+                if body.get("error") != "vm_upload_offset_mismatch" or type(body.get("offset")) is not int \
+                        or not 0 <= body["offset"] < size:
+                    raise
+                offset = body["offset"]
+                if not upload_id:
+                    upload_id = body.get("uploadId")
+                    if not isinstance(upload_id, str) or not upload_id:
+                        raise CliError("invalid_response", "The Sunport did not identify the active upload.") from None
+        else:
+            try:
+                started = part(0, 0)
+            except transport.RequestFailure as exc:
+                body = exc.details.get("body") or {}
+                # Legacy servers check the whole digest against the empty request or reject its part parameters.
+                if body.get("error") not in {"vm_upload_sha256_mismatch", "invalid_vm_request"}:
+                    raise
+                if size <= UPLOAD_LIMIT:
+                    return part(0, size, multipart=False)
+                raise transport.RequestFailure(exc.code, details={**exc.details, "message":
+                    "This Sunport accepts a file up to 16 GiB in one request. Copy more with rsync over oo vm ssh-config."}) from None
+            upload_id = started.get("uploadId")
+            if not isinstance(upload_id, str) or not upload_id or started.get("offset") != 0:
+                raise transport.RequestFailure("api_response_invalid")
+        resume = upload_progress.resume_command(command, upload_id, args)
+        upload_progress.announce("upload_started", upload_id, resume)
+        while offset < size:
+            length = min(size - offset, UPLOAD_LIMIT)
+            result = part(offset, length)
+            offset += length
+            if (result.get("uploadId") != upload_id or result.get("offset") != offset
+                    or result.get("complete") is not (offset == size)):
+                raise transport.RequestFailure("api_response_invalid")
+        return result
+    except KeyboardInterrupt:
+        if upload_id:
+            upload_progress.announce("upload_interrupted", upload_id, upload_progress.resume_command(command, upload_id, args))
+        raise
+    except transport.RequestFailure as exc:
+        if exc.code != "api_connection_failed" or not upload_id:
+            raise
+        raise transport.RequestFailure(exc.code, details={"message":
+            f"The VM confirmed {offset:,} bytes. Continue with {upload_progress.resume_command(command, upload_id, args)}.", "uploadId": upload_id}) from None
 
 
 def place_chat_file(credential: Credential, agent: str, local: Path) -> dict:

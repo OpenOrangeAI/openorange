@@ -14,7 +14,7 @@ from .errors import CliError
 
 PATH = "/security/reviews"
 FIX_PATH = "/security/fix"
-RUNNABLE = ("codeql", "osv-scanner", "trivy", "gitleaks", "strix", "shannon", "artex", "pentagi", "redamon", "hexstrike-ai")
+RUNNABLE = ("codeql", "osv-scanner", "trivy", "gitleaks", "strix", "shannon", "artex", "pentagi", "redamon", "hexstrike-ai", "openhack")
 # A review's scope. The Sunport lists the names each part may take (scopes, in oo sunport security) and refuses others.
 SCOPE = ("source", "component", "control")
 SCOPE_NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
