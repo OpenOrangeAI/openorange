@@ -36,6 +36,14 @@ oo sunport security --run strix/app/access --target https://app.example --target
 oo sunport security --fix RUN_ID --finding FINDING_ID
 ```
 
+Before the tool starts, the Sunport checks that each URL target answers from where the tool will run. If one doesn't, the
+command stops within seconds with `security_target_unreachable` and the reason. No run is recorded. Any HTTP answer
+counts, also an error page. A bare hostname or address names no port, so it isn't checked. Don't
+open a port or a firewall for a scan. Tell the person that this address can't be reached from the scanner.
+
+`--run` waits up to five minutes for the result. A longer scan goes on without it: `oo sunport security` lists the run once
+it is done.
+
 Use the current `revision` for each decision. `--release` gives up the review.
 Only the reviewer may close it, after a later, complete and unexpired check of
 the same source, component and control has no findings. Closure applies to

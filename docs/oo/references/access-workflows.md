@@ -954,7 +954,9 @@ asked of you, questions your agents' runs asked you, agents' requests to message
 an agent you decide, and people who messaged an agent before they were allowed,
 whom you may let in (`oo agents pairing waiting`). `oo approvals mine`
 (GET /api/v1/approvals) answers it as `waiting`, and
-`GET /api/v1/approvals?only=waiting` answers it alone.
+`GET /api/v1/approvals?only=waiting` answers it alone. Beside that total, not in
+it, `waiting.accessRequests` counts for an administrator the people who asked to
+be let in through an agent's link (`oo people requests list`).
 
 A sign-in can ask its person where they are: `oo auth login --sunport URL
 --person EMAIL` sends them a card in Settings › Approvals and their chat with

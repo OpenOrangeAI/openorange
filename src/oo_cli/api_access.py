@@ -181,10 +181,14 @@ class Client:
             self._me = self.call("GET", "/auth/me")
         return self._me
 
-    def call(self, method: str, path: str, body: dict | None = None, query: dict | None = None) -> dict:
+    def call(self, method: str, path: str, body: dict | None = None, query: dict | None = None, *,
+             long_wait: bool = False) -> dict:
+        """One call. LONG_WAIT: the answer comes only when the work is done, so wait as long as any request may."""
+        waits = {"timeout_seconds": transport.MAX_TIMEOUT_SECONDS,
+                 "max_time_seconds": transport.MAX_MAX_TIME_SECONDS} if long_wait else {}
         raw = transport.run_buffered(transport.Request(
             method=method, path="/api/v1" + path, base_url=self.credential.origin, token=self.credential.token,
-            json_value=body, queries=tuple(f"{name}={value}" for name, value in (query or {}).items()),
+            json_value=body, queries=tuple(f"{name}={value}" for name, value in (query or {}).items()), **waits,
         ))
         if not raw:
             return {}

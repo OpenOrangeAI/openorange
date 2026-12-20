@@ -112,7 +112,7 @@ def run(args, credential) -> int:
         credentials = _credentials(args.credential)
         if credentials:
             body["credentials"] = credentials
-        print(dumps(client.call("POST", PATH, body)))
+        print(dumps(client.call("POST", PATH, body, long_wait=True)))
         return 0
     if args.fix is not None:
         if not re.fullmatch("[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}", args.fix):

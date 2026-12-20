@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "openorange"
-version = "1.126.35"
+version = "1.126.36"
 description = "OpenOrange CLI (oo) — manage AI agents, Sunports, VMs, models, secrets, and billing from your terminal or coding agent"
 readme = "README.md"
 license = "LicenseRef-OpenOrange-Proprietary"
