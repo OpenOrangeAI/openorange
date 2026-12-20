@@ -630,7 +630,9 @@ month's OpenOrange usage by day, model and service meter, a free trial's
 credit and next top-up, the latest top-ups and the low-balance alert. Every
 amount is in US dollars, in a field ending in `Usd` (`balanceUsd`,
 `usageUsd`, `belowUsd`). `balance` is `null` where OpenOrange doesn't bill the
-Sunport.
+Sunport. `billingMode` is `postpaid` for an organization that is billed
+afterwards: a balance below zero is what it owes, and one above zero is credit
+it has left. An organization that prepays has no `billingMode`.
 
 **Compute allowance.** On a paid Sunport, `computeAllowance` shows this UTC month's use (`usage`) against the
 allowance included with each Sunport (`allowance`): busy vCPU-hours, egress in decimal GB and burst vCPU-hours

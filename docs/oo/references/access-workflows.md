@@ -950,7 +950,9 @@ JSON on stdout unchanged: "3 waiting on you: 1 of Clem's cards, 2 approvals
 asked of you". That is the Sunport's one count of your own items alone, the
 same one the badge beside Approvals in the dashboard's Settings shows and
 Clem's cards in a chat count: Clem's cards you may decide, approvals agents
-asked of you, and questions your agents' runs asked you. `oo approvals mine`
+asked of you, questions your agents' runs asked you, agents' requests to message
+an agent you decide, and people who messaged an agent before they were allowed,
+whom you may let in (`oo agents pairing waiting`). `oo approvals mine`
 (GET /api/v1/approvals) answers it as `waiting`, and
 `GET /api/v1/approvals?only=waiting` answers it alone.
 

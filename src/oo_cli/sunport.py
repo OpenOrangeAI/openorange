@@ -747,8 +747,9 @@ def waiting_line(credential) -> None:
         return
     parts = [f"{waiting[name]} {label}" for name, label in (("clem", "of Clem's cards"), ("approvals", "approvals asked of you"),
                                                             ("questions", "questions in your chats"),
-                                                            ("agentAccess", "agents asking to message an agent"))
+                                                            ("agentAccess", "agents asking to message an agent"),
+                                                            ("people", "people who messaged an agent"))
              if isinstance(waiting.get(name), int) and waiting[name] > 0]
     print(f"{total} waiting on you{': ' + ', '.join(parts) if parts else ''} (oo approvals mine, oo clem waiting, "
-          "oo agents access list).",
+          "oo agents access list, oo agents pairing waiting).",
           file=sys.stderr)

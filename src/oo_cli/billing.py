@@ -45,8 +45,9 @@ def add_parsers(groups, connection):
     commands = billing.add_subparsers(dest="billing_command")
     commands.add_parser("balance", parents=[connection], help="the balance, this month's usage, the trial and its top-ups",
                         description=(
-        "Print the Sunport's prepaid balance as JSON, as Billing shows it, with every amount in US dollars. balance "
-        "has the balance (balanceUsd, heldUsd), its state (ok, low or empty), whether OpenOrange-paid models stop "
+        "Print the Sunport's balance as JSON, as Billing shows it, with every amount in US dollars. balance "
+        "has the balance (balanceUsd, heldUsd), its state (ok, low or empty), billingMode postpaid for an organization "
+        "that is billed afterwards (then a balance below zero is what it owes), whether OpenOrange-paid models stop "
         "when it runs out (enforced) and are stopped now (paused), this month's OpenOrange usage (usage: calls and "
         "usageUsd by UTC day, by model and by service meter), a free trial's credit and next top-up (trial) and the "
         "latest top-ups (credits). balance is null when OpenOrange doesn't bill this Sunport. Next to it: the "
