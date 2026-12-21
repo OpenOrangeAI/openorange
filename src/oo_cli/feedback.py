@@ -225,7 +225,7 @@ def app_call(app: str, method: str, path: str, body: dict | None = None) -> dict
             "feedback_limit_reached": "You have a lot of open feedback; the team will answer it soon.",
             "feedback_not_found": "The app has no report with that id sent without a login.",
         }
-        raise CliError(code, messages.get(code, "The OpenOrange app couldn't take it: write to contact@openorange.ai.")) from None
+        raise CliError(code, messages.get(code, "The OpenOrange app couldn't take it: write to support@openorange.ai.")) from None
 
 
 def through_app(args, why: str, text: str | None = None) -> int:

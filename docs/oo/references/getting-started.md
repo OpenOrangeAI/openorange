@@ -39,7 +39,7 @@ by this guide, replace `sunport.example` below with that Sunport's HTTPS
 origin. uv installs Python if needed and creates the `oo` command:
 
 ```sh
-uv tool install --python 3.14 https://sunport.example/cli/oo_cli-1.126.36-py3-none-any.whl
+uv tool install --python 3.14 https://sunport.example/cli/oo_cli-1.126.37-py3-none-any.whl
 ```
 
 Use `uv tool update-shell` if `oo` is not on PATH. Read the guide served by that
@@ -93,7 +93,7 @@ when the person presses Enter. An account that has used its free trial gets
 `trial_already_used` with the `paid_url`.
 A claim refused with `trial_not_offered` gets no free trial, and retrying won't
 change that: the person can still start on a paid plan by writing to
-contact@openorange.ai from the account's email.
+support@openorange.ai from the account's email.
 The kept Sunport names you with your OpenOrange account's name, where the account has one.
 
 `oo login` opens the App for signup or sign-in, then Sunport creation or

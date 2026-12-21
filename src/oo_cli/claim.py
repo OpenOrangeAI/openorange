@@ -41,7 +41,7 @@ def call(origin: str, path: str, *, token: str | None = None, body: dict | None 
                                f"start on a paid plan at {paid}.",
             "claim_conflict": "Resume the original claim using the same saved connection and email account.",
             "trial_not_offered": "We can't offer a free trial for this account. You can still start on a paid plan: "
-                                 "write to contact@openorange.ai from this account's email.",
+                                 "write to support@openorange.ai from this account's email.",
             "too_many_codes": "Too many email codes were requested. Try again later.",
             "too_many_tries": "Too many attempts. Try again later.",
         }
