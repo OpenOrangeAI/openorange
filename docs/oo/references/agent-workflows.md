@@ -2006,7 +2006,7 @@ The result names the team
 (`team`) and the requested channels (`channels`). Running it again restores
 missing memberships and keeps a working token. Use `--for ID` without
 `--channel` for another agent on the same OpenClaw gateway. That bot joins
-no team automatically and gets a new token each time. Use `--username` and
+the same team and gets a new token each time. Use `--username` and
 `--name` to name the bot.
 
 ```sh
