@@ -1809,7 +1809,7 @@ def add_parsers(commands, connection, wait_options) -> None:
         "refused (trial_vm_limit). The agent's ID alone continues its unfinished create, "
         "as Continue creation does: nothing_to_continue when there is none, agent_active when it is already created.\n\n"
         "Whoever creates an agent owns it; --owner names someone else, which needs access.manage on it. --budget caps "
-        "what its model key spends in 30 days, for administrators. --instructions reads its instructions from a file, or "
+        "what its model key spends in a calendar month, from the 1st 00:00 UTC, for administrators. --instructions reads its instructions from a file, or "
         "stdin for -. --channel with --bot-token connects its messenger bot as it is created, where its runtime offers "
         "that; oo reads the token from a file, or stdin for -, never from its arguments. oo agents channels add adds one "
         "later. --workspace person gives each person a workspace of their own, which no one else's chat sees; such an "
@@ -1846,7 +1846,7 @@ def add_parsers(commands, connection, wait_options) -> None:
     creating.add_argument("--owner", metavar="PERSON_ID", help="its owner, if not you: employeeId in oo people list")
     creating.add_argument("--model", metavar="MODEL", help="a chat alias from served_models in oo models list")
     creating.add_argument("--thinking", metavar="LEVEL", help="its main model's thinking level, where its runtime takes one")
-    creating.add_argument("--budget", metavar="USD", help="what its model key may spend in 30 days, in US dollars")
+    creating.add_argument("--budget", metavar="USD", help="what its model key may spend in a calendar month, from the 1st 00:00 UTC, in US dollars")
     creating.add_argument("--instructions", metavar="FILE", help="a file with its instructions, or - for stdin")
     creating.add_argument("--workspace", choices=("shared", "person"),
                           help="shared (the default): everyone who talks to it works in one workspace; person: each "

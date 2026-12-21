@@ -1490,7 +1490,8 @@ is refused (`trial_vm_limit`), and `--no-public-ip` asks for none where oo
 can't tell from the catalog, as with `--provider auto`.
 `--name` is the name people see, `--model` and `--thinking` its main model and
 level, `--instructions FILE` its instructions (`-` reads stdin), and
-`--budget USD` what its model key may spend in 30 days, for administrators.
+`--budget USD` what its model key may spend in a calendar month, from the 1st
+00:00 UTC, for administrators.
 Whoever creates an agent owns it; `--owner PERSON_ID` names someone else
 who has signed up (`owner_not_signed_up` otherwise), which needs
 `access.manage` on it. `--channel` with `--bot-token FILE`
@@ -2142,8 +2143,8 @@ the Sunport serves; `--models A,B` limits it to those (they must include every
 model its roles use, else `model_not_allowed`), and `--models all` lifts that
 limit, as Allowed models on its page does. `--model-budgets '{"MODEL":{"1d":5,"30d":50}}'`
 replaces the full map of independent model spending limits; `{}` clears it
-without changing the key's overall budget. The windows are the last 24 hours,
-last 7 days and current UTC month. oo reads the agent to find its key
+without changing the key's overall budget. The windows are the UTC calendar
+day, the week from Monday 00:00 UTC and the month from the 1st. oo reads the agent to find its key
 (`agents.read`). The budget is an administrator's, as on the agent's page:
 reading it needs `billing.read`, changing it `billing.write`. `oo agents people`
 lists who can use the agent, at what level and why, and each person's chat

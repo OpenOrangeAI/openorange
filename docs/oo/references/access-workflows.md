@@ -204,8 +204,9 @@ a key only when the person asked,
 and never put its secret in a chat.
 
 A model API key can cap individual models; an agent API key can cap individual
-agents, inside its overall budget. The windows are the last 24 hours, the last
-7 days and the current UTC month. These options replace the whole map, so read
+agents, inside its overall budget. The windows are the UTC calendar day, the
+week from Monday 00:00 UTC and the month from the 1st; `resets_at` in
+`oo keys model show` says when each starts again. These options replace the whole map, so read
 the key first to preserve any other caps; `{}` clears the map. A model key
 with individual caps must use the Sunport's configured model aliases, not
 provider deployment names, deployment IDs or request-specific routing.
@@ -790,8 +791,8 @@ account that a person with a sign-in holds is never moved this way
 
 ## A person's limits
 
-A person's limits cap what their model requests may cost per day, week and
-calendar month (UTC) in US dollars, cap single models, choose the models they
+A person's limits cap what their model requests may cost per calendar day,
+week and month in US dollars, cap single models, choose the models they
 may use, or block their requests, as Limits on their page does. They cover every account of the
 person: `ACCOUNT` is any one of them, from `usageIds` in
 `oo people get PERSON_ID`, such as `telegram:123456789`, or `webchat:LOGIN_ID`
@@ -801,7 +802,10 @@ An administrator with `billing.write` can change limits, as on the person's page
 A person can run `oo people limits get` or `oo people limits get me`
 (`GET /api/v1/user-limits/me`) with `people.read` on themselves; the result
 includes `window_spends` for their cap periods, or `null` when spend is
-unavailable.
+unavailable, and `resets_at`, when each period starts again. The day starts at
+00:00 UTC, the week on Monday at 00:00 UTC and the month on the 1st at 00:00
+UTC; a refusal names that moment: "You've reached your spend limit for this
+week. It resets Mon, Dec 28, 00:00 UTC."
 
 ```sh
 oo people limits get

@@ -58,7 +58,9 @@ def add_parsers(keys, connection) -> None:
     _json_option(commands.add_parser("list", parents=[connection], help="every model API key, with its status and models"))
     _key(commands.add_parser("show", parents=[connection], help="one key, with its budget and spend", description=(
         "Print one model API key as JSON: the key, as oo keys model list has it, and its budget with what it has "
-        "spent (budget: spend, max_budget, budget_duration and budget_reset_at; null for a revoked key). Its spend "
+        "spent (budget: spend, max_budget, budget_duration and budget_reset_at; each model's caps and what it spent "
+        "in their windows, model_budgets_usd and model_spends; and when each window starts again, resets_at; null "
+        "for a revoked key). Its spend "
         "and limit are money: for anyone but an administrator, budget leaves out spend and max_budget.")))
     create = commands.add_parser("create", parents=[connection], help="create a model API key; its secret is shown once",
                                  description=(
@@ -87,7 +89,8 @@ def add_parsers(keys, connection) -> None:
     update = commands.add_parser("update", parents=[connection], help="change a key's name, models, owner or budget",
                                  description=(
         "Change a model API key, as its settings do; what you leave out stays. --budget limits what it may spend, "
-        "in US dollars, in each --budget-window (none: it never resets). A key's budget is money: only "
+        "in US dollars, in each --budget-window: 1d starts again at 00:00 UTC, 7d on Monday at 00:00 UTC, 30d and "
+        "1mo on the 1st at 00:00 UTC (none: it never resets). A key's budget is money: only "
         "administrators change it, as in the dashboard (admin_required). A local agent's models change with "
         "oo keys model local-agent."))
     _key(update)
@@ -188,7 +191,9 @@ def add_parsers(keys, connection) -> None:
     update = commands.add_parser("update", parents=[connection], help="change a key's name, agents, user or budget",
                                  description=(
         "Change an agent API key, as its settings do; what you leave out stays. --agents is the whole list. "
-        "--budget limits what it may spend, in US dollars, in each --budget-window. A key's budget is money: only administrators change it, as in the dashboard (admin_required)."))
+        "--budget limits what it may spend, in US dollars, in each --budget-window: 1d starts again at 00:00 UTC, 7d "
+        "on Monday at 00:00 UTC, 30d on the 1st at 00:00 UTC. A key's budget is money: only administrators change "
+        "it, as in the dashboard (admin_required)."))
     _agent_key(update)
     update.add_argument("--name", help="its new name")
     update.add_argument("--agents", metavar="A,B", help="the agents it chats with, by ID or name: the whole list")

@@ -447,17 +447,20 @@ def add_parsers(resource, commands, connection) -> None:
     limit_commands = limits.add_subparsers(dest="limits_command")
     getting = limit_commands.add_parser("get", parents=[connection], help="show a person's limits",
                                         description=(
-        "Print your own limits and spending so far in each cap window (window_spends) as JSON. With billing.read "
-        "you can name an account to see its limits. limits is null when no caps or restrictions are set. "
-        "model_budgets_usd holds caps for single models, and model_spends what each capped model has cost in the "
-        "same periods. It calls GET /api/v1/user-limits/ACCOUNT, with me as the default account."))
+        "Print your own limits, what was spent so far in each cap's window (window_spends) and when each window "
+        "starts again (resets_at), as JSON. The day starts at 00:00 UTC, the week on Monday at 00:00 UTC and the "
+        "month on the 1st at 00:00 UTC. With billing.read you can name an account to see its limits. limits is null "
+        "when no caps or restrictions are set. model_budgets_usd holds caps for single models, and model_spends what "
+        "each capped model has cost in the same windows. It calls GET /api/v1/user-limits/ACCOUNT, with me as the "
+        "default account."))
     getting.add_argument("account", metavar="ACCOUNT", nargs="?", default="me",
                          help=f"me for your own limits (the default), or {LIMITS_ACCOUNT}")
     setting = limit_commands.add_parser("set", parents=[connection], help="change a person's caps, models or access",
                                         description=(
         "Change what you give and keep the rest, as saving the Limits card does: --daily, --weekly and --monthly "
-        "set a cap in US dollars, or none removes it; requests stop once the spend in that period reaches it, and "
-        "the month is the calendar month in UTC. --models allows only those models; --all-models allows every "
+        "set a cap in US dollars, or none removes it; requests stop once the spend in that period reaches it, until "
+        "the period starts again: the day at 00:00 UTC, the week on Monday at 00:00 UTC, the month on the 1st at "
+        "00:00 UTC. --models allows only those models; --all-models allows every "
         "model, including ones added later. --model-cap caps one model by itself, inside their overall caps: "
         "requests to that model stop once what it has cost them in that period reaches the cap, and their other "
         "models keep working; none removes the cap, and it can be given more than once. A model with a cap has to be "

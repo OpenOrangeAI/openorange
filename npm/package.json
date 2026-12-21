@@ -1,6 +1,6 @@
 {
   "name": "@openorangeai/openorange",
-  "version": "1.126.37",
+  "version": "1.126.38",
   "description": "OpenOrange CLI (oo) — manage AI agents, Sunports, VMs, models, secrets, and billing from your terminal or coding agent",
   "license": "SEE LICENSE IN LICENSE",
   "homepage": "https://openorange.ai",
