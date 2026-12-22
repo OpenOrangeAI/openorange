@@ -199,6 +199,27 @@ administrator can also connect Clem's bots from their own terminal, with the
 token in a file of theirs (`oo clem bots connect` and `oo clem bots token`, see
 the guide's "Clem's own chat bots").
 
+### Other agents through Clem's bots
+
+In a direct message with one of Clem's bots, a message that starts with `@`
+and an agent's name (`@Research what changed this week?`) goes to that agent,
+not to Clem. It is the person's own conversation with that agent, the one in
+their **Chat**, at their own level, and the agent's answer comes back in the
+same direct message under its name (`Research:`). Clem doesn't read either.
+A message without an `@name`, and one to `@Clem`, are Clem's as before.
+
+- It works once the person's chat account is linked to them (`/link` to Clem).
+- A name that isn't an agent they can chat with here, or a message from an
+  account nobody linked, goes to Clem as an ordinary message. Clem answers it as
+  one and never says whether an agent by that name exists.
+- `@Research new` starts a new conversation with it, and `@Research stop` stops
+  its turn. If the agent can't take the message (it is stopped, or a limit is
+  reached), the reason comes back under its name.
+- Text only. A file sent with an `@name` message doesn't reach the agent, and a
+  file the agent sends comes as a link to the conversation in OpenOrange.
+- In Slack, a name Slack turns into a person's mention is a message to Clem.
+- Groups and channels aren't included: every message there is Clem's.
+
 ## Zed, Buzz and other ACP apps
 
 An app that speaks the Agent Client Protocol (ACP), such as Zed or Buzz, adds

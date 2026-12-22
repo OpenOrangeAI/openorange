@@ -125,7 +125,8 @@ def add_parsers(groups, connection):
     add = commands.add_parser("add", parents=[connection], help="allow or deny a choice or exact permissions",
                               description="Allow or deny a choice or exact permissions. For an agent connected through "
                                           "Agent trust, use --access chat with --agents naming only IDs with "
-                                          "canReceive set to true in oo workloads list. A grant cannot change eligibility.")
+                                          "canReceive set to true in oo workloads list. A grant cannot change eligibility. "
+                                          "--permission agents.full_access:agents/ID also gives it full access on one of them.")
     _target_options(add, required=True, kinds=PERMISSION_TARGETS)
     add.add_argument("areas", nargs="*", metavar="AREA:LEVEL",
                      help="areas to view or manage, written together, such as agents:manage billing:view")

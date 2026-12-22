@@ -240,11 +240,13 @@ For replies under an OpenClaw VM agent's own Mattermost posts, queue
 @mention and `false` lets unmentioned replies reach the bot. It takes
 `agents.access` and `jobs.create` on the agent.
 
-For one Mattermost channel where an OpenClaw VM agent answers every message,
-with no @mention, queue `agents.channels` with action `every-message` and
-params `{botId, channel: "mattermost", group, enabled}`: `group` is the
-channel's ID (26 lower-case letters and digits), `true` answers every message
-there and `false` only mentions again. Anything else is refused
+For one Mattermost channel or LINE group where an OpenClaw VM agent answers
+every message, with no @mention, queue `agents.channels` with action
+`every-message` and params `{botId, channel, group, enabled}`: `channel` is
+`mattermost` or `line`, `group` is the Mattermost channel's ID (26 lower-case
+letters and digits) or the LINE group's (`C` or `R`, then 32 lower-case
+hexadecimal characters), `true` answers every message there and `false` only
+mentions again. Anything else is refused
 `invalid_every_message`. It takes `agents.access` and `jobs.create` on the
 agent.
 

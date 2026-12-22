@@ -16,7 +16,7 @@ On a managed OpenClaw VM, pass the side bot's agent ID to `oo agents models`.
 The side bot's primary, subagent, and thinking settings apply to new sessions.
 
 ```bash
-oo agents models nova--research primary=anthropic/claude-opus-5-5 subagent=openai/gpt-6.2-sol subagent.thinking=high --wait
+oo agents models nova--research primary=anthropic/claude-opus-5-6 subagent=openai/gpt-6.2-sol subagent.thinking=high --wait
 oo agents models nova--research
 ```
 
@@ -313,9 +313,9 @@ oo peers result --from LOCAL_AGENT_ID --origin ORIGIN REMOTE_AGENT_ID --thread T
 oo peers ask --from LOCAL_AGENT_ID --origin ORIGIN REMOTE_AGENT_ID "What time zone?" --thread THREAD_ID
 ```
 
-Choose a remote ID from `oo peers agents`. Only approved, active OpenClaw agents
-with **Files** set to **Shared** on the other Sunport can answer. Hermes agents
-can send questions. For piped text, use `-` as the message.
+Choose a remote ID from `oo peers agents`. Only approved, active agents with
+**Files** set to **Shared** on the other Sunport can answer. Its administrator
+sets how far each one works for yours. For piped text, use `-` as the message.
 If the status is `running`, use
 `oo peers result` with the returned `thread_id` and `run_id` instead of
 asking again. Use `--thread` on a later question to continue that conversation.
@@ -1953,14 +1953,19 @@ connected Mattermost bot. The choice stays through updates and reconnects.
 `oo agents channels every-message AGENT mattermost CHANNEL_ID on` lets the
 agent answer every message in one Mattermost channel, with no @mention: a
 channel for one person and the agent, say. `CHANNEL_ID` is the channel's ID
-(26 letters and digits, from the channel's View Info in Mattermost). It
-answers there the people its Groups switch lets in, while the switch is on.
-`off` answers only mentions there again, as in every other channel, the
-default. It takes `agents.access` and `jobs.create` on an OpenClaw agent with
-its own VM and a connected Mattermost bot, as the agent's page does (Every
-message, under its Mattermost channel). `oo agents sync AGENT` lists those
-channels as `every_message_groups`. The choice stays through updates and
-reconnects.
+(26 letters and digits, from the channel's View Info in Mattermost). With
+`line` in place of `mattermost` it does so in one LINE group or multi-person
+chat, whose ID is `C` or `R` and 32 characters, in that case. LINE shows that
+ID nowhere, and the agent sees it there: mention the agent in the group and
+ask for the group's ID. Answered in the group, you, the agent, read it as the
+conversation's `chat_id`, without `line:group:` or `line:room:`.
+It answers there the people its Groups switch lets in, while the switch is on.
+`off` answers only mentions there again, as in every other channel or group,
+the default. It takes `agents.access` and `jobs.create` on an OpenClaw agent
+with its own VM and a connected Mattermost or LINE bot, as the agent's page
+does (Every message, under that channel). `oo agents sync AGENT` lists those
+channels and groups as `every_message_groups`. The choice stays through
+updates and reconnects.
 
 `oo agents channels trust AGENT CHANNEL GROUP on` trusts one group of an
 OpenClaw VM agent, by its ID on that app: a turn there has every tool,

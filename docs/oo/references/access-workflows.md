@@ -66,7 +66,9 @@ An ordinary connected agent can ask Clem when named (`--agents Clem`).
 Clem then answers with that agent's own permissions. `--access all` isn't for a
 connected agent. For a signed identity from **Agent trust**,
 choose only recipients with `canReceive` set to `true` in `oo workloads list`.
-Granting chat access cannot change which agents qualify.
+Granting chat access cannot change which agents qualify. An administrator adds
+`--permission agents.full_access:agents/ID` to let it work with every tool on
+one named agent; removing that permission applies from its next message.
 
 A person's or a team's
 permission may follow ownership: `agents.chat:agents/@own` is chat with the
@@ -251,12 +253,21 @@ On the receiving Sunport, choose a name and check `oo workloads list`.
 Use only IDs with `canReceive` set to `true`. You must be able to delegate
 `agents.read` and `agents.chat` for each recipient.
 
-Only active OpenClaw agents on the receiving Sunport with **Files** set to
-**Shared** can answer. Clem, side bots, connected agents, agents on personal
-computers and agents with **Per person** files cannot answer. Hermes agents
-can still send questions. These limits apply only to questions through Agent trust.
+Only active agents on the receiving Sunport with **Files** set to **Shared**
+can answer. Clem, side bots, connected agents, Devin, agents on personal
+computers, agents on their owner's own plan and agents with **Per person**
+files cannot answer. These limits apply only to questions through Agent trust.
 
-Before granting access, review the recipient's instructions (`SOUL.md`) and
+`levels` in `oo workloads list` says what each agent offers. With
+`answers_only` (the default) it answers from its instructions, the web and
+OpenOrange docs. With `full_access` it does everything it does for its own
+people: runs commands, reads and changes its files and notes, and uses its
+accounts. An agent whose runtime can't limit a task, such as Claude Code or
+Codex, offers only `full_access`. Never choose it for someone: tell them what
+it allows and let the administrator name the agent. What the agent changed
+meanwhile stays after it is taken back.
+
+Before granting `answers_only`, review the recipient's instructions (`SOUL.md`) and
 identity (`IDENTITY.md`). Replies can reflect both. Keep secrets out of them.
 OpenOrange omits `MEMORY.md`, `USER.md`, `AGENTS.md` (including tool notes
 moved there) and `TOOLS.md` from the prompt. Active Memory skips questions
@@ -269,7 +280,8 @@ oo workloads bind NAME --identity agent.json --agent RECEIVING_AGENT_ID
 oo workloads list
 ```
 
-Repeat `--agent` for more agents. Omitting it allows none. Recipients can
+Repeat `--agent` for more agents, or use `--full-access AGENT_ID` for one it
+may use with full access. Omitting both allows none. Other recipients can
 search the web and consult OpenOrange docs. An incoming connection can read answers
 and send follow-ups only in conversations it started. [Megabrain sharing](megabrain.md)
 remains separate and applies only to items explicitly shared with the connection.
@@ -325,7 +337,7 @@ Sunport lacks a public HTTPS address. If `oo workloads grant` returns
 replace the key. Otherwise, check the acting agent and approved destination
 with the administrator.
 For `workload_exists` or `workload_not_found`, check the current IDs with
-`oo workloads list`. For `invalid_agents`, check each recipient's `canReceive` value.
+`oo workloads list`. For `invalid_agents`, check each recipient's `canReceive` and `levels`.
 Choose another local name for `agent_name_taken`.
 
 ## Give someone access to an agent you administer

@@ -102,8 +102,9 @@ def add_parsers(commands, connection, wait_options) -> None:
         "thread-mentions on requires an @mention in replies under the OpenClaw VM agent's own Mattermost posts. "
         "off lets those replies reach the bot without a mention. "
         "every-message on lets an OpenClaw VM agent answer every message in one Mattermost channel, by the channel's ID "
-        "(its View Info shows it), with no @mention, as a channel for one person with the agent wants, while its Groups "
-        "switch is on; off answers only mentions there again. Every other channel answers mentions. "
+        "(its View Info shows it), or in one LINE group, by the group's ID (ask the agent for it there), with no "
+        "@mention, as a channel for one person with the agent wants, while its Groups switch is on; off answers only "
+        "mentions there again. Every other channel or group answers mentions. "
         "trust on lets everyone in one group of an OpenClaw agent on its own VM, or of a Hermes agent, make the agent act with "
         "full access there, as the administrator who trusted it, whoever writes; only an administrator turns it on, "
         "and oo asks first; off takes it back, on the next turn. GROUP is the group's ID on that messenger: a Telegram "
@@ -162,11 +163,13 @@ def add_parsers(commands, connection, wait_options) -> None:
                              help="on requires an @mention in those replies. off allows unmentioned replies.")
     every_message = channel_commands.add_parser(
         "every-message", parents=[connection],
-        help="let an agent answer every message in one Mattermost channel, with no @mention, or only mentions again")
+        help="let an agent answer every message in one Mattermost channel or LINE group, with no @mention, or only "
+             "mentions again")
     every_message.add_argument("agent", help="the OpenClaw VM agent's ID, from oo agents list")
-    every_message.add_argument("channel", choices=("mattermost",), metavar="CHANNEL", help="mattermost")
+    every_message.add_argument("channel", choices=("mattermost", "line"), metavar="CHANNEL", help="mattermost or line")
     every_message.add_argument("channel_id", metavar="CHANNEL_ID",
-                               help="the Mattermost channel's ID, 26 letters and digits, from its View Info")
+                               help="the Mattermost channel's ID, 26 letters and digits, from its View Info, or the LINE "
+                                    "group's, C or R and 32 characters, which the agent tells you when asked there")
     every_message.add_argument("every", choices=("on", "off"),
                                help="on answers every message there. off answers only mentions there again.")
     opening = channel_commands.add_parser("open", parents=[connection],

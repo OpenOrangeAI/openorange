@@ -23,8 +23,10 @@ def add_parsers(groups, connection) -> None:
     commands = group.add_subparsers(dest="workloads_command")
     commands.add_parser("list", parents=[connection], help="show public identities and connections visible with agents.read",
                         description="Show public identities, connections and agents visible with agents.read. "
-                                    "Use canReceive to choose recipients for an outside agent. "
-                                    "It applies only to incoming questions. Hermes agents can still send them.")
+                                    "Use canReceive to choose recipients for an outside agent, and levels for how far "
+                                    "each can work for it: answers_only or full_access. Both apply only to incoming "
+                                    "questions. Each binding's recipients show the level it has on each agent now, "
+                                    "and chat: false where it holds full access but may not ask that agent.")
     provider = commands.add_parser("provider", parents=[connection], help="show this Sunport's public identity")
     provider.add_argument("--output", metavar="FILE", help="save its public JSON in a new file for the sending Sunport")
     fingerprints = commands.add_parser("fingerprints", help="check public key fingerprints locally before importing",
@@ -46,14 +48,19 @@ def add_parsers(groups, connection) -> None:
     bind = commands.add_parser("bind", parents=[connection], help="connect an outside agent by its verified public identity",
                                description="Connect an outside agent by its verified public identity. You must be able "
                                            "to delegate agents.read and agents.chat for each agent it can ask. "
-                                           "Choose active OpenClaw agents on this Sunport with Files set to Shared. "
+                                           "Choose active agents on this Sunport with Files set to Shared. "
                                            "They can search the web and consult OpenOrange docs. Replies can reflect "
-                                           "SOUL.md and IDENTITY.md. Keep secrets out of both files.")
+                                           "SOUL.md and IDENTITY.md. Keep secrets out of both files. With --full-access "
+                                           "an agent can do everything for the outside agent that it does for you: run "
+                                           "commands, read its files and notes, and use its accounts.")
     bind.add_argument("name", metavar="NAME", help="name for this agent on your Sunport")
     bind.add_argument("--identity", metavar="FILE", required=True, help="public identity JSON from the sending administrator")
     bind.add_argument("--agent", metavar="AGENT_ID", action="append", default=[],
-                      help="choose an ID with canReceive set to true in oo workloads list. "
+                      help="choose an ID with answers_only among its levels in oo workloads list. "
                            "Repeat to allow more. Omit to allow none.")
+    bind.add_argument("--full-access", metavar="AGENT_ID", action="append", default=[],
+                      help="let it work with full access on this agent, which has full_access among its levels. Needs "
+                           "permission to delegate agents.full_access on it. Repeat to allow more.")
     rotate = commands.add_parser("rotate", parents=[connection], help="replace an issuer's public keys across all tenants",
                                  description="Replace public keys for all incoming agents across all tenants of one issuer. "
                                              "This immediately invalidates all their existing access tokens. You need "
@@ -151,8 +158,10 @@ def _request(client: Client, args) -> dict:
             body.update(peer=peer, audience=issuer.removesuffix("/api/v1/oidc"))
         return client.call("POST", "/workloads/audiences", body)
     if command == "bind":
+        full = {"fullAccess": args.full_access} if args.full_access else {}
         return client.call("POST", "/workloads/bindings",
-                           {"name": args.name, "identity": _public(args.identity, command), "agents": args.agent})
+                           {"name": args.name, "identity": _public(args.identity, command),
+                            "agents": list(dict.fromkeys(args.agent + args.full_access)), **full})
     if command == "grant":
         return client.call("POST", "/workloads/grants", {"audience": args.audience})
     row = quote(args.id, safe="")
