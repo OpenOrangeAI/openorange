@@ -218,7 +218,29 @@ A message without an `@name`, and one to `@Clem`, are Clem's as before.
 - Text only. A file sent with an `@name` message doesn't reach the agent, and a
   file the agent sends comes as a link to the conversation in OpenOrange.
 - In Slack, a name Slack turns into a person's mention is a message to Clem.
-- Groups and channels aren't included: every message there is Clem's.
+- In Slack, the answer shows under the agent's own name and picture when Clem's
+  Slack app has the `chat:write.customize` scope; without it, under Clem's,
+  starting with the agent's name in bold. Clem's app template includes the
+  scope; an app made before December 2026 gets it under **OAuth & Permissions**
+  at api.slack.com/apps and a reinstall, and if Slack gives a new bot token,
+  replace it on Clem's Slack card in **Channels** or with `oo clem bots token`.
+  The picture is the one set for the agent, at a public address of the Sunport
+  named by a hash of its bytes; an agent with none shows the app's icon. Clem
+  doesn't read a thread under an answer shown under an agent's name, which it
+  would take for its own words: a reply there is asked to come in the chat.
+- In a Slack or Mattermost channel or a Telegram group where Clem's bot is and
+  its Groups switch is on, `@Clem @Research …` does the same, for the person who
+  wrote it and at their level. It goes into a conversation of theirs with that
+  agent for that group, kept apart from their direct messages' so nothing private
+  is answered there, and the answer goes under their message (a reply in a Slack
+  or Mattermost thread, a reply on Telegram), always under Clem's name with the
+  agent's name first. The agent is told its answer is posted in the group. Only
+  what answers their group messages goes there: a turn they also wrote in from
+  Chat (the conversation is "Slack group" and so on), and the rest of a turn that
+  asked them something, stay in Chat. On Telegram the message
+  must start with Clem's handle (`@clem_bot @Research …`). A Telegram group's
+  anonymous administrator names no one, so theirs stays Clem's. Other apps'
+  groups and LINE groups stay Clem's.
 
 ## Zed, Buzz and other ACP apps
 

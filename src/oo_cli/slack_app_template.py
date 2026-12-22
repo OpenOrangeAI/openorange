@@ -30,6 +30,7 @@ SLACK_APP = json.loads("""
           "channels:history",
           "channels:read",
           "chat:write",
+          "chat:write.customize",
           "files:read",
           "files:write",
           "groups:history",
@@ -63,6 +64,9 @@ SLACK_APP = json.loads("""
     "description": "An AI agent on your OpenOrange Sunport",
     "long_description": "An AI agent on your team's OpenOrange Sunport, a private cloud for your team's agents. Message it directly, or mention it in a channel it's in. It answers only the people your Sunport lets message it. Learn more at openorange.ai."
   },
+  "clemScopes": [
+    "chat:write.customize"
+  ],
   "nameMax": 35
 }
 """)

@@ -21,6 +21,8 @@ def manifest(agent_id: str | None = None, display_name: str | None = None) -> di
         name = _name(str(display_name or "").strip() or agent_id)
         app["display_information"].update(SLACK_APP["agentText"], name=name)
         app["features"]["bot_user"]["display_name"] = name
+        scopes = app["oauth_config"]["scopes"]
+        scopes["bot"] = [scope for scope in scopes["bot"] if scope not in SLACK_APP["clemScopes"]]
     return app
 
 
