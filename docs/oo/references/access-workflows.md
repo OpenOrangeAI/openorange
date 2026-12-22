@@ -22,6 +22,16 @@ or rotating one for automation, and use it with `oo --token-file FILE`.
 `oo keys rotate KEY` replaces a key's secret, and `oo keys revoke KEY` stops a
 key or sign-in at once; an administrator names another's with `--user`,
 `--agent` or `--service`.
+A key made with a sign-in never outlasts it: `--expires 90d` gives at most what
+the sign-in has left (30 days), and the key stops when that sign-in ends. `oo`
+says when a key got less than asked for (`shortened` in `--json`). For a script
+that only reads people, such as one that keeps another app's access in step,
+`oo keys create --name access-sync --expires 90d --renews --permission 'people.read:*'`
+makes one that stands on its own: each use moves its end 90 days ahead. It ends
+after 90 days unused, when revoked, or when its owner loses access or changes
+their password. Anyone who has its secret can read everyone's names, addresses
+and activity until it is revoked, so keep it in a protected file and check its
+last use in `oo keys list`.
 `oo keys create --permission ACTION:RESOURCE` gives a key exact permissions,
 such as one agent VM's jobs: `jobs.create:agents/research/vm`,
 `jobs.read:agents/research/vm` and `hosts.vm.admin:agents/research`; an

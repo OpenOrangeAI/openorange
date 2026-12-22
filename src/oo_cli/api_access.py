@@ -72,7 +72,11 @@ def add_parsers(groups, connection):
     _json_option(listing)
     create = commands.add_parser("create", parents=[connection], help="create a personal key; its secret is shown once")
     create.add_argument("--name", required=True)
-    create.add_argument("--expires", choices=tuple(EXPIRY_DAYS), default="30d", help="how long it lasts (default 30d)")
+    create.add_argument("--expires", choices=tuple(EXPIRY_DAYS), default="30d",
+                        help="how long it lasts (default 30d); made with a sign-in, never longer than that has left")
+    create.add_argument("--renews", action="store_true",
+                        help="move its end --expires ahead each time it is used, and keep it when your sign-in ends; "
+                             "only for a key that just reads people (--permission 'people.read:*')")
     _choice_options(create, access_help="view, chat or all (default view)")
     _secret_options(create)
     rotate = commands.add_parser("rotate", parents=[connection], help="replace a personal key's secret")
@@ -273,8 +277,11 @@ def keys_create(client: Client, args) -> int:
     output = _Output(args)
     created = output.guard(lambda: client.call("POST", "/auth/credentials", {
         "name": args.name, "expires_in": EXPIRY_DAYS[args.expires] * 86400, "permissions": _sent(permissions),
+        **({"renews": True} if args.renews else {}),
     }))
-    return output.secret(client, created, f"Created personal key {_quoted(args.name)}")
+    note = (f"That is sooner than --expires {args.expires}: this key can't outlast the sign-in or key that made it, "
+            "and stops when that one ends.") if created.get("shortened") else ""
+    return output.secret(client, created, f"Created personal key {_quoted(args.name)}", note=note)
 
 
 def keys_rotate(client: Client, args) -> int:
@@ -334,7 +341,7 @@ class _Output:
             raise
 
     def secret(self, client: Client, created: dict, headline: str, *, field: str = "access_token",
-               key_id: str | None = None, credential: bool = True) -> int:
+               key_id: str | None = None, credential: bool = True, note: str = "") -> int:
         """Show created[field] once, or keep it in the file: as a credential for oo --token-file, or by itself."""
         token = created.get(field)
         key_id = key_id or created.get("credential_id")
@@ -343,7 +350,7 @@ class _Output:
                 self.target.abort()
             raise CliError("invalid_response", "The API returned no key.")
         expires = _date(created.get("expires_at"))
-        headline = f"{headline} ({key_id}), expires {expires or 'never'}."
+        headline = f"{headline} ({key_id}), expires {expires or 'never'}.{note and ' ' + note}"
         if self.target:
             saved = {"version": 1, "origin": client.credential.origin, "token": token} if credential else None
             try:
