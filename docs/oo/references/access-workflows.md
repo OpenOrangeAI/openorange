@@ -996,6 +996,12 @@ approve their own request. An agent's own credential cannot impersonate a human
 administrator; an agent assisting a signed-in person uses that person's explicitly
 authorized CLI session.
 
+A key with chosen permissions does only those, even for what is its person's
+own: approvals, linked computers and web chat key fields answer
+`full_identity_required`, group chats need `agents.chat` on every agent
+(`agents.read` only reads them), problem reports need `people.feedback`, and such a key doesn't
+rotate itself. Use the person's own `oo auth login` for those.
+
 Login-authority changes require unrestricted credentials: a narrow key cannot
 manufacture a less restricted login. `oo profile password` asks for the current
 password and the new one without showing them, or reads them from stdin, one per

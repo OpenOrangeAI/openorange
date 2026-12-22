@@ -25,7 +25,8 @@ API_ACTIONS = (
     "agents.read", "agents.chat", "agents.full_access", "agents.dashboard", "agents.create", "agents.update", "agents.delete",
     "agents.access", "agents.credentials", "agents.directory", "agents.peers", "agents.activity",
     "connections.read", "connections.write",
-    "models.read", "models.write", "models.key", "people.read", "people.write", "people.invite", "access.manage",
+    "models.read", "models.write", "models.key", "people.read", "people.write", "people.invite", "people.feedback",
+    "access.manage",
     "credentials.read", "credentials.create", "credentials.revoke", "credentials.manage",
     "billing.read", "billing.write", "services.read", "services.write", "services.use", "settings.read", "settings.write",
     "hosts.read", "hosts.manage", "hosts.vm.read", "hosts.vm.admin", "hosts.routes.manage", "hosts.routes.public",
@@ -275,7 +276,7 @@ def group_grants(grants: Sequence[Permission], held: Sequence[Permission],
 # Areas as view or manage, the dashboard's default over the same exact actions: its areas in its order; the actions
 # that have no effect, which no area offers; what no allow level stands for, root on the Sunport's host, the
 # full-access connector right, model keys of one's own, Sunport health, peer connections, agent activity,
-# and inviting new users, which stay an exact --permission and which a deny of the area's level still stops
+# inviting new users and everyone's problem reports, which stay an exact --permission and which a deny of the area's level still stops
 # (OUTSIDE_LEVELS); the actions a choice of agents limits, VM access on the agent's VM among them; those an allow
 # writes with jobs.create, for the jobs they run as; and what every person holds by role. The shared cases ("areas",
 # "onAgents", "inJobs") keep them equal to the dashboard's.
@@ -285,7 +286,7 @@ PERMISSION_AREAS = ("agents", "environments", "models", "hosts", "jobs", "approv
 AREA_LEVELS = ("view", "manage")
 UNCHECKED = frozenset({"credentials.create", "credentials.revoke"})
 OUTSIDE_LEVELS = frozenset({"sunport.root", "agents.full_access", "models.key", "sunport.observe",
-                            "agents.peers", "agents.activity", "people.invite"})
+                            "agents.peers", "agents.activity", "people.invite", "people.feedback"})
 ON_AGENTS = frozenset({"agents.read", "agents.chat", "agents.full_access", "agents.dashboard", "agents.update", "agents.delete",
                        "agents.access", "agents.credentials", "agents.peers", "agents.activity", "hosts.vm.read", "hosts.vm.admin"})
 IN_JOBS = frozenset({"agents.read", "agents.create", "agents.update", "agents.delete", "agents.access",
