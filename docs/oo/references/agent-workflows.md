@@ -2888,6 +2888,14 @@ key, never as the person; `oo me` says which. In the person's own Terminal,
   no permission modes and runs as installed. A question the agent still asks
   goes to the computer's owner, whose conversation it is. Where the agent's
   own settings turn that mode off, the run ends with `chat_mode_unavailable`.
+- **What else it may do.** What it is given on its page or with
+  `oo permissions add --agent AGENT`: models, Megabrain (never more than its
+  owner may hold), and the Sunport's health from an administrator. To publish an
+  artifact or keep a page in Megabrain it needs `megabrain.write:*`; without it
+  the publish is refused as `megabrain_forbidden`. Only an administrator gives
+  Megabrain to another person's agent. Any other permission is refused as
+  `computer_agent_permission`: whom it reads and messages is its owner's choice
+  below.
 
 The owner chooses in the computer's settings in the chat (**Agents it may
 message**), or with `oo computers`, with their own login (an agent's key has
