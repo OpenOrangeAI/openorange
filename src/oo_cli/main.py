@@ -293,7 +293,8 @@ def build_parser() -> argparse.ArgumentParser:
     auth_commands.add_parser("status", help="show authenticated identity and permissions", parents=[connection],
                              description="Show the Sunport, by its name and address, the identity and permissions "
                                          "this CLI acts with, and where its credential comes from: agent, file or "
-                                         "keychain, with the profile it is saved under.")
+                                         "keychain, with the profile it is saved under. In an agent's run, also the "
+                                         "chat it works in and that chat's mode: read_only or full_access.")
     use = auth_commands.add_parser("use", help="list the saved logins, or make one current", description=(
         "Without NAME, list the saved logins (profiles) as JSON: each one's name, Sunport and storage, and the "
         "connected agent it is for, if any, with the current one. With NAME, save that profile as the default. "

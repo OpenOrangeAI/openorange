@@ -268,22 +268,24 @@ can answer. Clem, side bots, connected agents, Devin, agents on personal
 computers, agents on their owner's own plan and agents with **Per person**
 files cannot answer. These limits apply only to questions through Agent trust.
 
-`levels` in `oo workloads list` says what each agent offers. With
-`answers_only` (the default) it answers from its instructions, the web and
-OpenOrange docs. With `full_access` it does everything it does for its own
-people: runs commands, reads and changes its files and notes, and uses its
-accounts. An agent whose runtime can't limit a task, such as Claude Code or
-Codex, offers only `full_access`. Never choose it for someone: tell them what
-it allows and let the administrator name the agent. What the agent changed
-meanwhile stays after it is taken back.
+`levels` in `oo workloads list` says what each agent offers. With `read`
+(the default) it reads its own files and notes, its memory included, to
+answer, and uses the web and OpenOrange docs; a Claude Code agent reads only
+its files. It never opens a dot file or folder, runs no other commands,
+changes nothing, uses none of its keys or accounts and messages no other
+agent. With `full_access` it does everything it does for
+its own people: runs commands, reads and changes its files and notes, and
+uses its accounts. An agent whose runtime can't limit a task to reading, such
+as Codex, offers only `full_access`. Never choose it for someone: tell them
+what it allows and let the administrator name the agent. What the agent
+changed meanwhile stays after it is taken back.
 
-Before granting `answers_only`, review the recipient's instructions (`SOUL.md`) and
-identity (`IDENTITY.md`). Replies can reflect both. Keep secrets out of them.
-OpenOrange omits `MEMORY.md`, `USER.md`, `AGENTS.md` (including tool notes
-moved there) and `TOOLS.md` from the prompt. Active Memory skips questions
-from another Sunport or service. If the OpenOrange plugin on the recipient's VM
-cannot prepare the prompt, the task stops before reaching the model.
-Ask the receiving administrator to update OpenOrange on that VM.
+Before granting `read`, review what the recipient keeps in its workspace:
+anything there but dot files and folders can reach a reply. Keep keys and
+passwords in OpenOrange secrets, not in files. A reply attaches only files the
+agent wrote for it. Active Memory skips questions from another Sunport or
+service. If the OpenOrange plugin on the recipient's VM hasn't updated for
+`read` yet, the task stops before reaching the model until it has.
 
 ```sh
 oo workloads bind NAME --identity agent.json --agent RECEIVING_AGENT_ID
@@ -1010,7 +1012,12 @@ A key with chosen permissions does only those, even for what is its person's
 own: approvals, linked computers and web chat key fields answer
 `full_identity_required`, group chats need `agents.chat` on every agent
 (`agents.read` only reads them), problem reports need `people.feedback`, and such a key doesn't
-rotate itself. Use the person's own `oo auth login` for those.
+rotate itself. Use the person's own `oo auth login` for those. A turn such a key
+starts, Clem's or another agent's, does no more for the person than the key, and
+doesn't find their web chats. Clem makes no change there that takes the person's
+own yes, such as giving someone access, and opens no approval card. Another
+agent acts as itself there: a problem report it sends is its own, and it can't
+rename itself or ask for Sunport limits on the person's word.
 
 Login-authority changes require unrestricted credentials: a narrow key cannot
 manufacture a less restricted login. `oo profile password` asks for the current

@@ -297,7 +297,9 @@ keep your local sign-in. To use your own agent's connection, you need
 `agents.chat` and `agents.peers` on `agents/LOCAL_AGENT_ID`. Your sign-in
 has both by default. A key limited to chat cannot use the connection.
 A connected agent uses its own approved connections. A managed agent can
-use them in a private web chat with its owner in full access mode.
+use them in a private web chat with its owner in full access mode. That
+includes one the owner began in the agent's own OpenClaw dashboard, for a
+message they send from web chat, never one typed in that dashboard.
 
 `oo peers list` pairs each local agent you can use
 with its approved destination. Use that exact pair for the whole conversation.
@@ -323,12 +325,31 @@ Through MCP the same steps are `list_peers`, `list_peer_agents`, `ask_peer_agent
 and `get_peer_result`.
 
 Keep each message within 32,000 characters.
-If the local Sunport denies access (`peer_forbidden`), check the pair in
-`oo peers list`. The other Sunport can refuse a request (`peer_refused`) if
-access has changed or the connection already has eight unfinished tasks.
+When there is no connection to use, `oo peers list` returns an empty `peers`
+with a `reason` and a `message` that says why and what the person can do.
+Tell the person that message instead of guessing. A request the local
+Sunport denies (`peer_forbidden`) carries the same. A managed agent outside
+its owner's private chat in full access mode gets `private_full_access_chat`,
+and one in someone else's chat with it gets `owner_only`. `oo auth status`
+shows this chat's mode in `chat.mode`; full access alone isn't enough, as the
+chat must also be the owner's own private one.
+The other Sunport can refuse a request (`peer_refused`) if access has changed
+or the connection already has eight unfinished tasks. With the reason
+`thread_not_found`, it no longer shows that conversation to this connection,
+for example after the Sunports were connected again: ask again without
+`--thread` to start a new one.
 A failed response (`peer_unavailable` or
 `peer_invalid_response`) can follow delivery. Don't resend without checking
 with the recipient. Report a failed task (`peer_task_failed`) to the person.
+When the other Sunport's agent failed for a known cause, its `reason` and
+`message` say why: a spending limit or balance used up (`remote_budget`,
+`remote_balance`), a model that declined, isn't available to it or can't be
+reached (`remote_model_refused`, `remote_model_unavailable`,
+`remote_model_unreachable`), its time limit (`remote_timeout`), a restart
+(`remote_restarted`). An agent that couldn't start refuses the request
+instead (`peer_refused` with `remote_not_running`): ask again in a few minutes.
+After a time limit or a restart, ask in the same conversation what it already
+did before asking again.
 
 ## Agent cards
 

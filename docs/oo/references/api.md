@@ -55,7 +55,11 @@ agent's, a secret or where one is kept; the only people they name are its
 owner and those its chat apps let in. So does the credential a person's turn gives the
 agent's commands, which otherwise acts within that person and the agent. A
 person's key gets `agent_credential_required` from `oo me`; `oo auth status`
-shows a person's identity and permissions.
+shows a person's identity and permissions. In an agent's run, `oo auth status`
+and MCP `whoami` also name the chat it works in (`chat.thread_id`, null for a
+chat app's direct message) and the mode the run has there (`chat.mode`:
+`read_only` or `full_access`). A run with no chat of its own, such as a relayed
+message's, shows no `chat`.
 
 A missing, revoked or wrong-Sunport credential fails closed. A permission
 failure requires an administrator to adjust the caller's grants. Do not switch
@@ -813,7 +817,9 @@ Credentials created by the CLI require an explicit protected output file.
 
 [Asking across Sunports](agent-workflows.md) uses the
 local API. `GET /api/v1/peers` lists the caller's approved connections in
-`peers`. Send one pair's `local_agent_id` and `origin`
+`peers`. With none to use, `reason` names why and `message` says it in words,
+with what the person can do. A `peer_forbidden` refusal carries both too.
+Send one pair's `local_agent_id` and `origin`
 unchanged in each JSON request.
 
 - `POST /api/v1/peers/agents` lists the remote agents shared with that identity.
@@ -822,6 +828,13 @@ unchanged in each JSON request.
 - `POST /api/v1/peers/result` takes the pair and the returned `agent_id`,
   `thread_id` and `run_id`. Both task calls return those IDs, `status`
   (`running` or `completed`) and the `answer` when one was written.
+- A `peer_refused` ask with `reason` `thread_not_found` names a conversation
+  the other Sunport no longer shows this connection. Leave out `thread_id` to
+  start a new one.
+- A failed task (`peer_task_failed`, or `peer_refused` when it never started)
+  carries a `reason` starting `remote_` and its `message` when the other
+  Sunport's agent failed for a known cause. The other Sunport's own words are
+  never passed on.
 
 For [shared knowledge](megabrain.md), send
 the same pair. Each response identifies the other Sunport by its `origin`.

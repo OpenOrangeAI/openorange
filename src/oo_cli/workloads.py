@@ -24,7 +24,7 @@ def add_parsers(groups, connection) -> None:
     commands.add_parser("list", parents=[connection], help="show public identities and connections visible with agents.read",
                         description="Show public identities, connections and agents visible with agents.read. "
                                     "Use canReceive to choose recipients for an outside agent, and levels for how far "
-                                    "each can work for it: answers_only or full_access. Both apply only to incoming "
+                                    "each can work for it: read or full_access. Both apply only to incoming "
                                     "questions. Each binding's recipients show the level it has on each agent now, "
                                     "and chat: false where it holds full access but may not ask that agent.")
     provider = commands.add_parser("provider", parents=[connection], help="show this Sunport's public identity")
@@ -49,14 +49,17 @@ def add_parsers(groups, connection) -> None:
                                description="Connect an outside agent by its verified public identity. You must be able "
                                            "to delegate agents.read and agents.chat for each agent it can ask. "
                                            "Choose active agents on this Sunport with Files set to Shared. "
-                                           "They can search the web and consult OpenOrange docs. Replies can reflect "
-                                           "SOUL.md and IDENTITY.md. Keep secrets out of both files. With --full-access "
-                                           "an agent can do everything for the outside agent that it does for you: run "
-                                           "commands, read its files and notes, and use its accounts.")
+                                           "At read, the default, an agent reads its own files and notes to answer, "
+                                           "never a dot file or folder, and searches the web and OpenOrange docs (a "
+                                           "Claude Code agent reads only its files). It runs no other commands, "
+                                           "changes nothing and uses none of its keys or accounts. "
+                                           "Keep secrets out of its files. With --full-access an agent can do "
+                                           "everything for the outside agent that it does for you: run commands, "
+                                           "change its files and notes, and use its accounts.")
     bind.add_argument("name", metavar="NAME", help="name for this agent on your Sunport")
     bind.add_argument("--identity", metavar="FILE", required=True, help="public identity JSON from the sending administrator")
     bind.add_argument("--agent", metavar="AGENT_ID", action="append", default=[],
-                      help="choose an ID with answers_only among its levels in oo workloads list. "
+                      help="choose an ID with read among its levels in oo workloads list. "
                            "Repeat to allow more. Omit to allow none.")
     bind.add_argument("--full-access", metavar="AGENT_ID", action="append", default=[],
                       help="let it work with full access on this agent, which has full_access among its levels. Needs "
