@@ -232,11 +232,12 @@ def build_parser() -> argparse.ArgumentParser:
     # the one line that tells them. Its parser takes no options, so even --help is only an argument here.
     groups.add_parser("guide", add_help=False, prefix_chars="+", description="Renamed: use oo skill.") \
         .add_argument("rest", nargs="*", help="ignored")
-    start = groups.add_parser("start", help="start a ready trial Sunport without browser sign-in", parents=[connection],
-                              description="Connect to a prepared personal trial and its task agent, with no account yet. An "
-                                          "existing connection is reused. Retrying resumes the same trial. Trial availability "
-                                          "and expiry are set by OpenOrange. oo claim keeps the trial and its work under your "
-                                          "account.", epilog=(
+    start = groups.add_parser("start", help="start a trial Sunport without an account (not offered right now)", parents=[connection],
+                              description="Trials without an account aren't offered right now: sign up at "
+                                          "https://app.openorange.ai/sign-up, then run oo login. When they are offered, oo start "
+                                          "connects to a prepared personal trial and its task agent. An existing connection is "
+                                          "reused. Retrying resumes the same trial. OpenOrange sets when it expires. oo claim "
+                                          "keeps the trial and its work under your account.", epilog=(
                                   "examples:\n"
                                   "  oo start\n"
                                   "  oo start --name trial\n"

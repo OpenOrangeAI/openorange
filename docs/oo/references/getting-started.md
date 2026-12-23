@@ -39,7 +39,7 @@ by this guide, replace `sunport.example` below with that Sunport's HTTPS
 origin. uv installs Python if needed and creates the `oo` command:
 
 ```sh
-uv tool install --python 3.14 https://sunport.example/cli/oo_cli-1.126.43-py3-none-any.whl
+uv tool install --python 3.14 https://sunport.example/cli/oo_cli-1.126.44-py3-none-any.whl
 ```
 
 Use `uv tool update-shell` if `oo` is not on PATH. Read the guide served by that
@@ -64,9 +64,10 @@ oo with arguments right after, as `sh -s -- …` does, pass them to its script b
 CLI 1.3 or later; for an older client, install the Sunport's matching download.
 An oo from before `oo skill` has `oo guide` in its place.
 
-For a user starting a new trial, CLI 1.8 or later offers `oo start`. It connects
-to a ready Sunport without browser sign-in and returns the available agent
-and trial expiry. Continue the user's original task with that agent. Retry the
+Trials without an account aren't offered right now: a new user signs up at
+https://app.openorange.ai/sign-up, then you run `oo login`. When they are
+offered, `oo start` (CLI 1.8 or later) connects to a ready Sunport without
+browser sign-in and returns the available agent and trial expiry. Continue the user's original task with that agent. Retry the
 same command after an interrupted connection; keep its saved identity. If a
 Sunport is already connected, it is reused. If trials are unavailable, report
 that result instead of repeatedly requesting another Sunport. This command

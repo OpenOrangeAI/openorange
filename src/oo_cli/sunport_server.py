@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 from datetime import datetime, timedelta, timezone
+from time import sleep
 
 from . import jobs
 from .errors import CliError
@@ -16,7 +17,7 @@ def add_parsers(commands, connection, wait_options) -> None:
             "hour; the maximum window is 6 hours. The command submits a job and follows it to its end."))
         if view not in ("storage", "properties"):
             command.add_argument("--since", default="1h", metavar="1h|30m|ISO", help="window start (default: 1h ago)")
-            command.add_argument("--until", metavar="ISO", help="window end (default: now)")
+            command.add_argument("--until", metavar="ISO", help="window end (defaults to the next whole second, which oo waits for)")
         if view != "storage":
             command.add_argument("--service", action="append", help="agent:<id> reads its VM; logs accepts main-server services; properties accepts jobs/updater/clem; repeat to narrow")
         if view == "logs":
@@ -37,12 +38,22 @@ def timestamp(value: str) -> datetime:
 def run(args, credential) -> int:
     params = {"view": args.sunport_command}
     if args.sunport_command not in ("storage", "properties"):
-        until = timestamp(args.until) if args.until else datetime.now(timezone.utc).replace(microsecond=0)
+        max_window = timedelta(hours=6)
+        if args.until:
+            until = timestamp(args.until)
+        else:
+            now = datetime.now(timezone.utc)
+            current_second = now.replace(microsecond=0)
+            until = current_second + timedelta(seconds=1)
         relative = re.fullmatch(r"([0-9]+)([hm])", args.since)
         since = (until - timedelta(**{"hours" if relative[2] == "h" else "minutes": int(relative[1])})
                  if relative else timestamp(args.since))
-        if not timedelta(0) <= until - since <= timedelta(hours=6):
+        if not args.until and not relative and current_second - since <= max_window < until - since:
+            until = since + max_window
+        if not timedelta(0) <= until - since <= max_window:
             raise CliError("invalid_arguments", "The window must be ordered and at most 6 hours.")
+        if not args.until and until > now:
+            sleep((until - now).total_seconds())
         params.update(since=since.isoformat(timespec="seconds"), until=until.isoformat(timespec="seconds"))
     if args.sunport_command != "storage":
         if args.service:

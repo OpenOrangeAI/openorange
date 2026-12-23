@@ -430,8 +430,9 @@ refresh Backups before retrying: the restore may still finish.
 Account signup and Sunport creation use the OpenOrange App, reached with
 `oo login`. Use `--sunport https://sunport.example` to sign in directly to an
 existing Sunport. For this login flow, the CLI gets its credential directly from
-the Sunport after browser consent; the App never receives it. For a new
-browser-free trial, use `oo start`, then `oo claim` to keep it. A Sunport's API
+the Sunport after browser consent; the App never receives it. Trials
+without an account (`oo start`, then `oo claim` to keep one) aren't offered
+right now. A Sunport's API
 inventory does not create Cloud Sunports.
 
 Audited request content uses POST `/api/v1/requests/:requestId/content` with an
@@ -454,7 +455,7 @@ oo sunport properties --service agent:<id>
 
 Independent diagnostics commands may be queued together; each returns its own bounded result.
 Logs and events default to the last hour. `--since` accepts hours, minutes or an ISO datetime with a time zone;
-`--until` accepts an ISO datetime (default now). The maximum window is six hours. Repeat `--service` to narrow logs.
+`--until` accepts an ISO datetime. When omitted, `oo` waits until the next whole second and uses it as the end of the window. The maximum window is six hours. Repeat `--service` to narrow logs.
 The job reports scrubbed collector entries, caps and dropped body lines; request and response content is never shown,
 regardless of Privacy. Events show restarts/failures and OOMs; storage shows filesystem, database and table names and
 sizes, never rows. Members, group turns and schedules cannot read these. Name the failing service and the lines that

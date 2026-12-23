@@ -5,7 +5,7 @@
 `oo` is the official command-line client and [Agent Skill](https://docs.openorange.ai/for-agents/install-the-openorange-skill) for [OpenOrange](https://openorange.ai).
 Chat with your AI agents, open a shell on their computers, and track spending from your terminal.
 
-[CLI reference](https://docs.openorange.ai/reference/cli/oo) · [Console](https://app.openorange.ai) · [Verify a download](https://github.com/OpenOrangeAI/openorange/blob/v1.126.43/README.md#install) · [Proprietary license](https://github.com/OpenOrangeAI/openorange/blob/v1.126.43/LICENSE)
+[CLI reference](https://docs.openorange.ai/reference/cli/oo) · [Console](https://app.openorange.ai) · [Verify a download](https://github.com/OpenOrangeAI/openorange/blob/v1.126.44/README.md#install) · [Proprietary license](https://github.com/OpenOrangeAI/openorange/blob/v1.126.44/LICENSE)
 
 ## Quick Start
 
@@ -18,25 +18,25 @@ oo agents list
 ```
 
 You'll get a JSON list with the ID, name, and status of each agent you can work with.
-For a trial without browser sign-in, use [`oo start`](https://docs.openorange.ai/reference/cli/start) in place of `oo login`.
+No account yet? [Sign up](https://app.openorange.ai/sign-up) first.
 
 You can also run `npx @openorangeai/openorange --help` without a global install (Node.js 18+ and Python 3.11+).
 
 ## Install
 
 To verify a download, run the Python or Node.js commands below in an empty directory.
-Each checks the SHA-256 checksum from [release v1.126.43](https://github.com/OpenOrangeAI/openorange/releases/tag/v1.126.43) before installing or running `oo`.
+Each checks the SHA-256 checksum from [release v1.126.44](https://github.com/OpenOrangeAI/openorange/releases/tag/v1.126.44) before installing or running `oo`.
 
 ### Python 3.11+ (`uv` or `pip`)
 
 ```bash
-curl -fsSLO https://github.com/OpenOrangeAI/openorange/releases/download/v1.126.43/openorange-1.126.43-py3-none-any.whl &&
-curl -fsSLO https://github.com/OpenOrangeAI/openorange/releases/download/v1.126.43/openorange-1.126.43-py3-none-any.whl.sha256 &&
-shasum -a 256 -c openorange-1.126.43-py3-none-any.whl.sha256 &&
-uv tool install ./openorange-1.126.43-py3-none-any.whl
+curl -fsSLO https://github.com/OpenOrangeAI/openorange/releases/download/v1.126.44/openorange-1.126.44-py3-none-any.whl &&
+curl -fsSLO https://github.com/OpenOrangeAI/openorange/releases/download/v1.126.44/openorange-1.126.44-py3-none-any.whl.sha256 &&
+shasum -a 256 -c openorange-1.126.44-py3-none-any.whl.sha256 &&
+uv tool install ./openorange-1.126.44-py3-none-any.whl
 ```
 
-For `pip` in a virtual environment, replace the last line with `python -m pip install ./openorange-1.126.43-py3-none-any.whl`.
+For `pip` in a virtual environment, replace the last line with `python -m pip install ./openorange-1.126.44-py3-none-any.whl`.
 For the latest version on [PyPI](https://pypi.org/project/openorange/), run `uv tool install openorange` or `python -m pip install openorange`.
 
 ### Node 18+ (`npx` or global npm)
@@ -44,15 +44,15 @@ For the latest version on [PyPI](https://pypi.org/project/openorange/), run `uv 
 The wrapper runs the bundled CLI with Python 3.11+ on your PATH or `OPENORANGE_PYTHON`.
 
 ```bash
-curl -fsSLO https://github.com/OpenOrangeAI/openorange/releases/download/v1.126.43/openorange-1.126.43.tgz &&
-curl -fsSLO https://github.com/OpenOrangeAI/openorange/releases/download/v1.126.43/openorange-1.126.43.tgz.sha256 &&
-shasum -a 256 -c openorange-1.126.43.tgz.sha256 &&
-npx --offline --ignore-scripts --yes --package=./openorange-1.126.43.tgz oo --help
+curl -fsSLO https://github.com/OpenOrangeAI/openorange/releases/download/v1.126.44/openorange-1.126.44.tgz &&
+curl -fsSLO https://github.com/OpenOrangeAI/openorange/releases/download/v1.126.44/openorange-1.126.44.tgz.sha256 &&
+shasum -a 256 -c openorange-1.126.44.tgz.sha256 &&
+npx --offline --ignore-scripts --yes --package=./openorange-1.126.44.tgz oo --help
 ```
 
 For the latest version on [npm](https://www.npmjs.com/package/@openorangeai/openorange), run
 `npm install -g @openorangeai/openorange`. For a global install of the verified
-archive, replace the last line with `npm install --global --offline --ignore-scripts ./openorange-1.126.43.tgz`.
+archive, replace the last line with `npm install --global --offline --ignore-scripts ./openorange-1.126.44.tgz`.
 
 ### Homebrew (latest on macOS and Linux)
 
@@ -79,13 +79,13 @@ Give Claude Code, Codex, Gemini CLI, OpenCode, Pi, and other coding agents the [
 oo skill install
 ```
 
-This installs [`SKILL.md`](https://github.com/OpenOrangeAI/openorange/blob/v1.126.43/SKILL.md) and its [reference guides](https://github.com/OpenOrangeAI/openorange/tree/v1.126.43/docs/oo/references) where your tools read skills. `oo update` keeps those copies in sync.
+This installs [`SKILL.md`](https://github.com/OpenOrangeAI/openorange/blob/v1.126.44/SKILL.md) and its [reference guides](https://github.com/OpenOrangeAI/openorange/tree/v1.126.44/docs/oo/references) where your tools read skills. `oo update` keeps those copies in sync.
 
 ## Common Commands
 
 | Area | Examples |
 | --- | --- |
-| **Sign in & trials** | `oo login`, `oo start`, `oo claim`, `oo auth status` |
+| **Sign in** | `oo login`, `oo auth status` |
 | **Agents & chat** | `oo agents list`, `oo agents directory`, `oo agents ask <agent> "<prompt>"`, `oo agents schedules` |
 | **VMs & terminals** | `oo env list`, `oo env shell <vm>`, `oo env port-forward <vm> 8080:8080`, `oo vm list` |
 | **Models & billing** | `oo models list`, `oo billing balance`, `oo requests list` |
@@ -95,8 +95,8 @@ This installs [`SKILL.md`](https://github.com/OpenOrangeAI/openorange/blob/v1.12
 
 ## Security
 
-`oo` is a thin API client. It contains no host executor, plugin engine, root socket, or independent authorization logic. Your Sunport API authenticates and authorizes requests. See [SECURITY.md](https://github.com/OpenOrangeAI/openorange/blob/v1.126.43/SECURITY.md) for reporting vulnerabilities.
+`oo` is a thin API client. It contains no host executor, plugin engine, root socket, or independent authorization logic. Your Sunport API authenticates and authorizes requests. See [SECURITY.md](https://github.com/OpenOrangeAI/openorange/blob/v1.126.44/SECURITY.md) for reporting vulnerabilities.
 
 ## License
 
-The OpenOrange CLI is [proprietary](https://github.com/OpenOrangeAI/openorange/blob/v1.126.43/LICENSE). Use is subject to the [OpenOrange Terms of Service](https://openorange.ai/terms).
+The OpenOrange CLI is [proprietary](https://github.com/OpenOrangeAI/openorange/blob/v1.126.44/LICENSE). Use is subject to the [OpenOrange Terms of Service](https://openorange.ai/terms).
