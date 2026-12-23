@@ -828,6 +828,9 @@ unchanged in each JSON request.
 - `POST /api/v1/peers/result` takes the pair and the returned `agent_id`,
   `thread_id` and `run_id`. Both task calls return those IDs, `status`
   (`running` or `completed`) and the `answer` when one was written.
+- In a managed agent's turn in its owner's private chat, a `running` task also carries a `notice`: once
+  that turn ends, the Sunport checks the task itself and posts how it ended in
+  that chat, once ([Asking across Sunports](agent-workflows.md)).
 - A `peer_refused` ask with `reason` `thread_not_found` names a conversation
   the other Sunport no longer shows this connection. Leave out `thread_id` to
   start a new one.

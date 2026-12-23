@@ -324,6 +324,16 @@ asking again. Use `--thread` on a later question to continue that conversation.
 Through MCP the same steps are `list_peers`, `list_peer_agents`, `ask_peer_agent`
 and `get_peer_result`.
 
+In a turn of your owner's private chat, a `running` answer also carries a
+`notice`: if your turn ends first, the Sunport goes on checking that task for
+you and posts how it ended in that chat, once, as an OpenOrange note that starts
+your next turn there. That note holds the other agent's answer, marked as its
+own words, or the plain reason it couldn't answer. Tell the person the task is
+under way; you needn't keep checking. The Sunport stops after 24 hours, when the
+connection is removed or changed, or when the other Sunport refuses, and its
+note says so. A Stop of your turn ends that too. A later turn that checks the
+same task takes it over.
+
 Keep each message within 32,000 characters.
 When there is no connection to use, `oo peers list` returns an empty `peers`
 with a `reason` and a `message` that says why and what the person can do.
