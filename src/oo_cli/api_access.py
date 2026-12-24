@@ -112,7 +112,10 @@ def add_parsers(groups, connection):
         "health). It has none until an administrator gives it, and only an administrator may.\n\n"
         "People change permissions. The one agent that may is Clem, for the person who asked it: it "
         "changes them as that person, with their own permissions, and some changes wait for an "
-        "administrator's click."), epilog=(
+        "administrator's click. Any other agent, told by the person in their own chat with it to give someone "
+        "Chat with one agent (--user NAME --access chat --agents ID) or sign-in at one app (--user NAME --permission "
+        "services.use:services/HOSTNAME), asks: exit 3, and that person answers a card, or the administrators do "
+        "where that person may not give it. Nothing is given before a yes there."), epilog=(
         "examples:\n"
         "  oo permissions list --agent research\n"
         "  oo permissions add --agent research --access chat --agents support\n"
@@ -398,6 +401,56 @@ def permissions_list(client: Client, args) -> int:
 
 
 def permissions_add(client: Client, args) -> int:
+    try:
+        return _permissions_add(client, args)
+    except transport.RequestFailure as exc:
+        body = exc.details.get("body")
+        if exc.code != "api_forbidden" or not isinstance(body, dict) or body.get("error") not in person_access.GIVEN_BY_PEOPLE \
+                or not _by_agent(client):
+            raise
+        return person_access.ask_for_another(args, exc, _askable(client, args), _in_words(args))
+
+
+def _by_agent(client: Client) -> bool:
+    """Whether an agent's credential runs this; a person's refusal stays as it is."""
+    try:
+        return (client.me().get("principal") or {}).get("kind") == "agent"
+    except transport.RequestFailure:
+        return False
+
+
+def _askable(client: Client, args) -> list | None:
+    """What an agent asks for instead of giving it: Chat with the agents named, or the exact permissions. The Sunport says
+    which of those may be asked for."""
+    if not args.user or args.effect != "allow" or args.areas:
+        return None
+    if args.permission:
+        return _exact_list(args)
+    if args.access != "chat" or not args.agents:
+        return None
+    try:
+        agents = _agents(client)
+    except transport.RequestFailure:
+        agents = []
+    asked = []
+    for name in filter(None, (item.strip() for item in args.agents.split(","))):
+        found = [agent["id"] for agent in agents if name == agent["id"]] or \
+            [agent["id"] for agent in agents if name.casefold() == str(agent["name"]).casefold()]
+        # One it can't see goes as written: the card says when there is no such agent.
+        asked += [{"action": action, "resource": f"agents/{found[0] if len(found) == 1 else name}"}
+                  for action in ("agents.read", "agents.chat")]
+    return asked
+
+
+def _in_words(args) -> str:
+    """The change as a person would ask Clem for it."""
+    kind = next(kind for kind in PERMISSION_TARGETS if getattr(args, kind, None))
+    whom = getattr(args, kind) if kind == "user" else f"the {kind} {getattr(args, kind)}"
+    what = ", ".join([*args.areas, *(args.permission or []), *([f"{args.access} access"] if args.access else [])])
+    return f"{'Give' if args.effect == 'allow' else 'Deny'} {whom} {what}{f' on {args.agents}' if args.agents else ''}"
+
+
+def _permissions_add(client: Client, args) -> int:
     levels = _area_levels(args)
     permissions = _exact_list(args, args.effect, areas=bool(levels))
     if permissions is None and not levels and not args.access:

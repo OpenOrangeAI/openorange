@@ -542,17 +542,17 @@ unsupported observations may retain last-known values: label them as stale and
 include the successful-read time when relevant. Model-default changes may apply
 to new sessions while existing sessions keep their selected model.
 
-For a model on your own Aion Labs or Entrim account, look up the exact
-model ID with `oo models catalog --query provider=aion-labs` or
-`oo models catalog --query provider=entrim-ai`. These lookups use a public
-list and send no key. Check for `catalog.source` of `aion_labs` or `entrim`,
+For a model on your own Aion Labs, Entrim or NEAR AI account, look up the exact
+model ID with `oo models catalog --query provider=PROVIDER`, where `PROVIDER`
+is `aion-labs`, `entrim-ai` or `near-ai`. These lookups use a public list and
+send no key. Check for `catalog.source` of `aion_labs`, `entrim` or `near_ai`,
 `ready` or `partial` status and a matching provider and model. An installed
 snapshot for these filters means the Sunport needs an update first.
 A person adds their provider key privately. Entrim
 bills that account and may keep a cache derived from requests for up to
 seven days by default. Ask the person to check Entrim's data terms.
 
-For either provider, `oo models create --json @model.json` takes a separate
+For any of them, `oo models create --json @model.json` takes a separate
 local alias and the named credential. For example, if the person has added
 an Entrim key named `entrim-main`, the file can contain
 
@@ -566,9 +566,9 @@ A catalog refresh or a key rotation leaves the saved rates in place.
 Before updating, use **Manage providers** → **Review rates** or compare
 `oo models list` with the provider's catalog above. Match the exact
 `route_params.model` to `model_key` on the same provider. A model with
-`-Uncensored` in its ID is a separate listing. Compare input, cached input
-and output costs per token in `route_params` and the two token limits in
-`model_info`. The dashboard shows costs per million tokens.
+`-Uncensored` or `-abliterated` in its ID is a separate listing. Compare
+input, cached input and output costs per token in `route_params` and the two
+token limits in `model_info`. The dashboard shows costs per million tokens.
 
 To apply current settings, put `{"route_params":{}}` in `change.json`.
 Run `oo models update MODEL_ID --json @change.json` with the

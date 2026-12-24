@@ -5,6 +5,10 @@ needs and that person doesn't, the Sunport refuses it as person_permission_requi
 oo then asks for exactly that (POST /api/v1/permission-requests): every administrator gets a card, and the one who
 approves it gives it. Asking gives nothing. It prints one line the agent can pass on, and exits 3: the command waits
 for a person, and runs once they ask for it again after it is given. One already decided today and not given exits 1.
+
+An agent that gives someone else access (oo permissions add) is always refused: a person gives it. For Chat with one
+agent, or sign-in at one app, oo asks for that instead, for the person whose own chat it is (ask_for_another): they get a
+card, or the administrators do where they may not give it. For anything more, it says what that person can send Clem.
 """
 
 from __future__ import annotations
@@ -15,6 +19,10 @@ import sys
 from . import auth, transport
 
 REFUSAL = "person_permission_required"
+
+
+# Refusals of an agent that changes someone's permissions: its own lack, its person's, or that only people do it.
+GIVEN_BY_PEOPLE = {"permission_denied", "user_credential_required", REFUSAL}
 
 
 def _body(exc: transport.RequestFailure) -> dict | None:
@@ -48,3 +56,31 @@ def ask(args, exc: transport.RequestFailure) -> int | None:
                                 "person": asked.get("person"), "permissions": asked.get("permissions"),
                                 "administrators": asked.get("administrators")}}, ensure_ascii=True), file=sys.stderr)
     return 3 if waiting else 1
+
+
+def ask_for_another(args, exc: transport.RequestFailure, permissions: list | None, change: str) -> int:
+    """Asks for what an agent may not give itself, and says so: exit 3. Where it can't be asked so (PERMISSIONS None, or
+    the Sunport says so), the refusal with the CHANGE the person can send Clem in their own chat, or why: exit 1."""
+    credential = args.resolved_credential
+    refused = None
+    if permissions:
+        try:
+            asked = auth.request(credential.origin, "POST", "/api/v1/permission-requests", token=credential.token,
+                                 body={"person": args.user, "permissions": permissions})
+        except transport.RequestFailure as failed:
+            answer = failed.details.get("body")
+            refused = answer if isinstance(answer, dict) else {"error": failed.code}
+        else:
+            print(json.dumps({"error": {"code": "access_requested", "message": asked.get("message"),
+                                        "person": asked.get("person"), "permissions": asked.get("permissions")}},
+                             ensure_ascii=True), file=sys.stderr)
+            return 3
+    # An older Sunport takes no `person`: invalid_request.
+    if refused is None or refused.get("error") in {"access_not_askable", "invalid_request"}:
+        message = ("Only a person changes someone's permissions. Ask the person you are talking with to send Clem this, in "
+                   f"their own chat with it: {json.dumps(change, ensure_ascii=False)}")
+    else:
+        message = refused.get("message")
+    print(json.dumps({"error": {**exc.details.get("body", {}), "code": exc.code, "message": message,
+                                **({"request_failed": refused} if refused else {})}}, ensure_ascii=True), file=sys.stderr)
+    return 1

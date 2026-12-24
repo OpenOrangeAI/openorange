@@ -159,11 +159,13 @@ may rename a conversation may archive or delete it, and both ask first (`--yes`
 once the person confirmed it).
 
 A person's direct messages with an agent on a chat app (iMessage, Telegram,
-Slack, Discord, Mattermost), Clem's too, are a conversation of theirs in the
-dashboard's Chat once their account there is linked to them, named after the
-app, with the files they sent. Only they see it, as their web chat: not an
-administrator, and not a key, so `oo chat list` doesn't list it. Its `channel`
-is the app (`imessage`, `telegram`, …; `null` on any other conversation). It is
+Slack, Discord, Mattermost), Clem's and an OpenClaw side bot's too, are a
+conversation of theirs in the dashboard's Chat once their account there is
+linked to them, named after the app, with the files they sent. Only they see
+it, as their web chat: not an administrator, and not a key. `oo chat list`
+lists it for them signed in with `oo auth login`. A deny on its agent, or on the
+side bot it is with, hides it until the deny is taken off. Its `channel` is the
+app (`imessage`, `telegram`, …; `null` on any other conversation). It is
 answered in the app: browser mutations (including sends, rename and delete) are
 refused (`409 channel_conversation_read_only`). Adoption requires the gateway's
 original channel creator and the current account link; a conversation begun
