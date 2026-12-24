@@ -345,6 +345,20 @@ after 10 minutes without the helper's input. Asking again answers the open ask
 nobody helps yet: your tool with `withdraw: true`, or `oo agents browser done`. Without a live view the ask is refused (`agent_screen_not_ready`):
 ask the person to do it themselves, still never for a password or code in chat.
 
+When only a website's "are you human" check (a CAPTCHA) is in the way, add
+`--check`. People may have chosen not to be asked about those: then it returns
+`agent_browser_check_help_off`, so close that page and take another way,
+without asking in chat. `oo agents browser status` with your own ID says so
+too. Your owner with settings access and the administrators choose it for you,
+and the Sunport's settings for every agent without its own choice; you can't:
+
+```sh
+oo agents browser needs-person nova --reason "Pass the check on the search page" --check
+oo agents browser check-help nova
+oo agents browser check-help nova --off
+oo agents browser check-help nova --default
+```
+
 Your browser stays open between your runs, with its tabs and logins: leave
 them open. Your owner and the administrators watch the tab in front on your
 screen and click and type in it, with your logins. When they mean the page on

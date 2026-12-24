@@ -37,6 +37,7 @@ BEHAVIOR_SETTINGS = "/sunport-behavior-settings"
 BEHAVIOR_SWITCHES = (
     ("agent-messaging", "agentMessaging", "agent messaging"),
     ("scheduled-tool-runs", "scheduledToolRuns", "scheduled runs with web tools"),
+    ("browser-check-help", "browserCheckHelp", "asking people to pass websites' checks (CAPTCHAs)"),
 )
 DATA_SHARING = "/data-sharing"
 KEY_CUSTODY = "/key-custody"
@@ -255,9 +256,11 @@ def add_parsers(groups, connection, wait_options) -> None:
     archive.add_argument("--secret-access-key-file", metavar="FILE",
                          help="a file with the bucket's secret access key, or - for stdin")
     for command, key, label in BEHAVIOR_SWITCHES:
+        # The host forces the other two only.
+        forced = ("" if key == "browserCheckHelp" else
+                  "An active override is forced by the host and makes the saved setting read-only. ")
         switch = commands.add_parser(command, parents=[connection], help=f"whether the Sunport allows {label}",
-                                     description=f"Read or change whether this Sunport allows {label}. "
-                                     "An active override is forced by the host and makes the saved setting read-only. "
+                                     description=f"Read or change whether this Sunport allows {label}. {forced}"
                                      "Reading needs settings.read and changing needs settings.write.")
         switch.add_argument("--set", dest="enabled", choices=("on", "off"), help=f"turn {label} on or off")
         switch.set_defaults(behavior_key=key)

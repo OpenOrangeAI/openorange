@@ -69,6 +69,7 @@ oo sunport privacy --spend-log-retention 180d
 oo sunport archive
 oo sunport agent-messaging --set off
 oo sunport scheduled-tool-runs --set off
+oo sunport browser-check-help --set off
 oo sunport data-sharing --ai-triage on
 oo sunport keys --export recovery.json
 oo sunport megabrain on

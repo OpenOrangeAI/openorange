@@ -1027,6 +1027,9 @@ def browser_state(agent: str, state: dict) -> list[str]:
                 how = (ASK_ENDED[outcome].format(by=printable(ended.get("by") or "someone")) if outcome in ASK_ENDED
                        else printable(outcome))
                 lines.append(f"Your last ask ended at {ended.get('at')}: {how}.")
+        if isinstance(state.get("checkHelp"), bool):
+            lines.append("People may be asked to pass websites' checks for you (needs-person --check)." if state["checkHelp"]
+                         else "People aren't asked to pass websites' checks for you: take another way there.")
         if isinstance(state.get("browserMemory"), dict):
             lines.extend(memory_state(agent, state["browserMemory"], itself=True))
         return lines
@@ -1078,9 +1081,19 @@ def browser_state(agent: str, state: dict) -> list[str]:
         lines.append(f"{agent} isn't asking for a person.")
     if isinstance(state.get("proxy"), dict):
         lines.extend(proxy_state(agent, state["proxy"], access.get("proxy") is True))
+    if isinstance(state.get("checkHelp"), dict):
+        lines.append(check_help_state(agent, state["checkHelp"]))
     if isinstance(state.get("browserMemory"), dict):
         lines.extend(memory_state(agent, state["browserMemory"], change=access.get("desktop") is True))
     return lines
+
+
+def check_help_state(agent: str, choice: dict) -> str:
+    """Whether the agent asks people to pass websites' checks, and whether that is its own choice or its Sunport's."""
+    source = ("as this Sunport does" if choice.get("own") is None
+              else f"set for it; this Sunport's agents {'do' if choice.get('sunport') is True else 'do not'}")
+    return (f"{agent} {'asks' if choice.get('enabled') is True else 'does not ask'} people to pass websites' checks "
+            f"(CAPTCHAs): {source}.")
 
 
 MEMORY_LIMIT_SOURCE = {"set": "set for it", "env": "set on its VM", "auto": "the default, 65% of its VM's memory"}
@@ -1253,7 +1266,8 @@ def browser(args, credential) -> int:
         if not reason or len(reason) > 500:
             raise CliError("invalid_arguments", "Give a reason of at most 500 characters.")
         result = browsers._call(credential, "POST", agent_path(agent, "/browser/needs-person"),
-                                {"reason": reason, **({"url": args.page} if args.page else {})})
+                                {"reason": reason, **({"url": args.page} if args.page else {}),
+                                 **({"check": True} if args.check else {})})
         # The panel in the agent's chat, where the person helps.
         result["link"] = dashboard_link(credential, result.get("link"))
         request = result.get("request") if isinstance(result.get("request"), dict) else {}
@@ -1295,6 +1309,15 @@ def browser(args, credential) -> int:
             # A Sunport from before the exit proxy doesn't say.
             said = (proxy_state(agent, result["proxy"], access.get("proxy") is True) if isinstance(result.get("proxy"), dict)
                     else [f"This Sunport doesn't say where {agent}'s browser goes out: it has no exit proxy setting yet."])
+    elif command == "check-help":
+        if args.choice is None:
+            result = browsers._call(credential, "GET", agent_path(agent, "/browser"))
+        else:
+            result = browsers._call(credential, "PUT", agent_path(agent, "/browser/check-help"),
+                                    {"enabled": {"on": True, "off": False, "default": None}[args.choice]})
+        said = ([check_help_state(agent, result["checkHelp"])] if isinstance(result.get("checkHelp"), dict)
+                else browser_state(agent, result) if isinstance(result.get("checkHelp"), bool)
+                else [f"This Sunport doesn't say whether {agent} asks people to pass websites' checks: it has no such setting yet."])
     elif command == "memory":
         if args.limit is None:
             result = browsers._call(credential, "GET", agent_path(agent, "/browser?browser=1"))
@@ -2274,7 +2297,10 @@ def add_parsers(commands, connection, wait_options) -> None:
         "agent's secrets, named with --username-secret and --password-secret (oo secrets set them first); a SOCKS proxy "
         "takes none. The browser starts again on it once it's idle, keeping its logins; --off takes it away. Its owner "
         "with settings access and the administrators set it (hosts.vm.admin on the agent); without a flag, proxy prints "
-        "it."), epilog=(
+        "it.\n\n"
+        "check-help says whether the agent asks people to pass a website's \"are you human\" check (a CAPTCHA). Off, it "
+        "closes that page and takes another way; it still asks for a sign-in, a code or a payment. Its own choice wins "
+        "over the Sunport's (oo sunport browser-check-help), and the same people set it."), epilog=(
         "examples:\n"
         "  oo agents browser status nova\n"
         "  oo agents browser engine nova lightpanda\n"
@@ -2284,7 +2310,8 @@ def add_parsers(commands, connection, wait_options) -> None:
         "  oo agents browser proxy nova --server socks5://127.0.0.1:1080\n"
         "  oo agents browser proxy nova --server http://proxy.example.com:3128 --username-secret PROXY_USER "
         "--password-secret PROXY_PASSWORD\n"
-        "  oo agents browser proxy nova --off"))
+        "  oo agents browser proxy nova --off\n"
+        "  oo agents browser check-help nova --off"))
     browser_commands = browsing.add_subparsers(dest="browser_command")
     status = browser_commands.add_parser("status", parents=[connection],
                                          help="whether the agent's browser is open, what you may do in it, and its ask for a person")
@@ -2298,6 +2325,9 @@ def add_parsers(commands, connection, wait_options) -> None:
     asking = browser_commands.add_parser("needs-person", parents=[connection],
                                          help="as the agent itself, ask for a person in your browser: prints the link to send them")
     asking.add_argument("--reason", required=True, help="what the person should do, at most 500 characters")
+    asking.add_argument("--check", action="store_true",
+                        help="only a website's \"are you human\" check is in the way, not a sign-in, a code or a payment: refused "
+                        "where people aren't asked to pass one")
     done = browser_commands.add_parser("done", parents=[connection],
                                        help="give the agent's browser back after helping, or withdraw your own ask",
                                        description=(
@@ -2320,6 +2350,12 @@ def add_parsers(commands, connection, wait_options) -> None:
     proxying.add_argument("--password-secret", metavar="NAME", help="the agent's secret holding an HTTP proxy's password")
     proxying.add_argument("--bypass", metavar="SITES", help="sites the browser reaches directly instead, comma-separated "
                           "domain names, each covering every name under it: chatgpt.com,openai.com")
+    checking = browser_commands.add_parser("check-help", parents=[connection],
+                                           help="whether the agent asks people to pass websites' checks (CAPTCHAs): print or set it")
+    choice = checking.add_mutually_exclusive_group()
+    for flag, about in (("on", "ask people to pass them"), ("off", "never ask: the agent takes another way"),
+                        ("default", "do as the Sunport does")):
+        choice.add_argument(f"--{flag}", dest="choice", action="store_const", const=flag, help=about)
     remembering = browser_commands.add_parser("memory", parents=[connection],
                                               help="the most memory the agent's browser uses before it restarts: print or set it",
                                               description=(
@@ -2393,7 +2429,7 @@ def add_parsers(commands, connection, wait_options) -> None:
     # --url already names the Sunport, as --sunport does.
     asking.add_argument("--page", help="the http(s) page they act on, if not the one in front")
     opening.add_argument("--page", help="the http(s) page to open in a new tab")
-    for command in (status, asking, done, releasing, opening, proxying, remembering):
+    for command in (status, asking, done, releasing, opening, proxying, checking, remembering):
         command.add_argument("agent", metavar="AGENT_ID", help="the agent's ID, from oo agents list")
         command.add_argument("--json", action="store_true", dest="json_output", help="print the Sunport's JSON")
     remembering.add_argument("limit", nargs="?", metavar="MB", help="the limit in MB, or default; without it, prints it")
