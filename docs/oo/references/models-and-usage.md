@@ -134,6 +134,11 @@ creating an agent on one or moving an agent to one: `agents.create`,
 and queue nothing. An agent's model configuration lists them in `notInTrial`.
 Buying credit, any amount, unlocks them all.
 
+In some regions a Sunport has fewer models. The model lists, `oo` and the
+Sunport's keys then name only those, with one line in the dashboard saying so,
+and buying credit doesn't add others. Such a Sunport may have no model for
+pictures, video or speech, and its agents search memory by words.
+
 Some models are marked **Private** or **Anonymized** by what their provider
 keeps of a request, and some **Uncensored**, as they answer without refusing.
 An agent's model configuration has them in `privacy` and `uncensored`.
