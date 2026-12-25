@@ -26,7 +26,7 @@ ROUTES = {"artifacts": "/api/v1/artifacts"}
 WHO = {"me": "owner", "link": "link"}
 # An artifact by its ID, its megabrain:source/ reference, or its link: the source's ID at the end.
 ID = re.compile(r"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:@[0-9]+)?/?$")
-# Or its shared link, on the page's own host: art-<the ID without dashes>.
+# Or a link an earlier release gave, on the page's own host: art-<the ID without dashes>.
 HOST = re.compile(r"^art-([0-9a-f]{8})([0-9a-f]{4})([0-9a-f]{4})([0-9a-f]{4})([0-9a-f]{12})\.")
 
 
@@ -144,8 +144,9 @@ def add_parsers(groups, connection) -> None:
                                 description="Set who may open the artifact: me (its owner: you, or the person you "
                                             "work for, and their agents) or link (anyone who has the link, without "
                                             "an account; only its owner finds it in Megabrain). It prints the artifact "
-                                            "with its link to post. Setting me ends the link at once, and sharing again "
-                                            "makes a new one. A page shared with a "
+                                            "with its link to post: its page's address, which opens for anyone while "
+                                            "it's shared. Setting me ends the link at once, and sharing again opens "
+                                            "the same address again. A page shared with a "
                                             "team or everyone before stays so until you set this. People who lose "
                                             "access cannot open or reload it, but a copy already loaded may remain "
                                             "visible. Its owner, or who may change its source, sets it.")

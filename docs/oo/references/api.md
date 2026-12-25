@@ -308,7 +308,9 @@ and permission; those jobs keep working by their own names.
 | `hold` | `agents.update-hold` with `held: true` | `botId`; optional `reason` |
 | `release` | `agents.update-hold` with `held: false` | `botId` |
 
-Changes made through an agent itself stay across updates. `get`, and
+Changes made through an agent itself stay across updates, a model's context
+window (`contextWindow`, `contextTokens`, or Hermes'
+`compression.threshold_tokens`) included. `get`, and
 `GET /api/v1/agents/<agent-id>/config` (`oo agents config get`), return
 `agent_id` and `config_overrides`: the key paths, never values, kept across updates, changed through
 the agent (`changed`), those set aside at an update because the new release

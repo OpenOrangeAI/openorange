@@ -595,8 +595,9 @@ their own with `oo models providers connect NAME`, which prints OpenAI's page
 and a code for them to enter, and it then answers only their own calls. An
 agent's key can't connect one; ask the person. The
 owner of an agent people created may configure its harness itself, such as
-plugins or a provider on their own key: refreshes keep those changes, and
-OpenOrange keeps its protected keys. Clem's own config stays OpenOrange's.
+plugins, a provider on their own key or a model's context window: refreshes
+keep those changes, and OpenOrange keeps its protected keys. Clem's own config
+stays OpenOrange's, but for a model's chat limit (`contextTokens`) set there.
 
 ## Reading usage without inventing prices
 

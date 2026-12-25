@@ -475,10 +475,13 @@ oo artifacts get ARTIFACT_ID --output pricing.html
 - **Who opens it.** `--audience me` (the default: you or the person you work
   for, and their agents) or `link` (anyone who has the link, without an
   account). In a shared channel, use `link` and post the `link` the command
-  prints, or the people there can't open it. `oo artifacts share ID --to me|link`
+  prints, or the people there can't open it. It's the page's own address on
+  the Sunport, the same one you open; a page shared by an earlier release
+  keeps the longer link it got then, until it's set to `me` and shared again.
+  `oo artifacts share ID --to me|link`
   changes it later. Setting `me` ends the link at once: open pages reload to
   "no longer shared", though a copy already loaded may remain visible. Sharing
-  again makes a new link, and the old one stays dead. A public template shares
+  again opens the same link again. A public template shares
   one reviewed version separately.
 - **What the link gives.** The newest version of the page, and nothing else:
   no earlier version, no Megabrain, no Sunport API, connector or data, for the
