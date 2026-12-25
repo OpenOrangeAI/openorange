@@ -206,8 +206,8 @@ peak hours, `price.input_range` or `price.output_range` gives its low and high
 in that order. See `oo models usage --mine` for thresholds and UTC hours.
 On a free trial, a model the trial leaves
 out has `not_in_trial: true`: a message may still choose it, and the closest
-model the trial includes, from the same family where the trial has one, answers
-it; buying credit, any amount, unlocks it. A routing pool also has `routing`, with its
+model the trial includes, from the same family where the trial has one (named
+in `trial_model`), answers it; buying credit, any amount, unlocks it. A routing pool also has `routing`, with its
 type and the `members` it picks from for each new chat. `--search WORDS` keeps the models whose name,
 alias or provider has every word, `--provider PROVIDER` one provider's, and
 `--available true|false` the choosable ones or the others. The answer also has

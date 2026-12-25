@@ -28,6 +28,9 @@ CATALOG_ID = re.compile(r"[a-z][a-z0-9-]{1,30}")
 # An address's first label, and a region, size or node, as the Sunport takes them.
 LABEL = re.compile(r"[a-z](?:[a-z0-9-]{0,46}[a-z0-9])?")
 PLACEMENT = re.compile(r"[a-z0-9-]{1,80}")
+# A region, size or node as oo vm inventory lists it, and a provider.
+CATALOG_PLACE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,79}")
+PROVIDER = re.compile(r"[a-z][a-z0-9_]{0,39}")
 # The routes' own 404s; any other 404 means the Sunport doesn't serve hosted apps yet.
 NOT_FOUND = {"hosted_app_not_found", "hosted_app_unknown", "hosted_app_keeps_no_accounts", "hosted_app_account_not_found",
              "hosted_app_makes_no_tokens", "hosted_app_token_not_found", "oidc_client_not_found", "hosted_app_agent_credentials_disabled",
@@ -88,7 +91,7 @@ def add_parsers(groups, connection) -> None:
     commands.add_parser("catalog", parents=[connection], help="the apps this Sunport can add", description=(
         "Print the apps this Sunport's release can add, as JSON: each with its id, name and what it is, its "
         "version and license, the smallest VM it runs on (size), how people sign in (signIn), whether it has an "
-        "OpenOrange plugin to leave out or not (plugin) and where it can run (providers), without its icon. canAdd says whether you may add one."))
+        "OpenOrange plugin to leave out or not (plugin), without its icon. canAdd says whether you may add one."))
     commands.add_parser("list", parents=[connection], help="the apps added here that you may see, with their status",
                         description=(
         "Print the apps added here that you may see, as JSON: each with its ID, app and label, its status "
@@ -107,10 +110,11 @@ def add_parsers(groups, connection) -> None:
         "with its address.\n\n"
         "An app with an OpenOrange plugin, such as Mattermost's, which shows people their agents and limits in its "
         "chats, runs it unless --no-plugin; oo services mattermost-plugin turns it on or off later.\n\n"
-        "The VM is on OpenOrange capacity, without a public IP; --node puts it on one node. --hetzner puts it on "
-        "Hetzner Cloud instead. The Sunport picks the smallest size the app fits there, unless --size, and "
+        "The VM is on OpenOrange capacity, without a public IP; --node puts it on one node. --provider puts it on "
+        "another provider oo vm inventory lists, in --region there, where a VM takes web traffic itself; one where it "
+        "can't answers hosted_app_provider_unsupported. The Sunport picks the smallest size the app fits there, unless --size, and "
         "answers hosted_app_size_unavailable when none does. Its address is the app's own first label under the "
-        "Sunport's domain, such as git, or that with -2 and on while it is taken, unless --name. On Hetzner, --edge "
+        "Sunport's domain, such as git, or that with -2 and on while it is taken, unless --name. With --provider, --edge "
         "reaches it through one of the Sunport's own edge gateways (oo vm edges list), as the Sunport's web may be, "
         "instead of straight; it is chosen here only. Unless --chosen-only, everyone in the Sunport may sign in."),
         epilog=(
@@ -118,15 +122,17 @@ def add_parsers(groups, connection) -> None:
         "  oo apps add forgejo\n"
         "  oo apps add forgejo --name code --chosen-only\n"
         "  oo apps add forgejo --size standard-4-8-60 --node gra-1\n"
-        "  oo apps add forgejo --hetzner fsn1\n"
-        "  oo apps add mattermost --hetzner fsn1 --edge EDGE_ID\n"
+        "  oo apps add forgejo --provider hetzner_cloud --region fsn1\n"
+        "  oo apps add mattermost --provider hetzner_cloud --region fsn1 --edge EDGE_ID\n"
         "  oo apps add mattermost --no-plugin"))
     adding.add_argument("app", metavar="APP", help="the app, such as forgejo, from oo apps catalog")
     adding.add_argument("--name", metavar="LABEL", help="the address's first label, such as code")
     adding.add_argument("--size", help="the VM's size, such as standard-4-8-60; by default the smallest the app fits")
-    adding.add_argument("--hetzner", metavar="REGION", help="on Hetzner Cloud in this region, such as fsn1")
+    adding.add_argument("--provider", help="on this provider, as oo vm inventory names it, instead of OpenOrange capacity")
+    adding.add_argument("--region", help="with --provider, the region there; by default one with the smallest size the app fits")
+    adding.add_argument("--hetzner", metavar="REGION", help="the same as --provider hetzner_cloud --region REGION")
     adding.add_argument("--node", metavar="NODE", help="on this OpenOrange capacity node, instead of any with room")
-    adding.add_argument("--edge", metavar="EDGE_ID", help="with --hetzner, reach it through this edge gateway of the Sunport's")
+    adding.add_argument("--edge", metavar="EDGE_ID", help="with --provider, reach it through this edge gateway of the Sunport's")
     adding.add_argument("--chosen-only", action="store_true",
                         help="only administrators and the people given access sign in, not everyone in the Sunport")
     adding.add_argument("--no-plugin", action="store_true",
@@ -173,7 +179,7 @@ def add_parsers(groups, connection) -> None:
     access.add_argument("who", choices=("everyone", "chosen"), help="everyone or chosen")
     address = commands.add_parser("address", parents=[connection], help="serve the app at a name of yours too",
                                   description=(
-        "Serve an app on its own Hetzner VM at a name of yours as well as its Sunport address, as Own address on its "
+        "Serve an app on its own server (one added with --provider) at a name of yours as well as its Sunport address, as Own address on its "
         "page does. First point a CNAME record from your name to the app's Sunport address (oo apps show prints it as "
         "ownAddress.target); the Sunport takes the name only once it points there, then installs the app again, which "
         "restarts it for up to a minute. The name becomes the app's own address: its URL, and a Mattermost's site "
@@ -193,7 +199,7 @@ def add_parsers(groups, connection) -> None:
         "the same IPv4 addresses); the Sunport takes it only once it points there, then installs the app again, which "
         "restarts it for up to a minute. The app's own name (oo apps address) may become its alias in one step, and "
         "back: its own URL changes, and the name never stops answering. --remove stops serving it. For an app on its "
-        "own Hetzner VM whose app keeps one, such as Mattermost (hosted_app_alias_unsupported otherwise)."), epilog=(
+        "own server whose app keeps one, such as Mattermost (hosted_app_alias_unsupported otherwise)."), epilog=(
         "examples:\n"
         "  oo apps alias APP_ID chat.old-server.example.com\n"
         "  oo apps alias APP_ID --remove"))
@@ -376,22 +382,29 @@ def _linked(result: dict, credential) -> dict:
 
 
 def add_body(args) -> dict:
-    """A new app's request: OpenOrange capacity unless --hetzner, in the size the Sunport picks unless --size;
+    """A new app's request: OpenOrange capacity unless --provider, in the size the Sunport picks unless --size;
     everyone may sign in unless --chosen-only."""
     if not CATALOG_ID.fullmatch(args.app):
         raise CliError("invalid_arguments", "Name the app as oo apps catalog lists it, such as forgejo.")
     label = args.name.strip().lower() if args.name is not None else None
     if label is not None and not LABEL.fullmatch(label):
         raise CliError("invalid_arguments", "--name takes a DNS label: lowercase letters, digits and dashes, from a letter.")
-    for option, value in (("--size", args.size), ("--hetzner", args.hetzner), ("--node", args.node)):
-        if value is not None and not PLACEMENT.fullmatch(value):
-            raise CliError("invalid_arguments", f"{option} takes lowercase letters, digits and dashes.")
-    if args.hetzner is not None and args.node is not None:
-        raise CliError("invalid_arguments", "--node is an OpenOrange capacity node; leave it out with --hetzner.")
+    for option, value in (("--size", args.size), ("--hetzner", args.hetzner), ("--region", args.region), ("--node", args.node)):
+        if value is not None and not CATALOG_PLACE.fullmatch(value):
+            raise CliError("invalid_arguments", f"{option} takes an ID oo vm inventory lists: letters, digits, dots, dashes and underscores.")
+    if args.provider is not None and not PROVIDER.fullmatch(args.provider):
+        raise CliError("invalid_arguments", "--provider takes a provider's ID, as oo vm inventory lists it, such as hetzner_cloud.")
+    if args.hetzner is not None and (args.provider is not None or args.region is not None):
+        raise CliError("invalid_arguments", "--hetzner names the provider and the region; leave out --provider and --region.")
+    provider, region = ("hetzner_cloud", args.hetzner) if args.hetzner is not None else (args.provider, args.region)
+    if provider is None and region is not None:
+        raise CliError("invalid_arguments", "--region is a region of --provider's.")
+    if provider is not None and args.node is not None:
+        raise CliError("invalid_arguments", "--node is an OpenOrange capacity node; leave it out with --provider.")
     edge = getattr(args, "edge", None)
-    if edge is not None and (args.hetzner is None or not PLACEMENT.fullmatch(edge)):
-        raise CliError("invalid_arguments", "--edge names an edge gateway of the Sunport's, with --hetzner.")
-    compute = ({"provider": "hetzner_cloud", "region": args.hetzner} if args.hetzner is not None
+    if edge is not None and (provider is None or not PLACEMENT.fullmatch(edge)):
+        raise CliError("invalid_arguments", "--edge names an edge gateway of the Sunport's, with --provider.")
+    compute = ({"provider": provider, **({"region": region} if region else {})} if provider is not None
                else {"provider": "incus", **({"capacityNodeId": args.node} if args.node else {})})
     if args.size is not None:
         compute["size"] = args.size

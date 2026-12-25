@@ -766,8 +766,8 @@ oo apps remove APP_ID
 ```
 
 `oo apps add` plans the app's VM, on OpenOrange capacity in the smallest size the
-app fits (`--size` and `--node` choose; `--hetzner REGION` puts it on Hetzner
-Cloud), and prints the `link` to the app's page. Without `--size` it picks from
+app fits (`--size` and `--node` choose; `--provider ID --region REGION` puts it on
+another provider `oo vm inventory` lists), and prints the `link` to the app's page. Without `--size` it picks from
 OpenOrange's catalog: a Sunport that hasn't read it yet answers
 `409 vm_inventory_loading` and starts the read, so run it again in a minute.
 `oo apps vm APP_ID` creates
@@ -783,7 +783,7 @@ when the last one expired; a new plan prints the `link` again. `oo apps update`
 installs the newer version a release brings (`"update": true` under `version`)
 and keeps the data. It and `oo apps install` run as root on the app's VM, so an
 agent needs a person's root grant there, as for a shared browser's install.
-`oo apps address APP_ID chat.example.com` serves an app on Hetzner at a name
+`oo apps address APP_ID chat.example.com` serves an app on its own server at a name
 of yours too, once a CNAME points it at the app's address (`ownAddress.target`
 in `oo apps show`); it becomes the app's address and installs it again, and
 `--remove` undoes it.
@@ -794,7 +794,7 @@ to the app's own address. It needs the name pointed at the app first, and
 installs it again; the app's own name becomes its alias in one step, and back
 with `oo apps address`, so the name never stops answering. `--remove` stops
 serving it; an app whose app keeps none answers `hosted_app_alias_unsupported`.
-On Hetzner, `oo apps add APP --hetzner REGION --edge EDGE_ID` reaches the app
+`oo apps add APP --provider ID --region REGION --edge EDGE_ID` reaches the app
 through one of the Sunport's own edge gateways (`oo vm edges list`) instead of
 straight; it is chosen when the app is added.
 `oo apps access APP_ID chosen` lets only administrators and the people given
@@ -850,7 +850,7 @@ existing APP_ID --refresh` lists the app's accounts with the person here
 whose address each has (`match`), and `oo apps adopt APP_ID --link
 PERSON_ID=USER_ID` links the ones the administrator chose; ask before linking. Neither is for an
 agent: a password goes to a person, never through a chat. `oo apps stop` powers the VM off and keeps the data, still
-billed as compute. `oo apps start` powers it on again. On OpenOrange capacity, the address shows the stopped page
+billed as compute; an app with `canStop: false` can only be removed, as its provider powers no VM off. `oo apps start` powers it on again. On OpenOrange capacity, the address shows the stopped page
 while the Sunport applies pending account changes and waits for the app to answer. `oo apps remove` takes the app's label and removes its VM
 with all its data. `oo apps show` reports `removing` while the VM is being
 destroyed. Its `removalNotice` explains that the VM remains billable until
