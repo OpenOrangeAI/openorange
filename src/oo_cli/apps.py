@@ -158,8 +158,8 @@ def add_parsers(groups, connection) -> None:
                              description=(
         "Update the app to the version this release carries, when the app runs an older one (version.update in "
         "oo apps show). It is the same call as install, and keeps the app's data and accounts; an app with a backup "
-        "hook takes a consistent copy of its data first. It prints update: the version it moves from and to, or "
-        "null when the app runs that version already, and the install repairs it.")))
+        "hook takes a consistent copy of its database and settings first. It prints update: the version it moves "
+        "from and to, or null when the app runs that version already, and the install repairs it.")))
     _app(commands.add_parser("retry", parents=[connection], help="run the step that failed again", description=(
         "Run the app's failed step again, as Retry on its page does: a new plan for a failed plan or VM creation, "
         "whose VM is then created again (oo apps vm, or at the link it prints); publishing its address; the "
