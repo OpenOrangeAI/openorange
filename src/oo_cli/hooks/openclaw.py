@@ -87,7 +87,7 @@ class OpenClaw:
                   "agent_end": "turn-end"}.get(event)
         extra = {"project_dir": context.get("workspaceDir") if isinstance(context.get("workspaceDir"), str) else None}
         if event == "agent_end":
-            extra["status"] = "failed" if data.get("success") is False else "done"
+            extra["status"] = "stopped" if data.get("aborted") else "failed" if data.get("success") is False else "done"
         if event == "after_tool_call" and data.get("toolName") == "exec":
             result = data.get("result", {})
             if isinstance(result, dict) and isinstance(result.get("details"), dict) and result["details"].get("status") == "approval-pending":

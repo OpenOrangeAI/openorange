@@ -8,6 +8,7 @@ const senders = __OO_SENDERS__;
 export const OpenOrangeSessions = async ({ directory, client }) => {
   const sessions = new Map();
   const waits = new Map();
+  const outgrown = new Set();
   const receivers = new Map();
   const primary = new Set();
   let seq = 0;
@@ -91,6 +92,10 @@ export const OpenOrangeSessions = async ({ directory, client }) => {
         const state = event.type === "session.idle" ? "idle" : props.status?.type;
         if (!["idle", "busy", "retry"].includes(state)) return;
         const running = state === "idle" ? "idle" : "busy";
+        if (outgrown.delete(id) && running === "idle") {
+          sessions.set(id, "idle"); waits.delete(id);
+          return await send("session.error", { sessionID: id });
+        }
         if (!sessions.has(id)) await send("session.created", { info: { id } });
         if (sessions.get(id) === running || (running === "busy" && waits.get(id)?.size)) return;
         sessions.set(id, running);
@@ -108,6 +113,9 @@ export const OpenOrangeSessions = async ({ directory, client }) => {
         const step = props.todos.find((t) => t.status === "in_progress");
         await send(event.type, { sessionID: id, todos: step ? [{ status: "in_progress",
           content: String(step.content ?? "").replace(/\s+/g, " ").slice(0, 200) }] : [] });
+      } else if (event.type === "session.error" && props.error?.name === "ContextOverflowError") {
+        // The chat outgrew its model's window: OpenCode compacts it and goes on (busy), unless it goes idle.
+        outgrown.add(id);
       } else if (event.type === "session.error") {
         sessions.set(id, "idle"); waits.delete(id);
         await send(event.type, { sessionID: id });

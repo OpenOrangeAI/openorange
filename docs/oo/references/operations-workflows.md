@@ -36,6 +36,10 @@ oo sunport security --run strix/app/access --target https://app.example --target
 oo sunport security --fix RUN_ID --finding FINDING_ID
 ```
 
+A free trial has no checks: `--run` and `--fix` end with `security_checks_not_in_trial`, for agents too, until the
+organization buys credit, any amount. `trial_state_unknown` means that the Sunport can't tell yet: try again in a minute.
+Reading and importing reports work on a trial.
+
 Before the tool starts, the Sunport checks that each URL target answers from where the tool will run. If one doesn't, the
 command stops within seconds with `security_target_unreachable` and the reason. No run is recorded. Any HTTP answer
 counts, also an error page. A bare hostname or address names no port, so it isn't checked. Don't

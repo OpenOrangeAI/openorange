@@ -18,6 +18,8 @@ For an OpenClaw reply, read `content_json.attachments[].delivery_state` in
 If the runtime confirms the file is missing, it has state `not_delivered`
 and its chat file route returns `404 chat_file_unavailable`. A reply can omit
 the state when the runtime could not confirm the source at delivery.
+A file with `mentioned: true` is one the answer only names by its path. The
+agent didn't send it.
 For files in progress updates, read `payload.files` on `assistant_delta`
 events from `oo chat follow THREAD_ID`. Download by file ID as for a final reply.
 OpenClaw progress files use the original path named in the progress update.

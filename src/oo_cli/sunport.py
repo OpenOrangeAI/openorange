@@ -270,10 +270,13 @@ def add_parsers(groups, connection):
                         help="carry recent text from your private conversation with this agent")
     create.add_argument("--cwd", help="the folder the agent works in, an absolute path in its workspace or a "
                                       "registered project (OpenClaw agents)")
-    commands.add_parser("commands", parents=[connection], help="the slash commands an agent takes in a message",
-                        description="Print the slash commands the agent takes in a chat message as JSON, as the chat's "
-                                    "command menu lists them: each one's name, what it does and the arguments it takes."
-                        ).add_argument("agent", help="the agent's ID, from oo agents list")
+    listed = commands.add_parser("commands", parents=[connection], help="the slash commands an agent takes in a message",
+                                 description="Print the slash commands the agent takes in a chat message as JSON, as the "
+                                             "chat's command menu lists them: each one's name, what it does and the "
+                                             "arguments it takes.")
+    listed.add_argument("agent", help="the agent's ID, from oo agents list")
+    listed.add_argument("--cwd", help="for an agent on your computer, the folder there it lists what it offers in, "
+                                      "/… or ~/… (default: your home folder)")
     models = commands.add_parser("models", parents=[connection], help="the models a conversation may switch to",
                                  description="Print as JSON every model the agent's key and your limits allow that the "
                                              "Sunport serves: models, each with its alias, name, provider, context_window, "
@@ -619,6 +622,7 @@ def _run(args, credential):
             options = {"queries": (*queries, *(("include=" + ",".join(include),) if include else ()))}
         elif command == "commands":
             path = "/chat/agents/" + quote(args.agent, safe="") + "/commands"
+            options = {"queries": (f"cwd={args.cwd}",) if args.cwd else ()}
         elif command == "models":
             if bool(args.thread_id) == bool(args.agent):
                 raise CliError("invalid_arguments", "Give a conversation ID, or --agent for a new conversation.")

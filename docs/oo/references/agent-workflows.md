@@ -830,9 +830,11 @@ archives outside PATH; refresh hooks after moving that client.
   `plugins.allow` is configured, include that id there. Installation changes
   none of those native approval settings. It observes
   session_start/session_end, before_agent_run/agent_end, and exec's
-  `approval-pending` result. The session stays blocked until the next run
-  or session end; there is no approval-resolved plugin hook. OpenClaw has
-  no native plan/todo tool: report progress explicitly with
+  `approval-pending` result. On OpenClaw 2026.8.1 or later a turn ends
+  with OpenClaw's whole run, as done, failed or stopped, and not with an
+  attempt of it, such as one that a compaction cut off. The session stays
+  blocked until the next run or session end; there is no approval-resolved
+  plugin hook. OpenClaw has no native plan/todo tool: report progress explicitly with
   `oo session progress --harness openclaw --session ID --progress STEP`.
   Chat-app session keys are excluded.
 

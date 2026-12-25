@@ -198,8 +198,10 @@ def add_parsers(groups, connection, wait_options) -> None:
         "Print the Sunport's health as JSON: the release installed now and the latest updates with how each ended "
         "(release, updates), whether its configuration is in sync (configuration), the last 24 hours' model requests "
         "and failures per model with p95 and the commonest error code (requests), each service's state, health and "
-        "this month's calls and failed calls (services), and each server's state and when it was last seen "
-        "(servers). A part that can't be read now is null. No messages, keys, people or spend. Needs "
+        "this month's calls and failed calls (services), each server's state and when it was last seen "
+        "(servers), and the bots whose web search and browser use isn't being counted, with the agent whose "
+        "machine they run on, why and since when (refusedCounts). A part that can't be read now is null. No messages, "
+        "keys, people or spend. Needs "
         "sunport.observe, which an administrator may give an agent connected from elsewhere (oo permissions add "
         "--agent AGENT --permission sunport.observe:*); every read is audited."))
     privacy = commands.add_parser("privacy", parents=[connection], help="how long request content is kept, and who sees it",

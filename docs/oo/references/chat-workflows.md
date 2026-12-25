@@ -117,7 +117,8 @@ estimate of what fills the window: `systemPromptTokens`, `workspaceFilesTokens`
 `toolsTokens` and `messagesTokens`, which sum to `totalTokens`. There is none
 while the agent's gateway has no fresh count or doesn't answer in time.
 `oo chat commands AGENT` lists the slash commands an
-agent takes in a message. `oo chat abort` stops the reply in progress.
+agent takes in a message. An agent on your computer offers what it does in a
+folder there: name it with `--cwd ~/code/shop`, or get your home folder's. `oo chat abort` stops the reply in progress.
 Pass `--run-id RUN_ID` to stop a specific reply from a send result.
 For Codex, Claude Code, Gemini CLI, OpenCode, Pi and Hermes agents these are
 `/skills` and one `/<skill>` for each skill the agent reads: a message that is
