@@ -368,7 +368,7 @@ def replace_login(target: str, agent: str, token_file: str | None) -> dict | Non
     if not own and not older:
         return None
     try:
-        token = credentials.resolve(target, token_file).token if token_file else credentials.resolve(own or older).token
+        token = credentials.resolve(target, token_file).token if token_file else credentials.profile_credential(own or older).token
     except CliError:
         return {"disconnected": False, "reason": "key_unreadable", "next": ASK_ADMIN} if own else None
     ended = end_connection(target, token)

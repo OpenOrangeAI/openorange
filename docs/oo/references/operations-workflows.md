@@ -32,16 +32,36 @@ oo sunport security --check manual/sunport/recovery
 Run a pinned tool against the Sunport's targets, then hand a finding to an agent:
 
 ```sh
-oo sunport security --run strix/app/access --target https://app.example --target ./repo
+oo sunport security --run strix/app/access --target https://app.example --target ./repo --permission-confirmed
 oo sunport security --fix RUN_ID --finding FINDING_ID
 ```
 
+`--permission-confirmed` says that the person owns every target or is allowed to test it. An agent names the targets, asks
+the person, and adds it only on their yes. It never confirms for them, and a yes for one target isn't one for another.
+Without it nothing starts (`security_permission_not_confirmed`). `--fix` needs a scan that was confirmed this way.
+
+A scan reaches its targets and the model alone. `--internet` opens the rest of the internet for it: `trivy` and `osv-scanner`
+look up known vulnerabilities online and refuse without it (`security_internet_needed`). So do `strix`, `shannon`,
+`pentagi` and `redamon`: they run tools in containers of their own, which reach the whole internet whatever a scan allows. Turn it on only when the scan needs it.
+
+OpenOrange's shared services (its app, model access and Sunport management) and the server provider's metadata address are
+refused as targets and as `egress`, by address, also inside a range (`security_target_refused`). Name a narrower range.
+
+The Sunport records each scan before it starts: who started it, the agent that did so for them, the tool, each target's
+host, address or range, what else it could reach, and whether the internet, logins or extra arguments were given. A target
+that can't be read as one of these is refused (`security_target_unreadable`). The person is on it only where OpenOrange knows
+them from the turn: with an agent's own key, only the agent is. Afterwards it adds how the scan
+ended. `oo sunport security` lists these under `records`, and the audit log has the same. They hold no findings, and nobody
+can delete them.
+
 A free trial has no checks: `--run` and `--fix` end with `security_checks_not_in_trial`, for agents too, until the
 organization buys credit, any amount. `trial_state_unknown` means that the Sunport can't tell yet: try again in a minute.
-Reading and importing reports work on a trial.
+Reading and importing reports work on a trial. `security_checks_turned_off` means that OpenOrange turned checks off on this
+Sunport, as after a complaint: the person writes to the address in the message. A scan that ran then ends within a minute or
+two, and its record says `stopped`.
 
 Before the tool starts, the Sunport checks that each URL target answers from where the tool will run. If one doesn't, the
-command stops within seconds with `security_target_unreachable` and the reason. No run is recorded. Any HTTP answer
+command stops within seconds with `security_target_unreachable` and the reason. Its record then ends as `failed`. Any HTTP answer
 counts, also an error page. A bare hostname or address names no port, so it isn't checked. Don't
 open a port or a firewall for a scan. Tell the person that this address can't be reached from the scanner.
 

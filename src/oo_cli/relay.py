@@ -259,14 +259,16 @@ def _ssh_config(args, credential, path: str) -> int:
 
 
 def ssh_config(args, credential, host: str, proxy: list[str]) -> int:
-    print(host_block(args, credential, host, proxy))
+    # A login asked for by its name is asked for by it there too: at the address alone a connected agent acts.
+    named = credential.profile in (getattr(args, "sunport", None), os.environ.get("OPENORANGE_API_URL"))
+    print(host_block(args, credential, host, proxy, sunport=credential.profile if named else None))
     return 0
 
 
 def host_block(args, credential, host: str, proxy: list[str], *, sunport: str | None = None,
                proxy_stderr: str | None = None) -> str:
-    """A Host block for HOST whose ProxyCommand runs this oo, with the same Sunport and key file, and PROXY. SUNPORT, a
-    profile's name, pins whose login it uses where this computer keeps more than one for the Sunport.
+    """A Host block for HOST whose ProxyCommand runs this oo, with the same Sunport and key file, and PROXY. SUNPORT is
+    what its --sunport names: a profile's name also pins whose login it uses, where this computer keeps more than one.
 
     HOST is one plain name, and no part of the command breaks a line: SSH reads its config a line at a time, so a line
     break or a leading - from a host the Sunport named would add settings of its own, such as a Match exec command."""
@@ -278,6 +280,8 @@ def host_block(args, credential, host: str, proxy: list[str], *, sunport: str | 
     proxy_command = (subprocess.list2cmdline if portable.WINDOWS else shlex.join)([*command, *proxy])
     if proxy_stderr is not None:
         proxy_command += f" 2>>{shlex.quote(proxy_stderr)}"
+    # A lone % starts one of ssh's own tokens, such as %h.
+    proxy_command = proxy_command.replace("%", "%%")
     if not SSH_HOST.fullmatch(host) or any(character in proxy_command for character in "\r\n\0"):
         raise CliError("invalid_ssh_host", "oo won't write SSH settings for that host: its name or command isn't one plain "
                                            "line.")

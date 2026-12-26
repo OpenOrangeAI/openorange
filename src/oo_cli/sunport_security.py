@@ -8,6 +8,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+from . import transport
 from .api_access import Client
 from .display import dumps
 from .errors import CliError
@@ -27,7 +28,7 @@ def add_parser(commands, connection) -> None:
         "Import only a summary. A complete, clean recheck must precede resolution.",
         epilog="examples:\n  oo sunport security\n  oo sunport security --import-summary receipt.json\n"
                "  oo sunport security --check manual/sunport/recovery\n"
-               "  oo sunport security --run strix/app/access --target https://app.example --target ./repo\n"
+               "  oo sunport security --run strix/app/access --target https://app.example --target ./repo --permission-confirmed\n"
                "  oo sunport security --fix RUN_ID")
     choices = parser.add_mutually_exclusive_group()
     choices.add_argument("--import-summary", metavar="FILE", help="a JSON summary file, or - for stdin")
@@ -39,6 +40,9 @@ def add_parser(commands, connection) -> None:
     choices.add_argument("--run", metavar="SOURCE/COMPONENT/CONTROL", help="run a scanner against one or more targets")
     choices.add_argument("--fix", metavar="RUN_ID", help="hand a finding from a scan to an agent")
     parser.add_argument("--target", action="append", metavar="TARGET", help="URL, host, CIDR or local path; repeatable")
+    parser.add_argument("--permission-confirmed", action="store_true",
+                        help="needed by --run: you own every target or are allowed to test it. "
+                             "An agent asks the person first and never confirms for them")
     parser.add_argument("--model", metavar="MODEL", help="any model the Sunport proxy serves; default is uncensored")
     parser.add_argument("--internet", action="store_true", help="allow internet egress during this run")
     parser.add_argument("--arg", action="append", metavar="ARG", help="extra argument passed to the tool; repeatable")
@@ -102,7 +106,11 @@ def run(args, credential) -> int:
         targets = [value for value in (args.target or ()) if value.strip()]
         if not targets:
             raise CliError("invalid_security_review", "Give at least one --target for --run.")
-        body: dict = {"action": "run", **scope, "targets": targets}
+        if not args.permission_confirmed:
+            raise CliError("security_permission_not_confirmed",
+                           "Add --permission-confirmed if you own these targets or are allowed to test them. "
+                           "An agent asks the person first and adds it only on their yes.")
+        body: dict = {"action": "run", **scope, "targets": targets, "permissionConfirmed": True}
         if args.model:
             body["model"] = args.model
         if args.internet:
@@ -112,7 +120,17 @@ def run(args, credential) -> int:
         credentials = _credentials(args.credential)
         if credentials:
             body["credentials"] = credentials
-        print(dumps(client.call("POST", PATH, body, long_wait=True)))
+        try:
+            answer = client.call("POST", PATH, body, long_wait=True)
+        except transport.RequestFailure as exc:
+            refused = exc.details.get("body")
+            # A Sunport from before scans were confirmed takes no permissionConfirmed, and lists no scan log.
+            if (isinstance(refused, dict) and refused.get("error") == "invalid_security_review"
+                    and "records" not in client.call("GET", PATH)):
+                raise CliError("sunport_release_too_old", "This Sunport's OpenOrange is older than the confirmation a scan needs "
+                                                          "now, so nothing started. Update the Sunport, then run this again.") from None
+            raise
+        print(dumps(answer))
         return 0
     if args.fix is not None:
         if not re.fullmatch("[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}", args.fix):

@@ -443,7 +443,8 @@ def allows(layers: list[list[dict]], action: str, resource: str) -> bool:
 
 def sign_in(args) -> tuple[credentials.Credential, dict]:
     """The person's credential and who it is: their saved login; where oo would act as an agent this computer connected,
-    their own login instead; otherwise a sign-in with the Sunport's device flow, saved as oo login saves it."""
+    their own login instead; otherwise a sign-in with the Sunport's device flow, saved as oo login saves it, but under a
+    name beside such an agent."""
     selected, token_file = getattr(args, "sunport", None), getattr(args, "token_file", None)
     if managed.injected():
         raise CliError("person_required", "oo move-in moves a person's own computer; an agent's runtime can't run it.")
@@ -457,7 +458,9 @@ def sign_in(args) -> tuple[credentials.Credential, dict]:
     if (me.get("principal") or {}).get("kind") == "user":
         return credential, me
     person = None if token_file else credentials.profile_for(credential.origin)
-    if person:
+    # One named by the address alone can't be asked for beside an agent, nor by the oo that the SSH connection runs.
+    # One its Sunport no longer takes is replaced by a new sign-in: nothing else here would say that it ended.
+    if person and person != credential.origin and not auth.refused(person):
         credential = credentials.resolve(person)
         me = auth.request(credential.origin, "GET", "/api/v1/auth/me", token=credential.token)
         if (me.get("principal") or {}).get("kind") == "user":
@@ -477,7 +480,7 @@ def _device_sign_in(selected: str | None) -> tuple[credentials.Credential, dict]
     identity, failure = auth.check(target, value)
     if failure is not None:
         raise auth.network_error(target, failure, "Your sign-in wasn't saved; run oo move-in again.")
-    saved = credentials.save(target, value, insecure_storage=False, verified=True, moved_from=asked)
+    saved = credentials.save(target, value, insecure_storage=False, verified=True, moved_from=asked, beside_agent="me")
     print(auth.signed_in(target, identity, new, saved), file=sys.stderr)
     credential = credentials.resolve(saved["profile"])
     return credential, identity
@@ -944,6 +947,8 @@ class Plan:
     github_signed_in: bool = False
     # Whether the repos are the ones the app reaches, offered to pick (--from-github alone): none starts ticked.
     github_pick: bool = False
+    # oo as the person types it to act with this move's login (oo_as), for the commands it prints.
+    oo: str = "oo"
 
 
 def merge_setup(current: dict, packages: list[str], runtimes: dict[str, str | None]) -> tuple[dict, dict, list[str], list[str]]:
@@ -993,11 +998,12 @@ def plan_setup(api: Api, layers: list[list[dict]], scan: scanning.Scan, skip: fr
             "conflicts": conflicts, "overflow": overflow}
 
 
-def plan_machine(layers: list[list[dict]], target: Target, skip: frozenset[str]) -> dict:
+def plan_machine(layers: list[list[dict]], target: Target, skip: frozenset[str], oo: str) -> dict:
     if "machine" in skip:
         return {"status": "skipped", "note": "left out with --skip machine"}
     if target.vm:
-        return {"status": "skipped", "note": f"a service VM; oo machines use-vm {target.agent} makes it one"}
+        return {"status": "skipped", "note": f"a service VM; {oo} machines use-vm --vm {target.agent} --account machine "
+                                             "makes it one"}
     if target.machine:
         return {"status": "already", "id": target.machine.get("id"), "name": target.machine.get("name")}
     if allows(layers, "hosts.manage", f"agents/{target.agent or '*'}"):
@@ -1176,7 +1182,7 @@ def agents_section(plan: Plan) -> dict:
                            if agent_tools.owned(agent_tools.CLAUDE_JSON, own) else "~/.claude.json"}
                           if setup.mcp_json else {}),
                        "references": setup.references, "stands": stands, "native": setup.tool in natives,
-                       **({"instructions": f"oo agents instructions {target.agent or 'AGENT_ID'} --set "
+                       **({"instructions": f"{plan.oo} agents instructions {target.agent or 'AGENT_ID'} --set "
                                            f"{shell_path(setup.soul)}"} if setup.soul and not target.vm else {})})
     runtimes = sorted(set((probed or {}).get("runtimes") or []) | ({target.runtime} if target.runtime else set()))
     return {"tools": listed, "moving": plan.bring_agents,
@@ -1670,9 +1676,10 @@ def _run(args, skip: frozenset[str], prompt: Prompt, say: Say, style: Style, lin
                            f"set NAME --agent {target.agent or 'AGENT_ID'} --for-me")
     if target.new and not target.vm and args.agents:
         target.instructions = agent_instructions(target, scan)
+    oo = oo_as(credential)
     plan = Plan(credential.origin, plain(me.get("sunport_name")), target, scan, plan_setup(api, layers, scan, skip),
-                plan_machine(layers, target, skip), {} if "secrets" in skip else offered, not_offered, skip,
-                bring_agents=bool(args.agents))
+                plan_machine(layers, target, skip, oo), {} if "secrets" in skip else offered, not_offered, skip,
+                bring_agents=bool(args.agents), oo=oo)
     if from_github(scan) and not scan.repos and "repos" not in skip:
         offer_github(args, link, credential, plan, say)
     if args.plan:
@@ -1764,7 +1771,7 @@ def offer_github(args, link: Link, credential: credentials.Credential, plan: Pla
         scan.notes.append(f"No repos from GitHub: {why}. Name each with --from-github OWNER/REPO, or run --from-github "
                           "alone at a terminal to pick from the ones the app reaches")
         return
-    status = github_sign_in(link.open(credential, target), target, say)
+    status = github_sign_in(link.open(credential, target), plan, say)
     plan.github_signed_in = plan.github_pick = True
     installations = [item for item in status.get("installations") or [] if isinstance(item, dict)]
     names = [name for item in installations for name in item.get("repositories") or []
@@ -1907,7 +1914,7 @@ def execute(args, credential: credentials.Credential, api: Api, plan: Plan, chos
         # Before anything changes the VM, a new agent's right after it is made: it answers, and has room for what moves.
         again_once_listed(lambda: preflight(link, credential, target, *pending), listed_again, args, target)
     if any(repo.github for repo in pending[0]):
-        github_sign_in(link.open(credential, target), target, say)
+        github_sign_in(link.open(credential, target), plan, say)
         plan.github_signed_in = True
     if chosen["setup"]:
         done["setup"] = apply_setup(api, scan, progress, keep, say)
@@ -2311,17 +2318,17 @@ def preflight(link: Link, credential: credentials.Credential, target: Target, re
                        "repos); then run oo move-in again.")
 
 
-def github_sign_in(remote: copying.Remote, target: Target, say: Say) -> dict:
+def github_sign_in(remote: copying.Remote, plan: Plan, say: Say) -> dict:
     """Before anything changes the VM, that it is signed in to GitHub, which its git uses for github.com: what oo
     github status there says (copying.github_status). Where it isn't, oo github login runs there in this terminal
     (ssh -t): the person approves on github.com, and the token stays on the VM. With nobody here to approve it, one
     line says to sign in there."""
-    status = copying.github_status(remote)
+    target, status = plan.target, copying.github_status(remote)
     if status:
         return status
     refused = CliError("github_login_required", f"{target.name}'s VM isn't signed in to GitHub, and nobody here can "
                        "approve that, so nothing changed: run oo github login on the VM first (ssh "
-                       f"{target.agent}, after oo vm ssh-config {'' if target.vm else '--agent '}{target.agent} >> "
+                       f"{target.agent}, after {plan.oo} vm ssh-config {'' if target.vm else '--agent '}{target.agent} >> "
                        "~/.ssh/config), or run this "
                        "in a terminal.")
     if not terminal():
@@ -2513,15 +2520,19 @@ def ssh_block(args, credential: credentials.Credential, agent: str, vm: bool = F
 
 
 def append_ssh_config(block: str, host: str) -> str:
-    """Add the Host block to ~/.ssh/config, once: "added", or "there" when a Host line already names HOST."""
+    """Add the Host block to ~/.ssh/config, once: "added". Where a block already names HOST: "there" when ssh runs this
+    block's command for it, or "other". ssh takes each setting from the first block that has it."""
     folder = Path.home() / ".ssh"
     config = folder / "config"
     try:
         text = config.read_text(encoding="utf-8") if config.exists() else ""
     except (OSError, UnicodeError):
         raise CliError("ssh_config_unreadable", f"oo couldn't read {config}; nothing was added.") from None
-    if re.search(rf"^\s*Host\s+(?:.*\s)?{re.escape(host)}(?:\s|$)", text, re.M | re.I):
-        return "there"
+    named = [part for part in re.split(r"^(?=\s*(?:Host|Match)\s)", text, flags=re.M | re.I)
+             if re.match(rf"\s*Host\s+(?:.*\s)?{re.escape(host)}(?:\s|$)", part, re.I)]
+    if named:
+        ways = re.findall(r"^\s*(Proxy(?:Command|Jump)\b.*?)\s*$", "\n".join(named), re.M | re.I)
+        return "there" if ways[:1] == re.findall("ProxyCommand .*", block) else "other"
     folder.mkdir(mode=0o700, exist_ok=True)
     with os.fdopen(os.open(config, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600), "a", encoding="utf-8") as out:
         out.write(("\n" if text and not text.endswith("\n") else "") + ("\n" if text else "")
@@ -2529,23 +2540,31 @@ def append_ssh_config(block: str, host: str) -> str:
     return "added"
 
 
+def oo_as(credential: credentials.Credential) -> str:
+    """oo as the person types it to act with CREDENTIAL: beside a connected agent plain oo acts as the agent, so a login
+    with a name of its own is asked for by it."""
+    return "oo" if credential.profile in (None, credential.origin) else f"oo --sunport {shlex.quote(credential.profile)}"
+
+
 def finish(args, credential: credentials.Credential, plan: Plan, done: dict, prompt: Prompt) -> list[str]:
     """What to do next, and the offer to add the VM to ~/.ssh/config, asked first."""
     target = plan.target
     agent = target.agent
     system = {"Darwin": "macos", "Windows": "windows"}.get(platform.system(), "linux")
-    steps = []
+    oo, steps = plan.oo, []
     if target.machine and target.machine.get("name"):
-        steps.append(f"oo machines ssh {shlex.quote(target.machine['name'])}: a terminal on {target.name}'s VM")
+        steps.append(f"{oo} machines ssh {shlex.quote(target.machine['name'])}: a terminal on {target.name}'s VM")
     answer = None if args.yes else prompt.ask(
         f"Add {agent} to ~/.ssh/config, so ssh, VS Code and rsync reach {target.name}'s VM? [y/N] ")
     if answer is not None and answer.strip().lower() in {"y", "yes"}:
-        status = append_ssh_config(ssh_block(args, credential, agent, target.vm), agent)
-        done["sshConfig"] = status
-        steps.append(f"ssh {agent}: a terminal there, as {target.name}'s user")
+        done["sshConfig"] = append_ssh_config(ssh_block(args, credential, agent, target.vm), agent)
+    add = f"{oo} vm ssh-config {'' if target.vm else '--agent '}{agent} >> ~/.ssh/config: then ssh {agent} reaches it"
+    if done.get("sshConfig") == "other":
+        steps.append(f"~/.ssh/config has another Host {agent} block, which ssh would use: take it out, then {add}")
+    elif done.get("sshConfig"):
+        steps.append(f"ssh {agent}: a terminal there, as " + ("root" if target.vm else f"{target.name}'s user"))
     else:
-        steps.append(f"oo vm ssh-config {'' if target.vm else '--agent '}{agent} >> ~/.ssh/config: then ssh {agent} "
-                     "reaches it")
+        steps.append(f"{add} (take any older Host {agent} block out of that file first)")
     steps += [f"code --remote ssh-remote+{agent} ~/code: VS Code on the repos there",
               *([] if plan.github_signed_in else
                 ["oo github login, in a terminal on the VM: pushes from there go through your GitHub"]),
@@ -2554,14 +2573,14 @@ def finish(args, credential: credentials.Credential, plan: Plan, done: dict, pro
                 if done.get("agents") and not scanning.MOVE_CREDENTIALS else [])]
     if target.vm:
         sunport = shlex.quote(credential.origin)
-        steps.append(f"an agent of it later: in a terminal there (oo vm shell {agent}), curl -fsSL {sunport}/oo | sh -s "
+        steps.append(f"an agent of it later: in a terminal there ({oo} vm shell {agent}), curl -fsSL {sunport}/oo | sh -s "
                      "-- move-in --new-agent NAME --agents all" + (" --credentials all" if scanning.MOVE_CREDENTIALS
                                                                     else ""))
         return steps
     if done.get("agents") and target.runtime in {agent_tools.RUNTIMES.get(tool) for tool in done["agents"]}:
-        steps.append(f"oo agents channels add {agent} …: connect its chat apps, once the same bot stops running here, "
+        steps.append(f"{oo} agents channels add {agent} …: connect its chat apps, once the same bot stops running here, "
                      "or both read the same messages")
-    steps.append(f"oo machines add laptop --agent {agent} --os {system}: lets {target.name} run commands on this "
+    steps.append(f"{oo} machines add laptop --agent {agent} --os {system}: lets {target.name} run commands on this "
                  "computer too (not run for you)")
     return steps
 
@@ -2609,10 +2628,10 @@ def render_done(plan: Plan, done: dict, steps: list[str], style: Style) -> str:
     environment = done.get("environment") or {}
     install = (environment.get("setup") or {}).get("status")
     if install == "running":
-        lines.append("  " + style.dim("the machine setup is still installing: oo machines get "
+        lines.append("  " + style.dim(f"the machine setup is still installing: {plan.oo} machines get "
                                       f"{(target.machine or {}).get('id', 'MACHINE_ID')} shows its steps"))
     elif install == "failed":
-        lines.append("  " + style.warn("the machine setup failed a step: oo machines get "
+        lines.append("  " + style.warn(f"the machine setup failed a step: {plan.oo} machines get "
                                        f"{(target.machine or {}).get('id', 'MACHINE_ID')} says which"))
     for tool, outcome in (done.get("agents") or {}).items():
         name = agent_tools.TOOLS[tool].name

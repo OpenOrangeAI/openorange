@@ -209,7 +209,11 @@ setups. It is a person's command, run
 on their own computer (the Sunport's install line takes it too: `curl -fsSL
 SUNPORT/oo | sh -s -- move-in`); an agent never runs it. It signs in with the
 device flow when there is no login, and asks its questions on the terminal
-itself, so they work through `curl | sh`.
+itself, so they work through `curl | sh`. On a computer that also connects an
+agent it moves with the person's own login, never the agent's key: it signs in
+once and saves that login as `me`, unless the login has a name already. Other
+commands go on acting as the agent; `oo --sunport NAME …`, with that login's
+name, acts as the person.
 
 ```sh
 oo move-in --plan
@@ -1243,6 +1247,7 @@ that user, a locked account without PAM, it logs in as root and runs your
 commands as the agent's user, and forwards loopback ports alone);
 `--root` logs in as root, as the host `AGENT_ID-root`. It asks once (or takes
 `--yes`). Append it once with `oo vm ssh-config --agent nova >> ~/.ssh/config`,
+taking an older block for that host out first (ssh uses the first it finds),
 then use the usual tools:
 
 ```sh

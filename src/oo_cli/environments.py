@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import base64
 import codecs
+from decimal import Decimal, InvalidOperation
 import hashlib
 import json
 import os
@@ -41,6 +42,10 @@ POLL_SECONDS = 2
 REMOTE = re.compile(r"(env-[a-z0-9]{8,40}):(.+)")
 # The longest note on a cleanup resolved by hand that the Sunport keeps in its audit log.
 EVIDENCE_MAX = 1000
+# What a person reads before renting a GPU machine.
+GPU_WARNING = ("This is a computer owned by someone else, and its owner can read everything on it. Don't put passwords, keys, "
+               "customer data or private code there. It can disappear at any time, and everything on it is deleted at the "
+               "end time. Copy your results out first.")
 
 
 def add_parsers(groups, connection) -> None:
@@ -93,6 +98,7 @@ def add_parsers(groups, connection) -> None:
     create = commands.add_parser("create", parents=[connection], help="create a machine from a profile")
     create.add_argument("--profile", required=True, metavar="PROFILE_ID", help="profile ID from oo env profiles list")
     _create_options(create)
+    _add_gpu_parsers(commands, connection)
     for name, about in (("start", "start before the deadline"),
                         ("stop", "stop compute; retained storage follows its retention policy"),
                         ("delete", "delete the machine with everything on it")):
@@ -210,7 +216,7 @@ def add_parsers(groups, connection) -> None:
         "Copy one file between this computer and a running environment, where ENV_ID:PATH names the file on the "
         "machine. A download goes into a new protected file (--overwrite replaces one), in 8 MiB parts. An upload "
         "sends large files in 4 MiB parts and preserves the file mode. Resume an interrupted upload with --continue. Use --upload-id to choose a transfer. "
-        "A PATH ending in / keeps the local name."),
+        "A PATH ending in / keeps the local name. For many or large files, scp or rsync with oo env ssh-config is faster."),
         epilog=(
         "examples:\n"
         "  oo env cp app.tar.gz ENV_ID:/work/\n"
@@ -324,6 +330,43 @@ def _local(parser, default: str) -> None:
     parser.add_argument("--overwrite", action="store_true", help="replace an existing local file")
 
 
+def _add_gpu_parsers(commands, connection) -> None:
+    # No help line: oo env doesn't name it, nor do the docs, until GPU machines are offered to customers.
+    gpu = commands.add_parser("gpu", parents=[connection], description="Rent a Linux machine with a graphics card, CUDA and "
+                              "PyTorch by the hour. managed_unavailable means your team can't, as on a free trial.",
+                              epilog="examples:\n  oo env gpu offers --gpu \"RTX 4090\"\n  oo env gpu create --gpu \"RTX 4090\" --duration 4h")
+    gpu_commands = gpu.add_subparsers(dest="gpu_command")
+    offers = gpu_commands.add_parser("offers", parents=[connection], help="list the machines you can rent now with their prices",
+                                     description=(
+        "List the GPU machines you can rent now, cheapest first, and only those you ask for with the options. hourlyUsd "
+        "includes the disk. downloadUsdPerGb is traffic into the machine and uploadUsdPerGb traffic out of it, such as "
+        "copying your results out. gpuMemoryGb is each card's own memory: one card can come with more or less of it."), epilog=(
+        "examples:\n"
+        "  oo env gpu offers\n"
+        "  oo env gpu offers --gpu \"RTX 4090\" --count 2 --disk 200 --duration 8h --datacenter"))
+    offers.add_argument("--duration", type=_duration, metavar="DURATION", help="for at least this long, from 5m to 24h")
+    create = gpu_commands.add_parser("create", parents=[connection], help="rent a machine", description=(
+        "Rent the cheapest GPU machine that fits. oo shows its price, what is reserved from the team balance and what to "
+        "keep off it, and asks you to accept them first (--price USD is the most you accept an hour: nothing is rented if it "
+        "costs more now). It can't be stopped, only deleted with oo env delete, and what isn't used comes back to the balance."), epilog=(
+        "examples:\n"
+        "  oo env gpu create --gpu \"RTX 4090\" --disk 200 --duration 4h --country DE --country FR"))
+    create.add_argument("--duration", type=_duration, default=1800, metavar="DURATION", help="how long, from 5m to 24h (default 30m)")
+    create.add_argument("--purpose", help="what the machine is for")
+    create.add_argument("--price", type=_money, metavar="USD", help="the highest hourly price in USD you accept")
+    # The question names today's price, which run() reads first.
+    confirm.risky(create, None)
+    for parser, count in ((offers, None), (create, 1)):
+        parser.add_argument("--gpu", required=parser is create, metavar="CARD", help="the card, as oo env gpu offers names it, such as \"RTX 4090\"")
+        parser.add_argument("--count", type=bounded_number(1, 16, integer=True), default=count, metavar="COUNT",
+                            help="how many of the card, 1 to 16" + (f" (default {count})" if count else ""))
+        parser.add_argument("--disk", type=bounded_number(16, 1024, integer=True), default=100, metavar="GB",
+                            help="its whole disk, 16 to 1024 GB (default 100)")
+        parser.add_argument("--country", dest="countries", action="append", type=_country, metavar="CODE",
+                            help="only machines in this country, such as DE; repeatable")
+        parser.add_argument("--datacenter", action="store_true", help="only machines in a data center")
+
+
 def _create_options(parser) -> None:
     parser.add_argument("--duration", type=_duration, default=1800, metavar="DURATION", help="maximum lifetime, such as 30m or 2h (default 30m)")
     parser.add_argument("--purpose", help="what the machine is for")
@@ -349,6 +392,13 @@ def _duration(value: str) -> int:
     return seconds
 
 
+def _country(value: str) -> str:
+    import argparse
+    if not re.fullmatch(r"[A-Za-z]{2}", value):
+        raise argparse.ArgumentTypeError("Use a two-letter country code, such as DE.")
+    return value.upper()
+
+
 def _principal(value: str) -> dict:
     import argparse
     kind, separator, identity = value.partition(":")
@@ -372,6 +422,8 @@ def run(args, credential) -> int:
         return _profiles(args, credential)
     if command == "list":
         return show(call(credential, "GET", "/environments"))
+    if command == "gpu":
+        return _rent(args, credential) if args.gpu_command == "create" else show(_gpu_offers(args, credential))
     if command == "create":
         return show(call(credential, "POST", "/environments", body={"profileId": args.profile, **_create_body(args)}))
     if command == "lease":
@@ -457,6 +509,46 @@ def call(credential, method: str, path: str, *, body: dict | None = None, query:
 def show(value: dict) -> int:
     print(json.dumps(value))
     return 0
+
+
+def _gpu_offers(args, credential) -> dict:
+    wanted = {"gpu": args.gpu, "count": args.count, "volumeGb": args.disk, "durationSeconds": args.duration,
+              "countries": args.countries and ",".join(args.countries), "dataCenterOnly": args.datacenter and "true"}
+    return call(credential, "GET", "/environments/gpu/offers", query=tuple(f"{key}={value}" for key, value in wanted.items() if value))
+
+
+def _rent(args, credential) -> int:
+    """Rents the cheapest machine that fits once its price is accepted: the API refuses one that costs more by then."""
+    offers = _gpu_offers(args, credential).get("offers")
+    if not offers:
+        raise CliError("gpu_unavailable", "No GPU machine like this can be rented now. oo env gpu offers shows what can.")
+    offer = offers[0]
+    try:
+        price = offer["hourlyUsd"]
+        if args.price and Decimal(args.price) < Decimal(price):
+            raise CliError("gpu_price_changed", f"It costs ${price} an hour now, more than the ${args.price} you accept.")
+        reserved = Decimal(price) * args.duration / 3600 + Decimal(offer["downloadUsdPerGb"]) * args.disk
+        terms = (f"{offer['count']} x {offer['gpu']} with {offer['gpuMemoryGb']} GB of card memory, {offer['vcpu']} vCPUs, "
+                 f"{offer['memoryGb']} GB of memory and a {args.disk} GB disk, in {offer['country'] or 'an unknown country'}"
+                 f"{' (data center)' if offer['dataCenter'] else ''}: ${price} an hour for {args.duration / 3600:.3g} hour{'' if args.duration == 3600 else 's'}. About "
+                 f"${reserved:.2f} is reserved from the team balance now, and what isn't used comes back. Traffic into the machine "
+                 f"costs ${offer['downloadUsdPerGb']} a GB, and traffic out of it, such as copying your results out, "
+                 f"${offer['uploadUsdPerGb']} a GB. {GPU_WARNING}")
+    except (KeyError, TypeError, InvalidOperation):
+        raise CliError("invalid_response", "The API returned an unexpected offer.") from None
+    if args.yes:
+        print(terms, file=sys.stderr)
+    args.risky_change = lambda _: f"{terms} Rent it?"
+    confirm.ask(args)
+    body = {"gpu": offer["gpu"], "count": args.count, "volumeGb": args.disk, "durationSeconds": args.duration,
+            "maxHourlyUsd": args.price or price}
+    if args.countries:
+        body["countries"] = args.countries
+    if args.datacenter:
+        body["dataCenterOnly"] = True
+    if args.purpose:
+        body["purpose"] = args.purpose
+    return show(call(credential, "POST", "/environments/gpu", body=body))
 
 
 def _run(args, credential, path: str) -> int:

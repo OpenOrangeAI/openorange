@@ -8,7 +8,7 @@ const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const zipapp = join(root, "dist", "oo.pyz");
 
 if (!existsSync(zipapp)) {
-  console.error("openorange: bundled CLI archive (dist/oo.pyz) is missing. Reinstall from https://github.com/OpenOrangeAI/openorange/blob/v1.126.55/README.md#install");
+  console.error("openorange: bundled CLI archive (dist/oo.pyz) is missing. Reinstall from https://github.com/OpenOrangeAI/openorange/blob/v1.126.56/README.md#install");
   process.exit(1);
 }
 
@@ -36,7 +36,7 @@ if (!python) {
   console.error(
     "openorange requires Python 3.11+ on PATH (or set OPENORANGE_PYTHON).\n"
     + "Alternatives that manage Python automatically:\n"
-    + "  Install the wheel with uv from https://github.com/OpenOrangeAI/openorange/blob/v1.126.55/README.md#install\n"
+    + "  Install the wheel with uv from https://github.com/OpenOrangeAI/openorange/blob/v1.126.56/README.md#install\n"
     + "  brew trust --formula openorangeai/tap/openorange && brew install openorangeai/tap/openorange\n"
     + "Docs: https://docs.openorange.ai",
   );

@@ -411,7 +411,7 @@ def check_name(target: str, name: str | None, *, moved_from: str | None = None) 
 
 
 def save(target: str, value: str, *, insecure_storage: bool, name: str | None = None, agent: str | None = None,
-         verified: bool = True, moved_from: str | None = None) -> dict:
+         verified: bool = True, moved_from: str | None = None, beside_agent: str | None = None) -> dict:
     """Keep one identity's credential for the Sunport, the person's or the connected `agent`'s, replacing only that
     identity's earlier one, and return its profile name, the current profile and its storage.
 
@@ -420,6 +420,8 @@ def save(target: str, value: str, *, insecure_storage: bool, name: str | None = 
     `moved_from`: the address the login was asked for. Where oo followed the Sunport from there to target
     (auth.followed), the person's login at that old address is replaced: this one takes its name, unless `name`
     names another, and its secrets go. A `name` that is the old login's own is that login's, not another's.
+    `beside_agent`: the person's name where the address would name their login beside a connected agent, which acts for
+    an address (_acting), so that --sunport can ask for the person; ADDRESS#NAME where another login has it.
     """
     target, value = origin(target), token(value)
     # Create the private parent before a nested credentials directory: Path's
@@ -436,6 +438,10 @@ def save(target: str, value: str, *, insecure_storage: bool, name: str | None = 
     if name is not None and name == moved:
         # The old login's own name: it moves under that name, as when no --name is given.
         name = None
+    if beside_agent and not name and not moved and same in ([], [target]) and any(
+            _agent_key(saved) for saved in config["profiles"].values()
+            if isinstance(saved, dict) and saved.get("origin") == target):
+        name = beside_agent if beside_agent not in config["profiles"] else f"{target}#{beside_agent}"
     # An agent's name may come from the Sunport or the folder's IDENTITY.md. One spelled as an address would take
     # commands meant for that address here (_selection reads a profile name first), so, as a taken name, it is kept
     # as ADDRESS#NAME.
@@ -558,8 +564,11 @@ def model_key(credential: Credential) -> tuple[str, str | None]:
 
 
 def use(name: str) -> dict:
-    """Save the default profile. A shell may still have its own choice."""
+    """Save the default profile. A shell may still have its own choice. A Sunport's address is the person's login there,
+    also once that has a name."""
     config = read_config()
+    if name not in config["profiles"] and _address(name):
+        name = profile_for(name) or name
     profile = config["profiles"].get(name)
     if not isinstance(profile, dict):
         raise CliError("profile_not_found", "No saved login has that name; oo auth use lists them.")
