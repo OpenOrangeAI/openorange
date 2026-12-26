@@ -20,6 +20,14 @@ import sys
 from . import auth, transport
 
 REFUSAL = "person_permission_required"
+LANGUAGES = ("en", "ru", "es", "de", "ja")
+
+
+def asked_in_option(parser) -> None:
+    """--asked-in, for a command an agent asks with (ask_for_another): the card and the email follow it."""
+    parser.add_argument("--asked-in", choices=LANGUAGES,
+                        help="an agent asking for the person it talks with: the language they asked in, which their card "
+                             "and an invitation's email then have")
 
 
 # Refusals of an agent that changes someone's permissions: its own lack, its person's, or that only people do it.
@@ -66,14 +74,17 @@ def ask_for_another(args, exc: transport.RequestFailure, person: str, permission
     person can send Clem in their own chat, or why: exit 1."""
     credential = args.resolved_credential
     refused = None
-    if permissions:
+    body = {"person": person, "permissions": permissions, **({} if invite is None else {"invite": invite})}
+    # A Sunport from before `asked_in` refuses it: then it is asked without, in the language that Sunport takes.
+    for language in ([{"asked_in": args.asked_in}] if args.asked_in else []) + [{}] if permissions else []:
         try:
             asked = auth.request(credential.origin, "POST", "/api/v1/permission-requests", token=credential.token,
-                                 body={"person": person, "permissions": permissions,
-                                       **({} if invite is None else {"invite": invite})})
+                                 body={**body, **language})
         except transport.RequestFailure as failed:
             answer = failed.details.get("body")
             refused = answer if isinstance(answer, dict) else {"error": failed.code}
+            if refused.get("error") != "invalid_request":
+                break
         else:
             print(json.dumps({"error": {"code": "access_requested", "message": asked.get("message"),
                                         "person": asked.get("person"), "permissions": asked.get("permissions")}},

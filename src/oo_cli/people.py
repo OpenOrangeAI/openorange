@@ -577,8 +577,9 @@ def _invite_parser(commands, connection) -> None:
                           help="an exact permission a user holds once they register; repeatable")
     inviting.add_argument("--deny-permission", action="append", metavar="ACTION:RESOURCE",
                           help="an exact deny a user holds once they register; repeatable")
-    inviting.add_argument("--language", choices=("en", "ru", "es", "de", "ja"),
+    inviting.add_argument("--language", choices=person_access.LANGUAGES,
                           help="the language of the invitation's email: en (the default), ru, es, de or ja")
+    person_access.asked_in_option(inviting)
     inviting.add_argument("--monthly", type=dollars, metavar="USD",
                           help="a user's monthly limit in US dollars, instead of the default for new people")
 

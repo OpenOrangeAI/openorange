@@ -415,9 +415,12 @@ to give someone Chat with an agent (you, for example) or sign-in at an app, run
 the same command with the name as they said it:
 
 ```sh
-oo permissions add --user "Ivan Petrov" --access chat --agents nova
-oo permissions add --user ivan@example.com --permission services.use:services/app.example.com
+oo permissions add --user "Ivan Petrov" --access chat --agents nova --asked-in en
+oo permissions add --user ivan@example.com --permission services.use:services/app.example.com --asked-in en
 ```
+
+Always say with `--asked-in` which language that person asked you in (en, ru,
+es, de or ja): their card, Clem's answer and an invitation's email follow it.
 
 It answers `access_requested`, exit 3: nothing is given yet. That person gets a
 card in **Settings › Approvals** and their direct message with Clem, or the
@@ -437,7 +440,7 @@ again meanwhile.
 **Someone new**: told to add or invite someone by email, ask with
 
 ```sh
-oo people invite ivan@example.com --name "Ivan Petrov" --agents nova
+oo people invite ivan@example.com --name "Ivan Petrov" --agents nova --asked-in en
 ```
 
 It is the same ask: `access_requested`, a card, and the answer in this chat. A
@@ -445,7 +448,9 @@ yes emails them an invitation as the person who said it, with Chat with that
 agent (yours without `--agents`); someone who is here already gets the access
 instead. `--language ru` writes the email in another language than that of the
 person who asked, and `--apps mattermost` adds a Mattermost account: only if
-they said so. Without the email, ask them for it first.
+they said so. Everyone invited may get one anyway, which only the card says:
+never tell the person that none is included. Without the email, ask them for it
+first.
 
 ## Give someone access to a service VM's routes
 

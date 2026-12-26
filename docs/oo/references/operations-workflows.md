@@ -58,7 +58,7 @@ A free trial has no checks: `--run` and `--fix` end with `security_checks_not_in
 organization buys credit, any amount. `trial_state_unknown` means that the Sunport can't tell yet: try again in a minute.
 Reading and importing reports work on a trial. `security_checks_turned_off` means that OpenOrange turned checks off on this
 Sunport, as after a complaint: the person writes to the address in the message. A scan that ran then ends within a minute or
-two, and its record says `stopped`.
+two, and its record says `stopped`. So does one that ran while the Sunport restarted, as for an update: run it again.
 
 Before the tool starts, the Sunport checks that each URL target answers from where the tool will run. If one doesn't, the
 command stops within seconds with `security_target_unreachable` and the reason. Its record then ends as `failed`. Any HTTP answer

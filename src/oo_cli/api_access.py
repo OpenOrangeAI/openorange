@@ -144,6 +144,7 @@ def add_parsers(groups, connection):
                         help="deny; a deny wins over any allow")
     add.set_defaults(effect="allow")
     _choice_options(add, access_help="view, chat or all")
+    person_access.asked_in_option(add)
     _json_option(add)
     remove = commands.add_parser("remove", parents=[connection], help="remove permissions by ID")
     remove.add_argument("ids", nargs="+", metavar="ID",
