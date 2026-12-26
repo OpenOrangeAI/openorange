@@ -525,6 +525,24 @@ Omni 1.2 makes a video with audio from a text prompt. The requested length
 You pay for the seconds it makes at the rate on **Models** and in
 `oo models usage`. A failed video costs nothing.
 
+More video models may be in `media.models`. Each takes a text prompt, or one
+still image as the video's first frame. With no length asked for it makes its
+shortest one; another length becomes the nearest it makes:
+
+| Model | Lengths, in seconds | Resolution |
+| --- | --- | --- |
+| Seedance 2.6 (`bytedance/seedance-2.6`) | 4, 5, 6, 8, 10, 12, 15, 20, 25, 30 | 720p, 1080p |
+| Seedance 2.6 Flash (`bytedance/seedance-2.6-flash`) | 4, 5, 6, 8, 10, 12, 15, 20, 25, 30 | 720p, 1080p |
+| Wan 3.0 (`alibaba/wan-3.0`) | 5, 10, 15, 20, 25, 30 | 720p, 1080p |
+| Wan 2.7 (`alibaba/wan-2.7`) | 5, 10, 15 | 720p, 1080p |
+| LongCat Video (`meituan/longcat-video`), open source | 5, 10, 15, 20, 30 | 720p |
+
+A video is 720p unless its size asks for 1080p, `1920x1080` or `1080x1920`,
+which costs more a second. An animated image is always 720p. Seedance and
+Wan videos have sound; LongCat's are silent, and one can run a few seconds longer
+than asked at the price of the length asked for. A video can take several minutes
+to make, LongCat's about ten.
+
 An agent on a VM, and Clem, have their own image and video models. Agents on
 Clem's gateway use Clem's, so a change there is a change to Clem's
 (`oo agents models self`); asking for theirs is refused with

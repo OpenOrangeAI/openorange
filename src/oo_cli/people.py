@@ -13,13 +13,15 @@ import re
 import sys
 from urllib.parse import quote
 
-from . import api_access, confirm, teams, transport
+from . import api_access, confirm, person_access, teams, transport
 from .agents import OWNER_CHANGE_WARNING
 from .chat_apps import CHAT_APP_IDS
 from .errors import CliError
 
 # Spending caps by the periods the API keeps them under, as the dashboard's Limits card shows them.
 CAPS = {"daily": "1d", "weekly": "7d", "monthly": "30d"}
+# --apps takes this app by name, for an account in it.
+MATTERMOST = "mattermost"
 # Changing who signs in, or whose chat accounts are whose, needs this: the invite command says it too.
 UNRESTRICTED = "It needs unrestricted credentials: an administrator's own key, or Clem in administrator mode."
 LOGIN_ID = "the login's ID: account.id in oo people list or oo people get PERSON_ID"
@@ -543,6 +545,10 @@ def _invite_parser(commands, connection) -> None:
         "An agent's administrators can invite a new user with Chat on that agent and exact services.use permissions "
         "on its routes, and a service VM's administrators (hosts.vm.admin on exactly vms/NAME), or those of the agent it "
         "was made for (oo vm for-agent), with those on its routes. "
+        "An agent can't invite: it asks the person it is talking with, in their own direct chat, who gets a card and whose yes "
+        "sends it as theirs, or the administrators where that person may not. It asks for --agents one agent (itself "
+        "without it) at chat, with --name, --language (that person's without it) and --apps mattermost for a Mattermost account; exit 3 "
+        "means it was asked. "
         "Members use oo people invites to manage their own pending invitations. Sending needs the Sunport's "
         "mail setup. It calls POST /api/v1/dashboard-invites and "
         "prints the invitation as JSON, with its agents, team and permissions; never its link."), epilog=(
@@ -551,6 +557,7 @@ def _invite_parser(commands, connection) -> None:
         "  oo people invite sam@example.com --team Sales --permission billing.read:*\n"
         "  oo people invite sam@example.com --name \"Sam Lee\" --agents nova --level manage\n"
         "  oo people invite sam@example.com --apps APP_ID\n"
+        "  oo people invite sam@example.com --name \"Sam Lee\" --apps mattermost\n"
         "  oo people invite sam@example.com --language ru\n"
         "  oo people invite sam@example.com --monthly 250\n"
         "  oo people invite ops@example.com --role admin"))
@@ -564,7 +571,7 @@ def _invite_parser(commands, connection) -> None:
                           help="what they can do with those agents: chat (the default), manage or full; settings is "
                                "manage")
     inviting.add_argument("--apps", metavar="APP_ID,APP_ID", type=app_ids,
-                          help="hosted apps a user may sign in to, by ID from oo apps list, separated by commas")
+                          help="hosted apps a user may sign in to, by ID from oo apps list, or mattermost, separated by commas")
     inviting.add_argument("--team", metavar="TEAM", help="the team they join when they register, by name or ID")
     inviting.add_argument("--permission", action="append", metavar="ACTION:RESOURCE",
                           help="an exact permission a user holds once they register; repeatable")
@@ -586,8 +593,8 @@ def agent_access(value: str) -> dict:
 
 def app_ids(value: str) -> list[str]:
     apps = [app.strip() for app in value.split(",") if app.strip()]
-    if not apps or not all(re.fullmatch(r"app-[a-z0-9]{8,32}", app) for app in apps):
-        raise argparse.ArgumentTypeError("one or more app IDs from oo apps list, such as app-…, separated by commas")
+    if not apps or not all(app == MATTERMOST or re.fullmatch(r"app-[a-z0-9]{8,32}", app) for app in apps):
+        raise argparse.ArgumentTypeError("one or more app IDs from oo apps list, such as app-…, or mattermost, separated by commas")
     return apps
 
 
@@ -815,13 +822,60 @@ def limits_change(args, client, path: str) -> dict:
 
 
 def invite(args, credential) -> int:
-    """Invite someone as Users > Invite does, with the agents, team and permissions they get."""
+    """Invite someone as Users > Invite does, with the agents, team and permissions they get. An agent asks the person it is
+    talking with to."""
+    client = api_access.Client(credential)
+    try:
+        return _invite(client, args, credential)
+    except transport.RequestFailure as exc:
+        if not api_access.given_by_people(client, exc):
+            raise
+        asked = _invite_askable(client, args)
+        return person_access.ask_for_another(args, exc, args.email, asked, _invite_words(args, asked), {
+            **({"name": args.name} if args.name else {}), **({"language": args.language} if args.language else {}),
+            **({"mattermost": True} if args.apps else {})})
+
+
+def _invite_askable(client, args) -> list | None:
+    """What an agent asks for with an invitation: Chat with one agent, itself unless it names another. None for more."""
+    if args.role != "user" or args.level != "chat" or args.team or args.permission or args.deny_permission \
+            or args.monthly is not None or args.apps not in (None, [MATTERMOST]):
+        return None
+    return api_access.chat_on(client, args.agents or [str((client.me().get("principal") or {}).get("id"))])
+
+
+def _invite_words(args, asked: list | None) -> str:
+    """The invitation as a person would ask Clem for it, with the agent ASKED for where none was named."""
+    agents = args.agents or sorted({one["resource"].removeprefix("agents/") for one in asked or ()})
+    more = [*(f"{args.level} on {agent}" for agent in agents), *([f"role {args.role}"] if args.role != "user" else []),
+            *([f"team {args.team}"] if args.team else []), *(args.permission or ()),
+            *(f"no {denied}" for denied in args.deny_permission or ()), *(f"app {app}" for app in args.apps or ()),
+            *([f"${args.monthly:g} a month"] if args.monthly is not None else []),
+            *([f"its email in {args.language}"] if args.language else [])]
+    return f"Invite {args.name + ' ' if args.name else ''}{args.email}{' with ' + ', '.join(more) if more else ''}"
+
+
+def _app_ids(client, names: list[str]) -> list[str]:
+    """--apps as IDs: Mattermost may be named instead."""
+    if MATTERMOST not in names:
+        return names
+    found = [app["id"] for app in client.call("GET", "/hosted-apps").get("apps") or () if app.get("app") == MATTERMOST]
+    if len(found) == 1:
+        return [found[0] if name == MATTERMOST else name for name in names]
+    if api_access.by_agent(client):
+        # One it can't see may be here all the same: the person who is asked sees which it is.
+        raise transport.RequestFailure("api_forbidden", details={"body": {"error": "user_credential_required"}})
+    raise CliError("mattermost_not_found", "This Sunport has several Mattermost apps: give one's ID from oo apps list." if found
+                   else "This Sunport has no Mattermost app that you can see (oo apps list).")
+
+
+def _invite(client, args, credential) -> int:
     permissions = [{**api_access.exact_permission(value), "effect": "allow"} for value in args.permission or ()] + \
         [{**api_access.exact_permission(value), "effect": "deny"} for value in args.deny_permission or ()]
-    team = teams.team_id(api_access.Client(credential), args.team) if args.team else None
+    team = teams.team_id(client, args.team) if args.team else None
     body = {"email": args.email, "role": args.role, **({"full_name": args.name} if args.name else {}),
             **({"agents": [{"id": agent, "level": args.level} for agent in args.agents]} if args.agents else {}),
-            **({"apps": args.apps} if args.apps else {}),
+            **({"apps": _app_ids(client, args.apps)} if args.apps else {}),
             **({"language": args.language} if args.language else {}),
             **({"monthly_usd": args.monthly} if args.monthly is not None else {}),
             # Under the names every Sunport accepts, as oo keys create sends them.

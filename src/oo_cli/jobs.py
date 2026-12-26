@@ -269,8 +269,9 @@ def _follow_vm_exec(credential: Credential, launch: dict, deadline: float, inter
         asked = time.monotonic()
         try:
             submitted = submit(credential, capability, params)
-        except CliError as error:
-            if error.result["error"]["code"] != "job_in_flight":
+        except transport.RequestFailure as error:
+            body = error.details.get("body")
+            if not isinstance(body, dict) or body.get("error") != "job_in_flight":
                 raise
         else:
             report = poll(credential, submitted["job"]["id"], deadline - time.monotonic(), interval)["job"]

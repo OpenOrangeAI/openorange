@@ -9,6 +9,7 @@ for a person, and runs once they ask for it again after it is given. One already
 An agent that gives someone else access (oo permissions add) is always refused: a person gives it. For Chat with one
 agent, or sign-in at one app, oo asks for that instead, for the person whose own chat it is (ask_for_another): they get a
 card, or the administrators do where they may not give it. For anything more, it says what that person can send Clem.
+Inviting someone (oo people invite) is the same ask by email: a yes invites whoever isn't here yet.
 """
 
 from __future__ import annotations
@@ -58,15 +59,18 @@ def ask(args, exc: transport.RequestFailure) -> int | None:
     return 3 if waiting else 1
 
 
-def ask_for_another(args, exc: transport.RequestFailure, permissions: list | None, change: str) -> int:
-    """Asks for what an agent may not give itself, and says so: exit 3. Where it can't be asked so (PERMISSIONS None, or
-    the Sunport says so), the refusal with the CHANGE the person can send Clem in their own chat, or why: exit 1."""
+def ask_for_another(args, exc: transport.RequestFailure, person: str, permissions: list | None, change: str,
+                    invite: dict | None = None) -> int:
+    """Asks for what an agent may not give PERSON itself, and says so: exit 3. INVITE: what their invitation says, if they
+    aren't here. Where it can't be asked so (PERMISSIONS None, or the Sunport says so), the refusal with the CHANGE the
+    person can send Clem in their own chat, or why: exit 1."""
     credential = args.resolved_credential
     refused = None
     if permissions:
         try:
             asked = auth.request(credential.origin, "POST", "/api/v1/permission-requests", token=credential.token,
-                                 body={"person": args.user, "permissions": permissions})
+                                 body={"person": person, "permissions": permissions,
+                                       **({} if invite is None else {"invite": invite})})
         except transport.RequestFailure as failed:
             answer = failed.details.get("body")
             refused = answer if isinstance(answer, dict) else {"error": failed.code}
@@ -75,9 +79,10 @@ def ask_for_another(args, exc: transport.RequestFailure, permissions: list | Non
                                         "person": asked.get("person"), "permissions": asked.get("permissions")}},
                              ensure_ascii=True), file=sys.stderr)
             return 3
-    # An older Sunport takes no `person`: invalid_request.
-    if refused is None or refused.get("error") in {"access_not_askable", "invalid_request"}:
-        message = ("Only a person changes someone's permissions. Ask the person you are talking with to send Clem this, in "
+    # An older Sunport takes no `person`, or no `invite` (invalid_request), or has no such route.
+    if refused is None or refused.get("error") in {"access_not_askable", "invite_not_askable", "invalid_request", "Not Found"}:
+        gives = "invites someone" if invite is not None else "changes someone's permissions"
+        message = (f"Only a person {gives}. Ask the person you are talking with to send Clem this, in "
                    f"their own chat with it: {json.dumps(change, ensure_ascii=False)}")
     else:
         message = refused.get("message")

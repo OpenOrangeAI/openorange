@@ -404,15 +404,20 @@ def permissions_add(client: Client, args) -> int:
     try:
         return _permissions_add(client, args)
     except transport.RequestFailure as exc:
-        body = exc.details.get("body")
-        if exc.code != "api_forbidden" or not isinstance(body, dict) or body.get("error") not in person_access.GIVEN_BY_PEOPLE \
-                or not _by_agent(client):
+        if not given_by_people(client, exc):
             raise
-        return person_access.ask_for_another(args, exc, _askable(client, args), _in_words(args))
+        return person_access.ask_for_another(args, exc, args.user, _askable(client, args), _in_words(args))
 
 
-def _by_agent(client: Client) -> bool:
-    """Whether an agent's credential runs this; a person's refusal stays as it is."""
+def given_by_people(client: Client, exc: transport.RequestFailure) -> bool:
+    """Whether an agent was refused what a person gives; a person's own refusal stays as it is."""
+    body = exc.details.get("body")
+    return exc.code == "api_forbidden" and isinstance(body, dict) and body.get("error") in person_access.GIVEN_BY_PEOPLE \
+        and by_agent(client)
+
+
+def by_agent(client: Client) -> bool:
+    """Whether an agent's credential runs this."""
     try:
         return (client.me().get("principal") or {}).get("kind") == "agent"
     except transport.RequestFailure:
@@ -428,12 +433,17 @@ def _askable(client: Client, args) -> list | None:
         return _exact_list(args)
     if args.access != "chat" or not args.agents:
         return None
+    return chat_on(client, args.agents.split(","))
+
+
+def chat_on(client: Client, names: list[str]) -> list:
+    """Chat with the agents NAMES say, by ID or name, as exact permissions."""
     try:
         agents = _agents(client)
     except transport.RequestFailure:
         agents = []
     asked = []
-    for name in filter(None, (item.strip() for item in args.agents.split(","))):
+    for name in filter(None, (item.strip() for item in names)):
         found = [agent["id"] for agent in agents if name == agent["id"]] or \
             [agent["id"] for agent in agents if name.casefold() == str(agent["name"]).casefold()]
         # One it can't see goes as written: the card says when there is no such agent.
