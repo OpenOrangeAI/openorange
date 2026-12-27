@@ -98,7 +98,7 @@ def add_parsers(groups, connection):
     usage = commands.add_parser("usage", parents=[connection], help="the requests on keys no agent or API key holds, by source",
                                 description=(
         "Print Billing's usage by source as JSON: the requests made with keys that are neither an agent's nor a "
-        "registered API key, under the Sunport service whose keys they are (source: code, clem, chat_titles, "
+        "registered API key, under the Sunport service whose keys they are (source: code, clem, chat_titles, security_scans, "
         "apps_builder, local_openclaw, proxy_admin or other), each key with its alias (null for requests without a "
         "key), its Code project or session, its requests and when it was last used (lastSeen). Where OpenOrange "
         "bills this Sunport, each source and key has what OpenOrange charged (charged; "
