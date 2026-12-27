@@ -2,7 +2,7 @@
 
 Each change is the public job the page queues (hosts.compute-plan, hosts.compute-create, hosts.power, hosts.resize,
 the volume jobs (hosts.volume-*), hosts.service-remove, hosts.service-enroll) under the same grants:
-hosts.manage and jobs.create; so is growing an agent's VM's disk alone (hosts.agent-disk-grow), an administrator's; so is forgetting a gone server (hosts.forget), an administrator's, which has no page. A
+hosts.manage and jobs.create, on vms/NAME for planning, creating and removing a service VM; so is growing an agent's VM's disk alone (hosts.agent-disk-grow), an administrator's; so is forgetting a gone server (hosts.forget), an administrator's, which has no page. A
 domain's route to a VM (hosts.domain-put, hosts.domain-remove) takes hosts.routes.manage and jobs.create on that VM,
 agents/AGENT or vms/NAME, and opening one to anyone (--public, an edge or direct route, sign-in off) hosts.routes.public
 there too; hosts.manage on everything holds both. Refreshing the machine list or the domains takes hosts.read and jobs.create

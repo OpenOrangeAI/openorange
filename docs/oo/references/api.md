@@ -228,7 +228,8 @@ card and the approved request. Partial or unavailable placement is refused
 with offers that fit this runtime; none is silently substituted. No default,
 or an unreadable catalog, means refusal, not an invented placement. `auto`
 leaves the backend to OpenOrange, so it is refused as unavailable while the
-catalog has no `defaultPlacement`: OpenOrange then has room nowhere. Asking
+catalog has no `defaultPlacement`. A `compute_capacity_unavailable` refusal with
+empty `offers` means that no server has room: try again later. Asking
 again with the same original inputs while checking or waiting returns the
 same request. A check the job runner hasn't picked up within two minutes is
 refused as not checked: send the request again. The card's day starts when it opens. Execution checks placement
@@ -698,6 +699,13 @@ Only a signed-in dashboard administrator can give Clem a persistent agent VM gra
 with no change yet it is on with no limit of its own. `GET` needs `settings.read`; `PUT` (`sunport.root`) takes
 `{ "enabled": boolean, "maxGb"?: number | null }`, where `maxGb` (10 or more) is the biggest size it grows a disk
 to, `null` removes it and leaving it out keeps it.
+
+`GET /api/v1/clem-alerts` lists the messages Clem sends without being asked (`oo clem alerts`):
+`{ "alerts": [{ "id", "group", "title", "enabled", "changedBy", "changedAt" }] }`, for `settings.read`.
+`PUT /api/v1/clem-alerts/{id}` (`sunport.root`) takes `{ "enabled": boolean }` and answers the same list; an id with no
+switch is `404 clem_alert_not_found`. `GET /api/v1/clem-notes` (`sunport.root`) lists the latest notes Clem kept for
+administrators, newest first: `{ "notes": [{ "id", "text", "at" }] }`. `GET /api/v1/agents/{id}` has `bot.missed_check`
+for a week after a background check didn't run: `cause`, `at` and, for a model's failure, `model` and `kind`.
 
 Read `GET /api/v1/sunport-behavior-settings` with `settings.read`. Audit a
 change through `PATCH /api/v1/sunport-behavior-settings` with `settings.write`.

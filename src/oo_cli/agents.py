@@ -507,6 +507,25 @@ def network_mode(catalog: dict, where: dict) -> dict:
     return {"networkMode": "private_nat"} if private else {}
 
 
+# The least memory a new agent's VM has, in GB.
+AGENT_MEMORY_GB = 4
+
+
+def no_place(catalog: dict, choose: str, public_ip: bool | None = None) -> CliError:
+    """Why a new agent's VM gets no place when the capacity catalog suggests none: no server has room for one, with or
+    without a public IP as asked (None: either), or some has, and CHOOSE says how to pick it."""
+    rooms, network = {True: (("available",), " with a public IP"), False: (("availableWithoutPublicIp",), " without a public IP"),
+                      None: (("available", "availableWithoutPublicIp"), "")}[public_ip]
+    offers = catalog.get("offers")
+    # A size that doesn't say its memory may be large enough.
+    if isinstance(offers, list) and not any(
+            offer.get("eligibleForNewVm") is not False and offer.get("memoryGb", AGENT_MEMORY_GB) >= AGENT_MEMORY_GB
+            and any(offer.get(room) is True for room in rooms) for offer in offers):
+        return CliError("compute_capacity_unavailable", f"No server has room for a new agent's VM{network} right now; "
+                        "nothing was made. Try again later.")
+    return CliError("placement_required", f"OpenOrange suggests no place for a new agent's VM now{choose}")
+
+
 def placement(args, credential) -> dict:
     """Where a new agent's VM runs and how, as the New agent form fills it in: without --provider, --region and --size,
     OpenOrange's own choice (hosts.capacity-catalog defaultPlacement), read fresh; and, unless --public-ip or
@@ -527,8 +546,8 @@ def placement(args, credential) -> dict:
     chosen = given or catalog.get("defaultPlacement") or {}
     if not given and not all(isinstance(chosen.get(key), str) and chosen[key]
                              for key in ("provider", "region", "size")):
-        raise CliError("placement_required", "OpenOrange suggests no place for a new agent's VM now: choose --provider, "
-                       "--region and --size from oo agents capacity.")
+        raise no_place(catalog, ": choose --provider, --region and --size from oo agents capacity.",
+                       args.public_ip if said else None)
     _, region, size = capacity_entry(catalog, chosen)
     if usd := month_usd(size):
         print(printable(f"{size.get('label') or size['id']} in {region.get('label') or region['id']}, "

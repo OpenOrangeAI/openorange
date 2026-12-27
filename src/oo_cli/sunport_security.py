@@ -15,7 +15,9 @@ from .errors import CliError
 
 PATH = "/security/reviews"
 FIX_PATH = "/security/fix"
-RUNNABLE = ("codeql", "osv-scanner", "trivy", "gitleaks", "strix", "shannon", "artex", "pentagi", "redamon", "hexstrike-ai", "openhack")
+RUNNABLE = ("codeql", "osv-scanner", "trivy", "gitleaks", "strix", "shannon", "artex", "pentagi", "redamon", "hexstrike-ai", "openhack", "garak")
+# Tools that test the chosen model itself and need no --target.
+MODEL_TARGET = ("garak",)
 # A review's scope. The Sunport lists the names each part may take (scopes, in oo sunport security) and refuses others.
 SCOPE = ("source", "component", "control")
 SCOPE_NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
@@ -37,7 +39,7 @@ def add_parser(commands, connection) -> None:
     for action, label in (("claim", "take ownership"), ("release", "give up ownership"),
                           ("resolve", "confirm a clean recheck and close")):
         choices.add_argument("--" + action, nargs=2, metavar=("SOURCE/COMPONENT/CONTROL", "REVISION"), help=label)
-    choices.add_argument("--run", metavar="SOURCE/COMPONENT/CONTROL", help="run a scanner against one or more targets")
+    choices.add_argument("--run", metavar="SOURCE/COMPONENT/CONTROL", help="run a scanner against one or more targets (garak tests the chosen model and needs none)")
     choices.add_argument("--fix", metavar="RUN_ID", help="hand a finding from a scan to an agent")
     parser.add_argument("--target", action="append", metavar="TARGET", help="URL, host, CIDR or local path; repeatable")
     parser.add_argument("--permission-confirmed", action="store_true",
@@ -104,7 +106,7 @@ def run(args, credential) -> int:
         if scope["source"] not in RUNNABLE:
             raise CliError("invalid_security_review", "Use a runnable tool from Security for --run.")
         targets = [value for value in (args.target or ()) if value.strip()]
-        if not targets:
+        if not targets and scope["source"] not in MODEL_TARGET:
             raise CliError("invalid_security_review", "Give at least one --target for --run.")
         if not args.permission_confirmed:
             raise CliError("security_permission_not_confirmed",

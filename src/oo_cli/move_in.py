@@ -37,7 +37,7 @@ import uuid
 from urllib.parse import quote
 
 from . import access, auth, credentials, github, jobs, machines, managed, old_names, portable, relay, transport
-from .agents import INSTRUCTIONS_MAX, capacity_entry, month_usd, network_mode, vm_monthly
+from .agents import INSTRUCTIONS_MAX, capacity_entry, month_usd, network_mode, no_place, vm_monthly
 from . import move_in_agents as agent_tools
 from . import move_in_copy as copying
 from . import move_in_scan as scanning
@@ -1814,8 +1814,8 @@ def price_new_agent(credential: credentials.Credential, args, target: Target) ->
     catalog = job.get("result") if isinstance(job.get("result"), dict) else {}
     placement = catalog.get("defaultPlacement") or {}
     if not all(isinstance(placement.get(key), str) and placement[key] for key in ("provider", "region", "size")):
-        raise CliError("placement_required", "OpenOrange suggests no place for a new agent's VM now; nothing was made. "
-                       "Choose one with oo agents capacity and oo agents create, then run oo move-in --agent AGENT_ID.")
+        raise no_place(catalog, "; nothing was made. Choose one with oo agents capacity and oo agents create, then run "
+                                "oo move-in --agent AGENT_ID.")
     # Without a public IP on OpenOrange capacity, as oo agents create and the New agent form ask for it.
     target.placement = {**{key: placement[key] for key in ("provider", "region", "size")},
                         **network_mode(catalog, placement)}
@@ -1844,14 +1844,16 @@ def plan_new_vm(credential: credentials.Credential, args, target: Target) -> Non
     if not catalog:
         detail = plain(inventory.get("error_message") or snapshot.get("catalogError") or "catalog unavailable")
         raise CliError("placement_unknown", f"oo couldn't read the service VM catalog ({detail}); no VM was made.")
-    for provider in catalog.get("providers", []):
-        if old_names.read(provider, "sunportAccess") is not True:
-            continue
+    providers = [item for item in catalog.get("providers", []) if old_names.read(item, "sunportAccess") is True]
+    for provider in providers:
         for region in provider["regions"]:
             for size in region["sizes"]:
                 if size.get("available") is True:
                     quote_new_vm(credential, args, target, region, size)
                     return
+    if providers:
+        raise CliError("compute_capacity_unavailable", "No server has room for a service VM with a public IP right now; no VM "
+                       "was made. Try again later, or move into an existing VM with oo move-in --vm NAME.")
     raise CliError("placement_required", "No service VM placement with Sunport access and a public IP is available; "
                    "no VM was made. Check oo vm inventory, or move into an existing VM with oo move-in --vm NAME.")
 

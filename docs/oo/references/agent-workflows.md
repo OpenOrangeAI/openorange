@@ -1515,8 +1515,9 @@ its reason, and nothing is created. Runtimes are `openclaw`, `hermes`,
 `codex`, `claude-code`, `gemini-cli`, `opencode` and `devin`, as the Sunport
 offers them. Without `--provider`, `--region` and `--size`, oo first reads
 OpenOrange's own choice from the capacity catalog, as the **Run on OpenOrange** form does,
-and stops with `placement_required` when it suggests none; `oo agents capacity`
-lists the choices. As that form does, oo asks for a VM on OpenOrange capacity
+and stops with `placement_required` when it suggests none (`oo agents capacity`
+lists the choices), or with `compute_capacity_unavailable` while no server has
+room: try again later. As that form does, oo asks for a VM on OpenOrange capacity
 without a public IP (`networkMode=private_nat`) wherever its size has room
 without one, given or suggested: `--public-ip` asks for one, which a free trial
 is refused (`trial_vm_limit`), and `--no-public-ip` asks for none where oo

@@ -19,7 +19,8 @@ from .errors import CliError
 def add_parser(groups, connection, wait_options):
     description = ("Plan, create and remove service VMs, power, resize and rename any VM and change service VMs' domains,\n"
                    "as Compute does. "
-                   "That takes hosts.manage and jobs.create; renaming, hosts.manage on the VM; refreshing the machine list,\n"
+                   "That takes hosts.manage and jobs.create, on vms/NAME alone to plan, create and remove that service VM;\n"
+                   "renaming, hosts.manage on the VM; refreshing the machine list,\n"
                    "hosts.read and jobs.create. Check which VM is meant in oo vm inventory before asking for any grant.\n"
                    "An external VM (external: not managed by OpenOrange) can't be powered, resized or removed from here,\n"
                    "whatever the grants.\n\n"

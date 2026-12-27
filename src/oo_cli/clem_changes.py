@@ -6,6 +6,9 @@ key, changing who is an administrator, more access for itself and most of what
 the dashboard and oo confirm first, such as stopping a VM, wait for one click: on
 its card in the chat, in Settings > Clem, or with oo clem approve.
 
+Which messages Clem writes people without being asked is chosen in Settings > Clem's Alerts from Clem or with
+oo clem alerts, for the whole Sunport. oo clem notes reads what Clem noted for administrators, sent or not.
+
 Clem's own chat bots are managed on the Channels tab of Clem's agent page,
 or with oo clem bots: connecting and disconnecting one and who may message Clem
 are an administrator's own decisions, with their sign-in or their own
@@ -27,6 +30,8 @@ from .vm import duration_choice
 from .errors import CliError
 
 ACTIONS_PATH = "/api/v1/clem-actions"
+ALERTS_PATH = "/api/v1/clem-alerts"
+NOTES_PATH = "/api/v1/clem-notes"
 # A change Clem asked for, as its card and oo clem waiting name it.
 ACTION_ID = re.compile(r"p-[0-9a-f]{32}")
 # The chat apps Clem's bots run on.
@@ -36,19 +41,21 @@ TOKEN_MAX = 300
 
 
 def add_parsers(groups, connection, wait_options) -> None:
-    clem = groups.add_parser("clem", parents=[connection], help="Clem's changes that wait for a click, and Clem's chat bots",
+    clem = groups.add_parser("clem", parents=[connection], help="Clem's changes that wait for a click, Clem's alerts, and Clem's chat bots",
                              description=(
         "The changes Clem asked to make that wait for an administrator's one click: deleting, "
         "making or removing a key, changing who is an administrator, more access for Clem itself, and most of "
         "what the dashboard and oo confirm first, such as stopping a VM or someone else's environment. "
         "Everything else it does at once, for the person who asked it and within their permissions, or on its "
         "own; a chat run that names no linked person only reads. "
+        "oo clem alerts chooses which messages Clem writes people without being asked. "
         "oo clem bots manages Clem's own chat bots, as the Channels tab of Clem's agent page does."),
                              epilog=(
         "examples:\n"
         "  oo clem waiting\n"
         "  oo clem approve p-0123456789abcdef0123456789abcdef\n"
         "  oo clem approve --until-revoked p-0123456789abcdef0123456789abcdef\n"
+        "  oo clem alerts secret-saved on\n"
         "  oo clem bots list"))
     commands = clem.add_subparsers(dest="clem_command")
     commands.add_parser("waiting", parents=[connection], help="the changes Clem asked for, waiting ones first",
@@ -72,6 +79,25 @@ def add_parsers(groups, connection, wait_options) -> None:
             length = deciding.add_mutually_exclusive_group()
             length.add_argument("--for", dest="duration", help="choose the duration on a VM access card, such as 1h or 7d")
             length.add_argument("--until-revoked", action="store_true", help="give VM access with no end, on that VM alone")
+
+    alerts = commands.add_parser("alerts", parents=[connection], help="which messages Clem sends without being asked",
+                                 description=(
+        "Print Alerts from Clem as JSON, or turn one on or off, as its switch in Settings > Clem does: for everyone "
+        "on this Sunport, in every chat app Clem writes in. Each alert has its id, group, title, whether it is on "
+        "(enabled) and who last changed it. What an alert that is off would have said still shows in the dashboard. "
+        "Decisions that wait for a person, security messages and answers to what someone asked for have no switch. "
+        "Reading needs settings.read; only an administrator changes one, and each change is in the audit log."), epilog=(
+        "examples:\n"
+        "  oo clem alerts\n"
+        "  oo clem alerts secret-saved on\n"
+        "  oo clem alerts disk-grew off"))
+    alerts.add_argument("alert", metavar="ALERT", nargs="?", help="the alert's id, from oo clem alerts")
+    alerts.add_argument("state", choices=("on", "off"), nargs="?", help="on: Clem sends it; off: Clem doesn't")
+    commands.add_parser("notes", parents=[connection], help="what Clem noted for administrators, newest first",
+                        description=(
+        "Print Clem's latest notes for administrators as JSON: things to know with nothing to approve, such as an "
+        "agent's iMessage number added to a group it can't answer in. Each is kept whether or not Clem sends Notes "
+        "(oo clem alerts notes on). Settings > Approvals shows them too. Only an administrator reads them."))
 
     bots = commands.add_parser("bots", parents=[connection], help="Clem's own chat bots and who may message Clem",
                                description=(
@@ -241,6 +267,15 @@ def _listing(credential) -> dict:
         return auth.request(credential.origin, "GET", old_names.CLEM_ACTIONS_PATH, token=credential.token)
 
 
+def _alerts(args, credential) -> dict:
+    if not args.alert:
+        return auth.request(credential.origin, "GET", ALERTS_PATH, token=credential.token)
+    if not args.state:
+        raise CliError("invalid_arguments", f"Say on or off: oo clem alerts {args.alert} off")
+    return auth.request(credential.origin, "PUT", f"{ALERTS_PATH}/{quote(args.alert, safe='')}", token=credential.token,
+                        body={"enabled": args.state == "on"})
+
+
 def _decide(args, credential) -> dict:
     """Approve or refuse a change by the hash oo clem waiting lists it with, as its card sends it."""
     if not ACTION_ID.fullmatch(args.action_id):
@@ -331,6 +366,11 @@ def run(args, credential) -> int:
         submitted = jobs.submit(credential, capability, params, sensitive=secrets)
         return jobs.wait(credential, submitted["job"]["id"], args.timeout, args.interval,
                          token_file=getattr(args, "token_file", None), conversation_bound=submitted.get("conversationBound"))
-    result = _decide(args, credential) if args.clem_command in ("approve", "decline") else _listing(credential)
+    if args.clem_command == "alerts":
+        result = _alerts(args, credential)
+    elif args.clem_command == "notes":
+        result = auth.request(credential.origin, "GET", NOTES_PATH, token=credential.token)
+    else:
+        result = _decide(args, credential) if args.clem_command in ("approve", "decline") else _listing(credential)
     print(dumps(result))
     return 0

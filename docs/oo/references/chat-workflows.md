@@ -116,6 +116,13 @@ estimate of what fills the window: `systemPromptTokens`, `workspaceFilesTokens`
 (`AGENTS.md` and the other workspace files in the prompt), `skillsTokens`,
 `toolsTokens` and `messagesTokens`, which sum to `totalTokens`. There is none
 while the agent's gateway has no fresh count or doesn't answer in time.
+A `compaction` event says that the agent sums its conversation up to free its
+context: its `compaction` has an `id`, the `state` (`running`, then `done`,
+`nothing`, `failed` or `stopped`) and, when the agent gives them, the tokens
+`before` and `after`, the `summary` it goes on from and the `error`. `own` marks
+one it began by itself. An OpenClaw agent answers a `/compact` in words, with no
+event, and so do Kimi Code, Grok Build, Antigravity and Devin agents and those
+on a person's computer.
 `oo chat commands AGENT` lists the slash commands an
 agent takes in a message. An agent on your computer offers what it does in a
 folder there: name it with `--cwd ~/code/shop`, or get your home folder's. `oo chat abort` stops the reply in progress.
