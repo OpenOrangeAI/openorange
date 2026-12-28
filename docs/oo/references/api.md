@@ -897,9 +897,12 @@ ran), 124 for a wait timeout and 130 for interruption.
 A `401` whose body says `run_ended` or `run_stopped` means this run's own
 OpenOrange access ended with the run, as it does for a subagent or background
 command still going after its turn. `oo` gives `run_ended` itself, sending
-nothing, when the credential file its runtime named for the run is gone. Don't
-retry, log in or switch identities: tell the person what didn't get done; their
-next message starts a new run with its own access.
+nothing, when the credential file its runtime named for the run is gone. Tell
+the person what didn't get done. In the ended run, avoid retries, sign-in or
+switching identities. After `run_ended`, the next turn in this chat can start
+with a person's message or a helper or background command finishing. The
+new turn has its own access and can use its tools as usual. After
+`run_stopped`, the person can send another message to start a new run.
 
 Until every Sunport runs the Sunport and Clem renames, a key's answers on a path
 without a new name (`sunports`, `clem-actions`) still give keys, values and error

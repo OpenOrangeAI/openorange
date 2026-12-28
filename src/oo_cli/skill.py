@@ -59,7 +59,11 @@ GROUP_DOCS = {
 
 def error_hint(code: str, group: str | None = None) -> str:
     """Use only fixed commands: failed input or server text may contain secrets."""
-    if code in {"run_ended", "run_stopped"}:
+    if code == "run_ended":
+        return ("Only this run's OpenOrange access has ended. Don't retry, log in or switch identities in this run. "
+                "Tell the person what didn't get done. The next turn in this chat, started by a person's message or "
+                "by a helper or background command finishing, has its own access. Use its tools as usual.")
+    if code == "run_stopped":
         return ("This run's OpenOrange access has ended: don't retry, log in or switch identities. Tell the person what "
                 "didn't get done; their next message starts a new run with its own access.")
     if code == "agent_api_key_chat_only":
