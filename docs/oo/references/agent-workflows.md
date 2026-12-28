@@ -2338,8 +2338,8 @@ level, or disabled switch gives no owner access. The agent may finish its turn
 while the person approves; the next message in that DM can use the approval.
 Asking again in the same session reuses its waiting or approved card until expiry.
 
-OpenClaw's own jobs, its heartbeat and its nightly memory maintenance, aren't
-schedules: no list shows them, and Schedules doesn't cancel them.
+OpenClaw's own jobs, its heartbeat and, on older versions, its nightly memory
+maintenance, aren't schedules: no list shows them, and Schedules doesn't cancel them.
 
 To propose a one-time task from a private chat, give the full task, its start
 condition and when its permission ends. The person decides on their web card,
