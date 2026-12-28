@@ -116,7 +116,8 @@ Apply tiers in order. A missing rate keeps the previous rate. An explicit
 zero means free. A tier’s `peak_per_million` fields apply only during
 the UTC hours and weekdays in `price.peak`.
 For a metered model, `price.rates` lists prices by unit, including cached
-text and image input where available. An audio rate can include
+text and image input where available. A music model's rate is per `song` or per
+`music_minute`, a minute of the length asked for. An audio rate can include
 `minimum_billable_duration_seconds` per request. Use the request record for actual spend.
 
 When a model request fails, the Sunport tries configured fallback models in
@@ -537,16 +538,62 @@ shortest one; another length becomes the nearest it makes:
 | Wan 2.7 (`alibaba/wan-2.7`) | 5, 10, 15 | 720p, 1080p |
 | LongCat Video (`meituan/longcat-video`), open source | 5, 10, 15, 20, 30 | 720p |
 
+A newer video model may not be in this table. The same rules hold for it: with
+no length asked for it makes its shortest one, another length becomes the
+nearest it makes, and an image is refused if it takes none. Clem follows them
+as soon as the Sunport serves the model, an agent on a VM from its next update.
+
 A video is 720p unless its size asks for 1080p, `1920x1080` or `1080x1920`,
-which costs more a second. An animated image is always 720p. Seedance and
-Wan videos have sound; LongCat's are silent, and one can run a few seconds longer
-than asked at the price of the length asked for. A video can take several minutes
-to make, LongCat's about ten.
+which costs more a second. An animated image is 720p. A model that makes no 720p
+has its own default size, and animates an image at the smallest resolution it
+makes. Seedance and Wan videos have sound; LongCat's are silent, and one can run
+a few seconds longer than asked at the price of the length asked for. A video can
+take several minutes to make, LongCat's about ten.
+
+OpenClaw agents and Clem also make songs and sound effects in a chat, where
+`oo models list` has a model whose mode is `music_generation`. Say what to make
+and how long it should be. Clem and agents on a VM use the Sunport's default
+model, Lyria 4 at first; name another if it matters: a sound effect of 1 to 30
+seconds is `elevenlabs/eleven_text_to_sound_v3` (5 seconds if you don't say),
+and a song under 45 seconds is `elevenlabs/music_v2_5` (60 seconds if you don't
+say). You get an MP3 made by AI. Each request makes and charges for one, and
+counts toward the limits of the person who asked. If it fails, the agent doesn't
+try another model by itself.
 
 An agent on a VM, and Clem, have their own image and video models. Agents on
 Clem's gateway use Clem's, so a change there is a change to Clem's
 (`oo agents models self`); asking for theirs is refused with
 `model_media_unsupported`. Hermes agents make images, not videos.
+
+### Music and sound effects
+
+A model whose `mode` is `music_generation` makes a song or a sound effect.
+Call it with a model key on `POST /v1/audio/speech`, as a speech model but
+without a voice. The answer is an MP3 file, made by AI.
+
+| Field | What it says |
+| --- | --- |
+| `input` | What to make: the style, mood and instruments, or the sound |
+| `seconds` | How long it should be |
+| `lyrics` | The words to sing, for a song |
+| `instrumental` | `true` for a song without singing |
+
+`oo models list` shows which of these the Sunport serves:
+
+| Model | Makes | `seconds` |
+| --- | --- | --- |
+| Lyria 4 (`gemini/lyria-4`) | songs of about 45 seconds to 5 minutes | optional, a wish rather than an exact length |
+| Lyria 3.5 (`gemini/lyria-3.5`) | songs of up to about 3 minutes | optional, as above |
+| ElevenLabs Music 2.5 (`elevenlabs/music_v2_5`) | songs | needed, 3 to 300 |
+| ElevenLabs Sound Effects 3 (`elevenlabs/eleven_text_to_sound_v3`) | sound effects | needed, 0.5 to 30; takes no `lyrics` or `instrumental` |
+
+For a song shorter than 45 seconds, use `elevenlabs/music_v2_5`. A Lyria song
+costs the same at any length; an ElevenLabs one costs the seconds asked for.
+A song can take several minutes, so let the client wait six. Each request
+makes and charges one song: it is never tried again or passed to another
+model by itself.
+
+**API** › **Examples** has the request in curl, Python and JavaScript.
 
 ### Unfinished changes
 
