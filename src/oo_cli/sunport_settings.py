@@ -38,6 +38,7 @@ BEHAVIOR_SWITCHES = (
     ("agent-messaging", "agentMessaging", "agent messaging"),
     ("scheduled-tool-runs", "scheduledToolRuns", "scheduled runs with web tools"),
     ("browser-check-help", "browserCheckHelp", "asking people to pass websites' checks (CAPTCHAs)"),
+    ("chat-sharing", "chatSharing", "sharing people's own chats"),
 )
 DATA_SHARING = "/data-sharing"
 KEY_CUSTODY = "/key-custody"
@@ -258,7 +259,7 @@ def add_parsers(groups, connection, wait_options) -> None:
     archive.add_argument("--secret-access-key-file", metavar="FILE",
                          help="a file with the bucket's secret access key, or - for stdin")
     for command, key, label in BEHAVIOR_SWITCHES:
-        # The host forces the other two only.
+        # The host forces every one but this.
         forced = ("" if key == "browserCheckHelp" else
                   "An active override is forced by the host and makes the saved setting read-only. ")
         switch = commands.add_parser(command, parents=[connection], help=f"whether the Sunport allows {label}",

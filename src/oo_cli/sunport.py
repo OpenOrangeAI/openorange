@@ -261,6 +261,8 @@ def add_parsers(groups, connection):
     listing.add_argument("--background-jobs", action="store_true", help="add the id, label and start time of jobs each agent is waiting on")
     listing.add_argument("--archived", action="store_true", help="list the archived conversations instead")
     listing.add_argument("--groups", action="store_true", help="list only your group chats")
+    listing.add_argument("--mine", action="store_true", help="of your group chats, list only the ones you started")
+    listing.add_argument("--hidden", action="store_true", help="list the group chats you hid too")
     listing.add_argument("--pinned-first", action="store_true",
                          help="list the conversations you pinned first, in the order you pinned them, as web chat does")
     create = commands.add_parser("create", parents=[connection], help="start a conversation with an agent")
@@ -311,11 +313,13 @@ def add_parsers(groups, connection):
         "owner adds and removes people and agents they may chat with, sets how agents answer and passes the group to another "
         "person in it; anyone in it renames it (oo chat rename), and anyone may leave; an owner who leaves passes it "
         "to the person in it longest. Anyone may hide it: it leaves their own oo chat list until something newer "
-        "comes in it, and they stay in it. oo chat get shows who changed what (group_changed events) and their names. "
+        "comes in it, and they stay in it. from makes your own chat with an agent a group, with everything said in it. "
+        "oo chat get shows who changed what (group_changed events) and their names. "
         "Send, read and follow it with oo chat send, get and follow. A send that names multiple agents returns the "
         "run ID or refusal for each agent in runs."), epilog=(
         "examples:\n"
         "  oo chat group create --title Launch\n"
+        "  oo chat group from THREAD_ID\n"
         "  oo chat group candidates\n"
         "  oo chat group members THREAD_ID\n"
         "  oo chat group add THREAD_ID --person PERSON_ID\n"
@@ -328,6 +332,15 @@ def add_parsers(groups, connection):
     group_commands = group.add_subparsers(dest="group_command")
     group_commands.add_parser("create", parents=[connection], help="start a group chat; you own it"
                               ).add_argument("--title", required=True, help="the group's name")
+    from_chat = group_commands.add_parser("from", parents=[connection], help="make your own chat with an agent a group",
+                                          description=(
+        "Make a chat you started with an agent a group you own. It keeps its ID, name, messages and place in your list, "
+        "and nobody else sees it until you add them with oo chat group add. Whoever you add reads the whole chat: every "
+        "message, and every step and file of the agent. The agent goes on in a new session of its own and reads there what was said "
+        "before. This can't be undone; oo chat fork makes a private copy. It is refused while the agent works or waits in "
+        "the chat, while something is scheduled in it, and for an agent that can't be in a group."))
+    from_chat.add_argument("thread_id", type=lambda value: str(UUID(value)), help="the chat's ID from oo chat list")
+    confirm.risky(from_chat, "Make the chat {thread_id} a group? It can't be a private chat again.")
     group_commands.add_parser("candidates", parents=[connection], help="the people you may start a group with",
                               description="Print as JSON every active person of the Sunport but you, by person ID, "
                                           "name and email: whom oo chat group add --person takes.")
@@ -616,6 +629,8 @@ def _run(args, credential):
                                                              ("order", order), ("cursor", args.cursor),
                                                              ("status", args.archived and "archived"),
                                                              ("kind", args.groups and "group"),
+                                                             ("groups", args.mine and "mine"),
+                                                             ("hidden", args.hidden and "1"),
                                                              ("background_jobs", args.background_jobs and "1"),
                                                              ("pinned", args.pinned_first and "first")) if value]
             include = [name for name, enabled in (("unfinished_run", args.unfinished), ("latest_run", args.latest_run)) if enabled]
@@ -638,6 +653,8 @@ def _run(args, credential):
             path = "/chat/groups"
             if args.group_command == "create":
                 method, options = "POST", {"json_value": {"title": args.title}}
+            elif args.group_command == "from":
+                method, path = "POST", f"/chat/threads/{quote(args.thread_id, safe='')}/group"
             elif args.group_command == "candidates":
                 path += "/candidates"
             elif args.group_command:

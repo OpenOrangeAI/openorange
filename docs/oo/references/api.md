@@ -709,8 +709,9 @@ for a week after a background check didn't run: `cause`, `at` and, for a model's
 
 Read `GET /api/v1/sunport-behavior-settings` with `settings.read`. Audit a
 change through `PATCH /api/v1/sunport-behavior-settings` with `settings.write`.
-The body can name boolean `agentMessaging`, `scheduledToolRuns` or
-`browserCheckHelp` (whether agents ask people to pass websites' checks), or
+The body can name boolean `agentMessaging`, `scheduledToolRuns`,
+`browserCheckHelp` (whether agents ask people to pass websites' checks) or
+`chatSharing` (whether people may share their own chats), or
 `spendLogRetention` such as `180d` or `never`. Confirm a shorter retention
 with `allowShortening: true`. The response reports effective switches,
 saved values and `forcedByHost`. A write to a forced setting receives

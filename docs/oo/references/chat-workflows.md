@@ -109,7 +109,8 @@ work in that conversation; `oo chat abort` stops that work too) or `quiet`
 (a Hermes agent keeps working after two minutes without new output, with
 `quietMs` giving the time since its last event).
 After a run, a `context_usage` event's `contextUsage` says how full the model's
-context window is: `totalTokens` of `modelContextWindow`.
+context window is: `totalTokens` of `modelContextWindow`. An agent on a person's
+computer says it during the run too.
 `oo api request GET /chat/threads/THREAD_ID --query include=context_usage` reads
 the latest one as `context_usage`. For an OpenClaw agent it has a `breakdown`, an
 estimate of what fills the window: `systemPromptTokens`, `workspaceFilesTokens`
@@ -384,6 +385,12 @@ MCP), a direct chat with an unfinished run and no activity for 30 minutes can
 also include `quiet_run_unread`. It compares the read state with when the
 chat fell quiet, not with when its last event arrived.
 
+A group chat in the list has `people`, how many are in it, and `mine`, whether
+you started it. `--groups` lists only groups, `--mine` only the groups you
+started, among your chats or with `--groups` by themselves, and `--hidden` also
+the ones you hid. In a group's `latest_run`, `by` is the person who asked for
+that task; a task that waits for you comes before newer ones. The API takes `kind=group`, `groups=mine` and `hidden=1`.
+
 `oo chat list --background-jobs` adds `background_jobs` to each cloud conversation.
 Each entry has `id`, `label` and `startedAt`. The list includes live jobs that
 can wake the agent, not detached processes or job output. Use `background_jobs=1`
@@ -457,6 +464,7 @@ next restart.
 
 ```sh
 oo chat group create --title "Launch"
+oo chat group from THREAD_ID
 oo chat group candidates
 oo chat group members THREAD_ID
 oo chat group add THREAD_ID --person PERSON_ID
@@ -479,9 +487,45 @@ anyone leaves (`POST …/leave`); an owner who leaves passes the group to the
 person in it longest. `oo chat group candidates` lists the people you may start
 one with, any active person of the Sunport, by person ID, and
 `oo chat group members THREAD_ID` lists who is in a group and, for its owner,
-the people they may add. Adding an agent takes chat access to it (`403 agent_not_granted`). An agent connected
+the people they may add and, as each person's `cannot_ask`, the agents in the
+group that person can't ask, having no chat access to them. Adding an agent takes chat access to it (`403 agent_not_granted`). An agent connected
 from elsewhere can't join (`409 group_agent_unsupported`), since its inbox takes
-no group's messages.
+no group's messages. Nor can one on a person's computer, on one person's own
+plan, or with a separate workspace for each person.
+
+`oo chat group from THREAD_ID` (`POST /api/v1/chat/threads/:threadId/group`, no
+body) makes a chat you started with an agent a group you own. It is the same
+chat: its ID, name, messages, files, pin and place in your list stay. `201` the
+first time; a chat that is a group already answers `200` unchanged. Nobody else
+sees it until you add them, and whoever you add reads all of it: every message,
+and every step and file of the agent, from before too. The agent goes on in a
+session of its own for the group. With its first turn there it gets what was
+said before, its own answers included, but not its earlier thinking and tool
+work. It can't be undone; `oo chat fork THREAD_ID` makes a private copy. It
+stays a private chat, with the reason in `message`, while:
+
+- the agent works in it, or waits there for your answer
+  (`409 chat_still_working`);
+- something is scheduled in it (`409 chat_has_schedule`): cancel it, then ask
+  for it again in the group;
+- it is archived (`409 thread_archived`);
+- it goes on in a chat app such as Slack (`409 group_chat_app_unsupported`);
+- its agent can't be in a group (`409 group_agent_unsupported`), or it is
+  another kind of chat, such as a side bot's (`409 group_chat_unsupported`);
+- someone else started it (`403 chat_owner_required`);
+- sharing chats is turned off on this Sunport (`403 chat_sharing_off`).
+
+An administrator turns sharing chats off with `oo sunport chat-sharing --set off`,
+or in Settings › Privacy. A host administrator forces it off with
+`OPENORANGE_CHAT_SHARING_ENABLED=0` in the host's `.env`, which updates keep.
+While it is off, nobody makes their own chat a group, and no person or agent is
+added to a group that was somebody's own chat (`from_chat: true` in the list).
+Groups started as groups work as before, and whoever is in a shared chat stays
+and can still be removed. `GET /api/v1/chat/threads` then answers with
+`chat_sharing: false` beside its threads.
+
+A message sent at the moment the chat becomes a group is refused
+(`409 chat_became_group`): send it again, and everyone in the group reads it.
 
 The owner also sets how agents answer and passes the group on,
 both with `PATCH /api/v1/chat/groups/:threadId` (`403 group_owner_required` for
@@ -490,9 +534,10 @@ anyone else): `oo chat group answers THREAD_ID all|mentions` (`answers`), and
 group, else `404 member_not_found`), after which the old owner stays in it as a
 member. A group's thread carries its `owner` (`id` and `name`) and `answers`.
 Every change is a `group_changed` event in the group, which `oo chat get` shows
-with the `names` of the people and agents it mentions: `created`, `added`,
-`removed`, `left`, `owner`, `renamed` (with its `title`), `answers` and
-`agent_mentions`. The latter explains how each additional agent answers.
+with the `names` of the people and agents it mentions: `created`,
+`became_group` (a person's chat that became this group), `added`, `removed`,
+`left`, `owner`, `renamed` (with its `title`), `answers` and `agent_mentions`.
+The latter explains how each additional agent answers.
 
 Each named agent answers a message that mentions it (`@` and its name or id).
 They take turns in mention order. The first agent added answers a message that
@@ -534,7 +579,8 @@ Everyone in the group reads every message and answer, live with
 `oo chat follow`, and `oo chat get` names each message's author. Each member's
 `unread` is their own. A member who hides it (`oo chat group hide`,
 `POST …/hide`) keeps it, and it leaves only their own `oo chat list` until
-something newer comes in it. A member who leaves or is removed loses the group and
+something newer comes in it; `oo chat list --hidden` lists it meanwhile, and
+the web chat's search finds it. A member who leaves or is removed loses the group and
 its stream at once. The owner archives or deletes it; any member renames it.
 An agent asked with `ask_agent` (MCP) or `oo agents ask --thread` and a group's
 thread ID answers there, as a mention.
