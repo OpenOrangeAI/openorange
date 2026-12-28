@@ -446,7 +446,9 @@ When the runtime takes it after the task instead (a file it reads only in a
 new task, a runtime with no steering, or an agent whose owner set it to wait),
 the message gets its own turn once the task ends (`delivery: "queued"`). So
 does one that names another model or thinking level than the message that
-started the task. Web Chat shows both as ordinary messages. An agent waits for the task only by its
+started the task, and one sent while OpenClaw runs a command of its own, such
+as `/compact` or a bare `/new`; an answer that `/new` with words or a skill
+began takes messages as any other. Web Chat shows both as ordinary messages. An agent waits for the task only by its
 runtime's own setting, in its config: `messages.queue.mode followup` on
 OpenClaw, `display.busy_input_mode queue` on Hermes, which applies from its
 next restart.
