@@ -43,7 +43,8 @@ OTHER_MODELS = ("An agent the Sunport runs reaches every model the Sunport serve
 # changes the rest, and what it can do now.
 CHANGE_REFUSED = ("An agent may move one of its own roles off a model that is failing for it: a role whose model failed "
                   "on its own key in the last hour (rate-limited, timed out, or its provider down) onto a model the "
-                  "Sunport serves that isn't failing, its fallbacks only when its primary is failing, and nothing else. "
+                  "Sunport serves that isn't failing, its fallbacks only by dropping the one its primary moves onto, and "
+                  "nothing else. "
                   "Any other change of an agent's models takes models.write on it, which administrators hold, and "
                   "people given Manage or Full access on the agent; they change it under Agents › the agent › Edit models, "
                   "or with oo agents models AGENT. " + OTHER_MODELS)
@@ -431,7 +432,7 @@ def selection_for(snapshot: dict, preset: str | None, models: dict[str, str], le
             if (snapshot.get("runtime") != "openclaw" or snapshot.get("localClem") or snapshot.get("memberOf")
                     or snapshot.get("managementMode") == "legacy_adopted"):
                 raise CliError("invalid_arguments", "Only an OpenClaw agent the Sunport renders has subagents with "
-                                                    "fallbacks of their own: Clem's follow its profile, a member's the "
+                                                    "fallbacks of their own: Clem's fall back as Clem does, a member's as the "
                                                     "agent it shares a gateway with, an adopted runtime's its own config.")
             if value == DEFAULT:
                 selection.pop(role, None)

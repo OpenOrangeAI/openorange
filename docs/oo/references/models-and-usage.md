@@ -139,8 +139,8 @@ When a model request fails, the Sunport tries configured fallback models in
 order, skipping any model outside the person's allowlist or without room
 under its cap. The request fails if no eligible model can answer.
 An OpenClaw agent, or Clem, moves only to the fallbacks its owner set, in that
-order, and the turn then ends with "This model is unavailable right now". One
-whose fallbacks nobody set moves to any chat model the Sunport serves.
+order. When none of them can answer, or nobody set any, the turn ends with "This
+model is unavailable right now".
 
 A free trial includes a set of chat models, web search and memory search: the
 **Models** page marks every other model **Not in trial**. A chat call to one of
@@ -223,9 +223,9 @@ Clem in administrator mode. Without it, an agent the Sunport runs may still move
 one of its own roles off a model that is failing for it: each role whose model
 or level changes was on a model that failed on the agent's own key in the last
 hour as unavailable (rate-limited, timed out, its provider or the Sunport's
-proxy failing, or gone), no role moves onto such a model, its fallbacks change
-only when its primary is failing, its subagents' own fallbacks only by dropping
-the one they move onto, and its image, video and other models stay as they are. A deny on the agent and its key's other limits still apply: a
+proxy failing, or gone), no role moves onto such a model, its fallbacks and its
+subagents' own change only by dropping the one its primary or its subagents move
+onto, and its image, video and other models stay as they are. A deny on the agent and its key's other limits still apply: a
 chat turn whose sender is linked to nobody only reads. The answer then carries `moved` and a `note` it can relay
 ("Moved heartbeat from X to Y: X failed for this agent N times since HH:MM
 UTC."). Any other change is refused with `permission_denied`, and one of those
@@ -245,13 +245,11 @@ A self-switch off a failing heartbeat can't change the backup's level. Subagents
 does, to its fallbacks and then its primary, unless `subagent.fallbacks=A,B`
 gives them their own (`selection.subagent_fallbacks`;
 `subagent.fallbacks=default` goes back). Heartbeats always fall back as the agent
-does. Fallbacks you change are the only models the agent moves to when its model
-is unavailable; `fallbacks=` removes them, and the agent moves to any chat model
-the Sunport serves again. A new agent can list a fallback nobody chose, and moves
-to other models too: to hold it to that one, save `fallbacks=`, then the model
-again. An older Sunport release takes neither a fallback's level nor
+does. The fallbacks you set are the only models the agent moves to when its model
+is unavailable; `fallbacks=` removes them, and it moves to none. `selection` lists
+only those a person set. An older Sunport release takes neither a fallback's level nor
 `subagent.fallbacks`: `oo` then fails with `sunport_release_too_old`; name
-fallbacks without `@LEVEL` there. Clem's subagents fall back to the models its profile names until you set Clem's fallbacks, then to those and its main model; an adopted runtime's as its own config says. An agent tool (Codex, Claude Agent, Gemini
+fallbacks without `@LEVEL` there. Clem's subagents fall back to Clem's fallbacks and then its main model, once you set any. An agent tool (Codex, Claude Agent, Gemini
 CLI, OpenCode) takes one, `primary`, within seconds: the tasks going on keep
 their model and the next ones take the new one, and chats go on meanwhile. The
 change is refused before anything changes while its updates are held
