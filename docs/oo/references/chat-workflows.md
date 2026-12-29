@@ -119,11 +119,12 @@ estimate of what fills the window: `systemPromptTokens`, `workspaceFilesTokens`
 while the agent's gateway has no fresh count or doesn't answer in time.
 A `compaction` event says that the agent sums its conversation up to free its
 context: its `compaction` has an `id`, the `state` (`running`, then `done`,
-`nothing`, `failed` or `stopped`) and, when the agent gives them, the tokens
-`before` and `after`, the `summary` it goes on from and the `error`. `own` marks
-one it began by itself. An OpenClaw agent answers a `/compact` in words, with no
-event, and so do Kimi Code, Grok Build, Antigravity and Devin agents and those
-on a person's computer.
+`nothing`, `again`, `failed` or `stopped`; `again` is one with nothing new since
+the last) and, when the agent gives them, the tokens `before` and `after`, the
+`summary` it goes on from and the `error`. `own` marks one it began by itself.
+An OpenClaw agent answers a `/compact` in words too: they alone say how much it
+freed, and the event, with the summary, comes only once it is `done`. Kimi Code,
+Grok Build, Antigravity and Devin agents answer in words alone.
 `oo chat commands AGENT` lists the slash commands an
 agent takes in a message. An agent on your computer offers what it does in a
 folder there: name it with `--cwd ~/code/shop`, or get your home folder's. `oo chat abort` stops the reply in progress.
@@ -145,7 +146,9 @@ up to 200 characters, which its agent then leaves as it is. Each new name is a
 keeps a conversation at the top of the person's own sidebar, in the order they
 pinned, whatever is said since; `oo chat unpin` takes the pin off, and
 `oo chat list --pinned-first` (`pinned=first`) lists pinned ones first, each with
-its `pinned_at`. A pin is one person's: an agent's, a task's or a service key
+its `pinned_at`. Each conversation `oo chat list` prints also has
+`your_last_message_at`, when you last wrote in it from any app, or null for
+never: the order of **Recent** in web chat. A pin is one person's: an agent's, a task's or a service key
 gets `403 pin_person_required`. `oo chat archive THREAD_ID` (`POST /api/v1/chat/threads/:threadId/archive`)
 archives a conversation: its reply in progress and
 the messages waiting behind it stop, it leaves `oo chat list` (`--archived`, or
@@ -168,7 +171,7 @@ may rename a conversation may archive or delete it, and both ask first (`--yes`
 once the person confirmed it).
 
 A person's direct messages with an agent on a chat app (iMessage, Telegram,
-Slack, Discord, Mattermost), Clem's and an OpenClaw side bot's too, are a
+Slack, Discord, Mattermost, LINE), Clem's and an OpenClaw side bot's too, are a
 conversation of theirs in the dashboard's Chat once their account there is
 linked to them, named after the app, with the files they sent. Only they see
 it, as their web chat: not an administrator, and not a key. `oo chat list`
@@ -196,7 +199,7 @@ then the same delete as above, with the same confirmation. A note that fails
 deletes nothing. From a terminal the person does the same in two steps:
 `oo megabrain source add --title TITLE --text NOTE` for each note, then
 `oo chat delete THREAD_ID`. An agent never deletes the chat it is in.
-An OpenClaw agent tries the model selected for the chat first. If the provider cannot answer, the turn can continue on one of the agent's configured fallback models.
+An OpenClaw agent tries the model selected for the chat first. If the provider cannot answer, the turn can continue on one of the agent's fallback models: only on those once its owner set them, else on any chat model the Sunport serves.
 
 `oo chat models THREAD_ID` lists every chat model the Sunport serves that the
 agent's key and your limits allow, not only the agent's own. `models` includes
@@ -237,7 +240,7 @@ another `--model`. `oo chat send THREAD_ID --model ALIAS --message ...`
 switches the conversation to one; it keeps it for the following messages, and
 `--agent AGENT` instead of a conversation lists a new one's choices. Where the
 agent can think harder or less for a message (OpenClaw agents, Clem's
-included, Hermes agents, and Codex, Claude Agent, Gemini CLI, OpenCode and Pi agents), each model also lists its `thinking_levels` and
+included, Hermes agents, and Codex, Claude, Gemini CLI, OpenCode and Pi agents), each model also lists its `thinking_levels` and
 `default_thinking_level`, and `current_thinking_level` is the level the
 conversation thinks at (`null` before it starts). `--thinking LEVEL` with
 `--model` sets it, and the conversation keeps it too: a level is its model's,
@@ -259,7 +262,7 @@ establish their identity and are refused while it is unavailable.
 `allow_session` or `deny`); `oo chat questions` shows a task's questions for
 the person or agent who started it, and `oo chat answer` answers one
 (`--text`, or `--answers`) and resumes its session. `oo chat terminal` prints
-how a conversation with an agent on a coding harness (Codex, Claude Agent,
+how a conversation with an agent on a coding harness (Codex, Claude,
 Gemini CLI, OpenCode or Pi, on a VM of its own) goes on in that VM's terminal:
 `terminal.command` is the line to run there, which starts the CLI in the
 folder the session works in, as `claude --resume SESSION` does. Via `oo vm shell`,
@@ -430,7 +433,7 @@ its conversation. They come from the open chat page, not browser push: a closed
 tab gets none.
 
 `include=first_message` adds each one's first message from a person, or `null`, and takes `unfinished_run` with it (`include=unfinished_run,first_message`): the web chat's sidebar reads both from the list, not from each conversation, and Search chats' first read asks for `first_message` only.
-`fields=list` sends each conversation as a list shows it: `id`, `agent_id`, `title`, `status`, `visibility`, `unread`, `last_message_at` and `created_at`, with no `metadata` or session keys, and a `first_message` with only its `role` and, as `content_preview`, its text's first 200 characters (cut ones end in `…`). The web chat's sidebar, which reads its list every half minute, and Search chats ask for it; without it, the list is as before.
+`fields=list` sends each conversation as a list shows it: `id`, `agent_id`, `title`, `status`, `visibility`, `unread`, `last_message_at`, `your_last_message_at` and `created_at`, with no `metadata` or session keys, and a `first_message` with only its `role` and, as `content_preview`, its text's first 200 characters (cut ones end in `…`). The web chat's sidebar, which reads its list every half minute, and Search chats ask for it; without it, the list is as before.
 
 A conversation an agent's messaging tool (`send_agent`) started is held for
 the person or key the message acts for. In a web or API turn, that agent's

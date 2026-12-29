@@ -39,6 +39,7 @@ BEHAVIOR_SWITCHES = (
     ("scheduled-tool-runs", "scheduledToolRuns", "scheduled runs with web tools"),
     ("browser-check-help", "browserCheckHelp", "asking people to pass websites' checks (CAPTCHAs)"),
     ("chat-sharing", "chatSharing", "sharing people's own chats"),
+    ("telegram-answered-by", "telegramAnsweredBy", "naming the answering model in Telegram"),
 )
 DATA_SHARING = "/data-sharing"
 KEY_CUSTODY = "/key-custody"
@@ -193,8 +194,8 @@ def add_parsers(groups, connection, wait_options) -> None:
         "in Settings › Updates shows it: in_sync, differences or not_reported overall (state), how many fields are "
         "pending or differ (differences), when the Sunport last checked (checkedAt), and each field with its desired "
         "value and status: applied, pending (on its way), drift (the next update or redeploy applies the desired "
-        "value) or not_reported. The dashboard uses USD and English. Request privacy belongs to the Sunport. "
-        "This view is read-only and needs sunport.read."))
+        "value) or not_reported. The dashboard shows US dollars, and each person chooses its language. Request "
+        "privacy belongs to the Sunport. This view is read-only and needs sunport.read."))
     commands.add_parser("health", parents=[connection], help="the Sunport's health in one read", description=(
         "Print the Sunport's health as JSON: the release installed now and the latest updates with how each ended "
         "(release, updates), whether its configuration is in sync (configuration), the last 24 hours' model requests "
@@ -259,11 +260,14 @@ def add_parsers(groups, connection, wait_options) -> None:
     archive.add_argument("--secret-access-key-file", metavar="FILE",
                          help="a file with the bucket's secret access key, or - for stdin")
     for command, key, label in BEHAVIOR_SWITCHES:
-        # The host forces every one but this.
-        forced = ("" if key == "browserCheckHelp" else
-                  "An active override is forced by the host and makes the saved setting read-only. ")
+        # The host forces every one but these two.
+        note = {"browserCheckHelp": "",
+                "telegramAnsweredBy": "When the chosen model isn't available and another one answers, a line under the "
+                                      "answer names both. Everyone in the Telegram chat sees it. It is off until "
+                                      "turned on. "}.get(
+                    key, "An active override is forced by the host and makes the saved setting read-only. ")
         switch = commands.add_parser(command, parents=[connection], help=f"whether the Sunport allows {label}",
-                                     description=f"Read or change whether this Sunport allows {label}. {forced}"
+                                     description=f"Read or change whether this Sunport allows {label}. {note}"
                                      "Reading needs settings.read and changing needs settings.write.")
         switch.add_argument("--set", dest="enabled", choices=("on", "off"), help=f"turn {label} on or off")
         switch.set_defaults(behavior_key=key)

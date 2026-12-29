@@ -17,6 +17,8 @@ from . import agents, transport
 
 PATH = "/api/v1/computers"
 ENGINES = ("claude-code", "codex", "gemini-cli", "opencode", "pi", "hermes", "openclaw")
+# What each command makes of a computer's own chat.
+STATUSES = {"archive": "archived", "unarchive": "active", "delete": "deleted"}
 
 
 def add_parsers(groups, connection) -> None:
@@ -86,7 +88,8 @@ def add_parsers(groups, connection) -> None:
                                 description=(
         "Print the chats one of the computer's agents has there, begun in OpenOrange on it or, while it lists them, in "
         "Terminal: each one's id, title, folder (cwd), origin, updatedAt, and thread_id, the Sunport chat it is, if any; "
-        "and under pins, when each chat you pinned was, by its id (none from an app from before pins). "
+        "and under pins, when each chat you pinned was, by its id (none from an app from before pins), and under wrote, "
+        "when you last wrote in each. Those you archived or deleted are left out; --archived prints the archived ones. "
         "With --chat, what was said in that one instead, without the agent's steps. They come from the computer as you "
         "ask and your Sunport keeps no copy, so it must be online (computer_offline), take work from anywhere "
         "(computer_local_only) and share its chats (computer_chats_not_shared: oo computers set COMPUTER_ID "
@@ -95,6 +98,7 @@ def add_parsers(groups, connection) -> None:
     chats.add_argument("engine", metavar="AGENT", choices=ENGINES, help="the agent: " + ", ".join(ENGINES))
     shown = chats.add_mutually_exclusive_group()
     shown.add_argument("--working", action="store_true", help="only the chats at work now, and those whose turn just ended")
+    shown.add_argument("--archived", action="store_true", help="only the chats you archived")
     shown.add_argument("--chat", metavar="CHAT_ID", help="what was said in this chat (its id in the list)")
     send = commands.add_parser("send", parents=[connection], help="a message into one of a computer's own chats",
                                description=(
@@ -116,18 +120,27 @@ def add_parsers(groups, connection) -> None:
     stop.add_argument("id", metavar="COMPUTER_ID", help="the computer's ID (computer_id in oo computers list)")
     stop.add_argument("engine", metavar="AGENT", choices=ENGINES, help="the agent: " + ", ".join(ENGINES))
     stop.add_argument("chat", metavar="CHAT_ID", help="the chat's id in oo computers chats")
-    for name, help_text, what in (
+    pinned, status = "when it was pinned (pinned_at)", "its status"
+    for name, help_text, what, printed, sunport in (
             ("pin", "pin one of a computer's own chats", "Pin one of the computer's own chats: it stands under Pinned in "
-             "your chat list, on that computer and on your other devices. Pinned again, it keeps its place."),
+             "your chat list, on that computer and on your other devices. Pinned again, it keeps its place.", pinned, "pin"),
             ("unpin", "take your pin off one of a computer's own chats", "Take your pin off one of the computer's own chats, "
-             "on every device.")):
-        pin = commands.add_parser(name, parents=[connection], help=help_text, description=(
-            f"{what} The computer keeps the pin with the chat, so it must be online (computer_offline), as for reading "
-            "its chats. Prints when it was pinned (pinned_at) as JSON. For a chat with a thread_id in oo computers "
-            f"chats, use oo chat {name}."))
-        pin.add_argument("id", metavar="COMPUTER_ID", help="the computer's ID (computer_id in oo computers list)")
-        pin.add_argument("engine", metavar="AGENT", choices=ENGINES, help="the agent: " + ", ".join(ENGINES))
-        pin.add_argument("chat", metavar="CHAT_ID", help="the chat's id in oo computers chats")
+             "on every device.", pinned, "unpin"),
+            ("archive", "archive one of a computer's own chats", "Archive one of the computer's own chats: it leaves your "
+             "chat lists on that computer and on your other devices, and stands among the archived ones in Search.", status,
+             "archive"),
+            ("unarchive", "bring back one of a computer's own chats", "Bring one of the computer's own chats you archived or "
+             "deleted back to your chat lists, on every device.", status, None),
+            ("delete", "delete one of a computer's own chats from your lists", "Delete one of the computer's own chats from "
+             "your chat lists and the archived ones, on every device. Its agent keeps the session's files, which still open "
+             "in Terminal there.", status, "delete")):
+        mark = commands.add_parser(name, parents=[connection], help=help_text, description=(
+            f"{what} The computer keeps this with the chat, so it must be online (computer_offline), as for reading "
+            f"its chats. Prints {printed} as JSON."
+            + (f" For a chat with a thread_id in oo computers chats, use oo chat {sunport}." if sunport else "")))
+        mark.add_argument("id", metavar="COMPUTER_ID", help="the computer's ID (computer_id in oo computers list)")
+        mark.add_argument("engine", metavar="AGENT", choices=ENGINES, help="the agent: " + ", ".join(ENGINES))
+        mark.add_argument("chat", metavar="CHAT_ID", help="the chat's id in oo computers chats")
     remove = commands.add_parser("remove", parents=[connection], help="remove a computer, signing out what it signed in "
                                  "with", description=(
         "Remove one of your computers from anywhere. Its agents stop taking messages, and OpenOrange for Mac, oo and "
@@ -154,11 +167,11 @@ def run(args, credential) -> int:
         path = f"{PATH}/{quote(args.id, safe='')}/harnesses/{args.engine}/sessions"
         if args.chat is not None:
             path += "/messages?" + urlencode({"id": args.chat})
-        elif args.working:
-            path += "?working=1"
+        elif args.working or args.archived:
+            path += "?working=1" if args.working else "?archived=1"
         return transport.run_request(transport.Request(method="GET", path=path, base_url=credential.origin,
                                                        token=credential.token))
-    if args.computers_command in ("send", "stop", "pin", "unpin"):
+    if args.computers_command in ("send", "stop", "pin", "unpin", *STATUSES):
         return _work(args, credential)
     body = {**({"name": args.name} if args.name is not None else {}),
             **({"access": args.access} if args.access else {}),
@@ -173,7 +186,7 @@ def run(args, credential) -> int:
 
 
 def _work(args, credential) -> int:
-    """A message into one of the computer's own chats, a stop of its turn or a pin, as its chat on another device sends them."""
+    """A message into one of the computer's own chats, a stop of its turn, a pin or its status, as its chat on another device sends them."""
     base = f"{PATH}/{quote(args.id, safe='')}/harnesses/{args.engine}"
 
     def ask(method, path, value=None):
@@ -186,6 +199,8 @@ def _work(args, credential) -> int:
             "id": str(uuid.uuid4()), "sessionId": chat.get("sessionId") or args.chat, "authority": secrets.token_hex(32),
             "content": args.message, "nativeSessionId": args.chat,
             **({"model": args.model} if args.model else {}), **({"chatMode": args.mode} if args.mode else {})}))
+    if args.computers_command in STATUSES:
+        return transport.run_request(ask("POST", "sessions/status", {"id": args.chat, "status": STATUSES[args.computers_command]}))
     if args.computers_command != "stop":
         return transport.run_request(ask("POST", "sessions/pin", {"id": args.chat, "pinned": args.computers_command == "pin"}))
     listed = json.loads(transport.run_buffered(ask("GET", "sessions?working=1")))

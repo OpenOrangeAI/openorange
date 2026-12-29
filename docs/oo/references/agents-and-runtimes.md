@@ -48,7 +48,7 @@ AGENT --runtime RUNTIME --wait` with `github-copilot-cli`, `kimi-code`,
 the agent's configured Sunport model. Run `oo agents create --help` for the
 display names and runtime IDs.
 
-Codex, Claude Agent, Gemini CLI, OpenCode and Pi use the managed harness runner
+Codex, Claude, Gemini CLI, OpenCode and Pi use the managed harness runner
 on their own VMs. A new agent's tools run as root, in `/root` and
 `/root/workspace`; an older agent moves there from `oo-harness` at its next update. One persistent HOME and
 workspace is shared by all the agent's conversations, without per-chat
@@ -60,7 +60,7 @@ legacy homes and native stores, merge missing working files without overwrites,
 and record conflicts in `~/.openorange/workspace-migration.json`. Pi creation uses `runtime=pi` with `environment=vm`, on the
 `pi-harness` transport; it does not restore retired shared-host Pi containers.
 These runtimes support one primary model and full-access native tasks, not
-managed channels or secondary model roles. An updated Claude Agent on its dedicated VM with one shared workspace also takes `oo agents ask AGENT --mode read_only`: it can list and read workspace files, not run commands, read host logs or change anything. For a failed runtime switch, add `--switch-job JOB_ID` to include its structured outcome if your key may read that exact job. Updates wait for active tasks,
+managed channels or secondary model roles. An updated Claude agent on its dedicated VM with one shared workspace also takes `oo agents ask AGENT --mode read_only`: it can list and read workspace files, not run commands, read host logs or change anything. For a failed runtime switch, add `--switch-job JOB_ID` to include its structured outcome if your key may read that exact job. Updates wait for active tasks,
 including tasks awaiting answers, before activating. For task questions, see
 [Chat Workflows](chat-workflows.md); for holding updates, see
 [Agent Workflows](agent-workflows.md).

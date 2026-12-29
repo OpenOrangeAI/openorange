@@ -95,6 +95,7 @@ oo sunport agent-messaging --set off
 oo sunport scheduled-tool-runs --set off
 oo sunport browser-check-help --set off
 oo sunport chat-sharing --set off
+oo sunport telegram-answered-by --set on
 oo sunport data-sharing --ai-triage on
 oo sunport keys --export recovery.json
 oo sunport megabrain on
@@ -179,7 +180,7 @@ release and the last updates (`sunport.read`). `desired-state` says
 what OpenOrange manages for the Sunport and whether it runs it, field by field:
 applied, pending, or drift that the next update or redeploy applies
 (`sunport.read`, read-only), as Managed by OpenOrange on Settings › Updates
-does. The dashboard uses USD and English. Request privacy belongs to the Sunport. `health` is the Sunport's health in one read: the installed release and
+does. The dashboard shows US dollars, and each person chooses its language. Request privacy belongs to the Sunport. `health` is the Sunport's health in one read: the installed release and
 the latest updates with their results, whether the configuration is in sync,
 the last 24 hours' model requests and failures per model with p95 and the
 commonest error code, each service's state, health and this month's failed

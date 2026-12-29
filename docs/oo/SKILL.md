@@ -143,7 +143,7 @@ ones offline with `oo skill DOC`.
 | Web assistant studies | `oo agents browser runs --help` | [browser-studies](references/browser-studies.md) |
 | VMs, VM moves, volumes, root/access grants, environments, machine descriptions, domains, edge gateways, own servers | `oo vm --help`, `oo env --help`, `oo move-in --help` | [compute-workflows](references/compute-workflows.md) |
 | People, keys, permissions, teams, sign-ins, approvals and agent trust | `oo auth status`, `oo permissions --help`, `oo workloads --help` | [access-workflows](references/access-workflows.md) |
-| Booking link, booked calls | `oo bookings --help` | [booking](references/agent-workflows.md#a-persons-booking-link) |
+| Booking link and page design, booked calls | `oo bookings --help` | [booking](references/agent-workflows.md#a-persons-booking-link) |
 | Report an OpenOrange problem or missing feature, read receipts or reply to the team | `oo feedback send --help` | [feedback](references/feedback.md) |
 | Sunport security reviews, settings, backups and safety rules | `oo sunport --help` | [operations-workflows](references/operations-workflows.md) |
 | Find skills and workflows, run workflows locally | `oo workflows --help` | [Explore](references/megabrain.md#explore), [workflows](references/workflows.md) |

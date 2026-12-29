@@ -56,8 +56,9 @@ owners get Full access (`oo agents owner-access`):
 gives it, `oo permissions list --agent THEIRS` shows it and they remove it the
 same way. It ends when either agent gets another owner, or when an
 administrator lowers owners below Full access. `--user` names a person by name, sign-in
-email, account ID or their person ID in `oo people list`, as `oo agents owner`
-takes them. Both need someone who has signed up: what a person holds is their
+email, account ID, their person ID in `oo people list`, or the ID or tag of a
+chat account linked to them (Name a person by their chat tag, below);
+`oo agents owner` takes the person ID. Both need someone who has signed up: what a person holds is their
 login's, so someone invited gets permissions, or an agent, once they have
 accepted (`user_not_found`, `owner_not_signed_up`). `AREA:view` or `AREA:manage` is an area
 as the dashboard's permission editor shows it: view sees it, manage also
@@ -418,6 +419,9 @@ the same command with the name as they said it:
 oo permissions add --user "Ivan Petrov" --access chat --agents nova --asked-in en
 oo permissions add --user ivan@example.com --permission services.use:services/app.example.com --asked-in en
 ```
+
+Someone they named by an `@tag` goes in by it, with the app you talk in:
+`--user mattermost:@ivan`. The card shows that person's full name.
 
 Always say with `--asked-in` which language that person asked you in (en, ru,
 es, de or ja): their card, Clem's answer and an invitation's email follow it.
@@ -781,20 +785,60 @@ administrator who asks; a change to who is an administrator or whose login is
 whose, deleting a login, removing or deleting someone or sending a sign-in link waits for
 their click (`approval_required`, exit code 3).
 
+## Name a person by their chat tag
+
+`oo people find` prints whom a name means, the way every command that takes a
+person's name finds them (`oo permissions --user`, `oo keys --user`,
+`oo agents owners`, `oo agents admins`):
+
+```sh
+oo people find mattermost:@sam
+oo people find @sam
+oo people find "Sam Lee"
+```
+
+It takes a full name, a sign-in email, an account or person ID, and the ID or
+tag of a linked Mattermost, Slack or Telegram account, in any case, with or
+without the `@`. Asked by an `@tag`, look it up this way first, and ask for the
+surname only when it finds nobody (`user_not_found`).
+
+- An ID or an email is always the person it belongs to, whatever tag someone
+  else chose. A tag and a full name count the same: two people it fits are both
+  printed, and other commands answer `ambiguous_user` with both in `matches`.
+- Name the app the tag was typed in (`mattermost:@sam`). `@sam` alone looks on
+  every app, and the same tag on another app can be someone else's.
+- People change their tags, and someone else can take one after them. So the
+  Sunport asks the chat app, through Clem's bot, whose tag it is at that moment.
+  Nobody is found by a tag its app doesn't confirm: use the full name then.
+- Before you give access, say the full name it printed, not just the tag, and
+  let the person who asked confirm it.
+- Whoever may find a person by name may do so by tag, nobody else, and only an
+  administrator sees emails.
+
+The tags in `oo people list` fill in and follow their apps by themselves, each
+about once a day; its search takes `@sam` too.
+
 ## A person's booking page
 
-Where the Sunport offers booking, people can share a page on which others pick a
-time for a call with them. Each person turns on their own, sets its hours, days
-off and video link, and moves or cancels the calls booked on it, under
-**Settings › Booking**. `/api/v1/settings/booking` takes only their own dashboard
-sign-in: an API key, an agent and Clem get `403 dashboard_session_required`, so
-lead the person there and don't try another way. An agent of theirs gives them only
-[their link and coming calls](agent-workflows.md). Where
-OpenOrange offers it, they connect their Google Calendar there too, apart from
-their other Google connections; a page that is paused because Google ended it opens
-again once they reconnect or disconnect it. An administrator turns one person's page or
-everyone's off and on under **Settings › Access**, and never sees its hours or
-guests.
+Where the Sunport offers booking, everybody has a page ready on which others pick a
+time for a call with them. It opens the first time its person copies or opens its
+link there, or an agent gives them the link they asked for; until then its address
+answers like one that doesn't exist. Turned off, it stays off until they turn it on
+again. Each person picks the end of its link, sets its photo, headline, intro, call
+lengths, question, hours, days off and video link beside a preview of what guests
+see, and moves or cancels the calls booked on it, under **Settings › Booking**.
+`/api/v1/settings/booking` takes only their own dashboard sign-in: an API key, an
+agent and Clem get `403 dashboard_session_required`, so lead the person there and
+don't try another way. An agent of theirs gives them only [their link, their
+coming calls and designs for the page](agent-workflows.md). Where OpenOrange offers it, they connect their Google
+Calendar there too, apart from their other Google connections; a page that is paused
+because Google ended it opens again once they reconnect or disconnect it. An
+administrator turns one person's page or everyone's off and on under **Settings ›
+Access**, and never sees its hours or guests. On the **Team page** tab of **Settings
+› Booking**, which only administrators have, they give everyone's page one logo,
+color and name, open one page that lists everybody whose own page is on, and take a
+person off it. A free trial has booking once its owner is verified; until then
+**Settings › Booking** shows its administrators how to verify.
 
 ## Chat accounts
 
@@ -1438,14 +1482,15 @@ it out. In an approved group Clem answers when someone who may text it names it,
 permissions, and reads everyone else's words as the group's conversation. Clem's page lists the groups, and
 `oo agents channels imessage-groups list openorange-clem` does too.
 
-The same works by asking Clem in a chat app (Telegram, Slack, Mattermost,
+The same works by asking Clem in a chat app (Telegram, Slack, Mattermost, LINE,
 iMessage), as the person who asked, never more. An administrator's "turn on
 Clem's iMessage", "let Ana's number in" or "take +1… off" waits on a card in
 that chat which only they answer, with `confirm CODE`, and it then runs as
 them, as their click on Clem's page would. "Link my number to Atlas" makes
 that person's own code (`oo agents imessage link atlas`, or POST
 /api/v1/profile/chat-link-code): OpenOrange sends it to their own chat with
-Clem itself, and Clem hears only that it went (`sent_privately`), never the
+Clem itself (asked on LINE, to their chat on another app), and Clem hears only
+that it went (`sent_privately`), never the
 code (`imessage_code_not_sent` when no chat of theirs took it). "Unlink my old
 number" takes an iMessage number of theirs off (DELETE
 /api/v1/profile/chat-accounts/imessage/NUMBER), only when they want that number

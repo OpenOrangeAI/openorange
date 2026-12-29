@@ -64,7 +64,9 @@ Groups and channels are one more layer. An OpenClaw agent's bot answers only
 direct messages until its channel's Groups switch is on (**Channels**,
 or `oo agents channels groups AGENT CHANNEL on`); then it answers the same
 people where its bot is a member, when they mention it, and everyone there
-reads the answer. Someone who isn't on the channel's list gets no answer in a
+reads the answer. The switch starts on for a Buzz bot, which has no direct
+messages, and for a Mattermost bot the Sunport makes. Someone who isn't on the
+channel's list gets no answer in a
 group either, unless its Mattermost groups were explicitly opened (below).
 A Hermes agent answers its people in groups without a switch, but not on LINE
 or iMessage, where it takes direct messages only.

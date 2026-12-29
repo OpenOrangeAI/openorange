@@ -19,8 +19,11 @@ from .errors import CliError
 
 EXPIRY_DAYS = {"1d": 1, "7d": 7, "30d": 30, "90d": 90}
 # A service is an enrolled machine, named after the agent it runs.
+# How a person is named, wherever the Sunport finds them by it (people_named).
+PERSON = ("their name, sign-in email, account ID or person ID (oo people list), or their linked chat account's ID or tag "
+          "(@sam, mattermost:@sam)")
 TARGETS = {
-    "user": "a person with a login: their name, sign-in email, account ID or person ID (oo people list)",
+    "user": f"a person with a login: {PERSON}",
     "agent": "an agent's name or ID",
     "service": "an enrolled machine's name or ID",
 }
@@ -573,19 +576,54 @@ def _named_agents(grants: list) -> list:
     return sorted({grant["resource"].split("/", 1)[1] for grant in grants if grant["resource"].startswith("agents/")})
 
 
-def _principals(client: Client, kind: str | None = None, value: str | None = None) -> list:
+def people_named(client: Client, value: str) -> list:
+    """The people with a login whom `value` names, as the Sunport decides it: by an ID or email, else by full name or by
+    the tag of a linked chat account. `scoped_user` marks them for a caller who may not list everyone."""
+    answer = client.call("GET", "/auth/principals", query={"person": value})
+    named = [item for item in answer.get("principals", []) if item.get("kind") == "user"]
+    if "manages" in answer:
+        return [dict(person, scoped_user=not answer["manages"]) for person in named]
+    # A Sunport that doesn't say so yet, nor finds anyone by a chat account: whoever may list everyone compares here.
+    try:
+        everyone = client.call("GET", "/auth/principals").get("principals", [])
+    except transport.RequestFailure as exc:
+        if not _refused(exc):
+            raise
+        return [dict(person, scoped_user=True) for person in named]
+    folded = value.casefold()
+
+    def matching(*fields: str) -> list:
+        return [item for item in everyone if item.get("kind") == "user"
+                and folded in (str(item.get(field) or "").casefold() for field in fields)]
+    return matching("id", "employee_id") or matching("display_name", "email")
+
+
+def several_people(found: list) -> CliError:
+    """What a name of several people answers: each with what tells them apart. Only who may list everyone sees emails."""
+    return CliError("ambiguous_user", "Several people have that name; use an ID.",
+                    ids=[item["id"] for item in found],
+                    matches=[{"id": item["id"], "person": item.get("employee_id"), "name": item.get("display_name"),
+                              "email": item.get("email")} for item in found])
+
+
+def nobody() -> CliError:
+    # Permissions are a login's, as an agent's owner holds theirs: someone invited holds none until they sign up.
+    return CliError("user_not_found", "No one with an active login here has that name, email, ID or chat tag. A tag counts "
+                    "only for a linked chat account, while its app confirms it: try their full name. Someone invited gets "
+                    "permissions once they have signed up: oo people list shows who has a login.")
+
+
+def _refused(exc: transport.RequestFailure) -> bool:
+    body = exc.details.get("body")
+    return exc.code == "api_forbidden" and isinstance(body, dict) and body.get("error") in {
+        "permission_denied", person_access.REFUSAL}
+
+
+def _principals(client: Client, kind: str) -> list:
     try:
         return client.call("GET", "/auth/principals").get("principals", [])
     except transport.RequestFailure as exc:
-        body = exc.details.get("body")
-        refused = exc.code == "api_forbidden" and isinstance(body, dict) and body.get("error") in {
-            "permission_denied", person_access.REFUSAL}
-        if not refused:
-            raise
-        if kind == "user" and value:
-            return [dict(person, scoped_user=True)
-                    for person in client.call("GET", "/auth/principals", query={"person": value}).get("principals", [])]
-        if kind != "agent":
+        if not _refused(exc) or kind != "agent":
             raise
     # An agent's owner, who lists no principals, names another agent from the directory: they may give it Chat on
     # an agent they own, and the API says if not.
@@ -609,25 +647,22 @@ def _agents(client: Client) -> list:
 
 
 def _principal(client: Client, args) -> dict | None:
-    """The user, agent, service or team a command names, by ID or unique name; a user also by their person ID, as oo
-    people list shows it, or their sign-in email."""
+    """The user (people_named), agent, service or team a command names, the last three by ID or unique name."""
     kind = next((kind for kind in PERMISSION_TARGETS if getattr(args, kind, None)), None)
     if not kind:
         return None
     value = getattr(args, kind)
-    candidates = [item for item in _principals(client, kind, value) if item.get("kind") == kind]
-    found = [item for item in candidates if item.get("scoped_user") or value in (item.get("id"), item.get("employee_id"))] or \
-        [item for item in candidates if value.casefold() in (str(item.get("display_name", "")).casefold(),
-                                                             str(item.get("email") or "").casefold())]
+    if kind == "user":
+        found = people_named(client, value)
+        if len(found) != 1:
+            raise several_people(found) if found else nobody()
+        return found[0]
+    candidates = [item for item in _principals(client, kind) if item.get("kind") == kind]
+    found = [item for item in candidates if value == item.get("id")] or \
+        [item for item in candidates if value.casefold() == str(item.get("display_name", "")).casefold()]
     if len(found) > 1:
-        # Each match's email says which ID is whose.
         raise CliError(f"ambiguous_{kind}", f"Several {kind}s have that name; use an ID.",
-                       ids=[item["id"] for item in found],
-                       matches=[{"id": item["id"], "email": item.get("email")} for item in found])
-    if not found and kind == "user":
-        # Permissions are a login's, as an agent's owner holds theirs: someone invited holds none until they sign up.
-        raise CliError("user_not_found", "No one with an active login here has that name, email or ID. Someone invited "
-                       "gets permissions once they have signed up: oo people list shows who has a login.")
+                       ids=[item["id"] for item in found])
     if not found:
         raise CliError(f"{kind}_not_found", f"No {kind} has that name or ID.")
     return found[0]

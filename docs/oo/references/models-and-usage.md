@@ -129,6 +129,9 @@ text and image input where available. A music model's rate is per `song` or per
 When a model request fails, the Sunport tries configured fallback models in
 order, skipping any model outside the person's allowlist or without room
 under its cap. The request fails if no eligible model can answer.
+An OpenClaw agent, or Clem, moves only to the fallbacks its owner set, in that
+order, and the turn then ends with "This model is unavailable right now". One
+whose fallbacks nobody set moves to any chat model the Sunport serves.
 
 A free trial includes a set of chat models, web search and memory search: the
 **Models** page marks every other model **Not in trial**. A chat call to one of
@@ -233,9 +236,13 @@ A self-switch off a failing heartbeat can't change the backup's level. Subagents
 does, to its fallbacks and then its primary, unless `subagent.fallbacks=A,B`
 gives them their own (`selection.subagent_fallbacks`;
 `subagent.fallbacks=default` goes back). Heartbeats always fall back as the agent
-does. An older Sunport release takes neither a fallback's level nor
+does. Fallbacks you change are the only models the agent moves to when its model
+is unavailable; `fallbacks=` removes them, and the agent moves to any chat model
+the Sunport serves again. A new agent can list a fallback nobody chose, and moves
+to other models too: to hold it to that one, save `fallbacks=`, then the model
+again. An older Sunport release takes neither a fallback's level nor
 `subagent.fallbacks`: `oo` then fails with `sunport_release_too_old`; name
-fallbacks without `@LEVEL` there. Clem's subagents fall back to the models its profile names, and an adopted runtime's as its own config says. An agent tool (Codex, Claude Agent, Gemini
+fallbacks without `@LEVEL` there. Clem's subagents fall back to the models its profile names until you set Clem's fallbacks, then to those and its main model; an adopted runtime's as its own config says. An agent tool (Codex, Claude Agent, Gemini
 CLI, OpenCode) takes one, `primary`, within seconds: the tasks going on keep
 their model and the next ones take the new one, and chats go on meanwhile. The
 change is refused before anything changes while its updates are held
@@ -245,7 +252,8 @@ it again then. One the Sunport manages on its owner's own server runs on its
 own models until its first change (`ownModels` in what `oo agents models
 <agent-id>` prints), which moves it onto the Sunport's; while it is managed,
 the only way back to its own models is Stop managing. An ACP agent's models
-can't be changed. `preset=NAME` starts from a shipped profile. A retired model
+can't be changed. `preset=NAME` starts from a shipped profile; the fallbacks it
+changes count as yours. A retired model
 is refused with its replacement named. The saved models and levels stay
 through updates. To reset Clem's models, choose **Start from** in Clem's model
 editor or run `oo agents models clem preset=NAME --wait`.
@@ -269,7 +277,7 @@ oo agents models <agent-id> also=none
 A chat app can run on a model of its own: every DM and group on it uses that
 model, at its level, instead of the primary; web chat and the other apps keep
 the primary. `selection.channels`, the dashboard's **Per chat app**, names them
-by app (`telegram`, `slack`, `discord`, `mattermost`, `imessage`).
+by app (`telegram`, `slack`, `discord`, `mattermost`, `imessage`, `line`, `buzz`).
 `channel.APP=MODEL[@LEVEL]` sets one, at the level named, else the level a role
 on that model runs at, else its model's default; `channel.APP=default` puts the
 app back on the primary; a change that names neither keeps them.
@@ -346,11 +354,11 @@ each of up to 50,000 characters) twice, one after the other, each in a private
 chat of yours with the agent: on the agent
 as it is now (current, `baseline` in the JSON), then on the candidate model
 (`candidate`). Both turns only read: the agent may read its own files and, on
-OpenClaw and Hermes, the web (a Claude Agent agent reads its files only),
+OpenClaw and Hermes, the web (a Claude agent reads its files only),
 changes nothing, and says in its answer what it would have done.
 `show` prints both answers for each prompt. A test changes nothing about the
 agent: afterwards switch with `oo agents models`, or leave it. It tests one
-model, the one chats run on (`primary`), on an OpenClaw, Hermes or Claude Agent
+model, the one chats run on (`primary`), on an OpenClaw, Hermes or Claude
 agent, and an agent has one running test at a time. Only the person who started
 a test reads, cancels or deletes it. Its turns are paid as that person's chat
 turns with the agent are, under the cap given with `--max-usd`: no further
@@ -746,7 +754,8 @@ limit/spend, `retry_after_seconds`, and retry counters. Missing facts stay `null
 When the proxy records a refusal, `error.refusal` names it. A direct model API
 call stopped by its per-model cap returns HTTP 400 with the `budget_exceeded`
 refusal. An empty balance has kind `billing` and no retry delay. A busy model
-has kind `model_capacity` and refusal `model_capacity_reached`.
+has kind `model_capacity` and refusal `model_capacity_reached`, or
+`model_limit_reached` when its only supplier's plan is used up.
 Encrypted logs keep only validated content-free diagnostics, never the provider
 message or traceback in plaintext. Older rows are not decrypted or rewritten.
 `attempted_retries` and `max_retries` describe one model group; `attempt_count` is

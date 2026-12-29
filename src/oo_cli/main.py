@@ -17,7 +17,7 @@ from . import (__version__, acp, agent_access, agent_channels, agent_connections
                api_keys, apps, artifacts, auth, backups, billing, bookings, browsers, buzz, catalog, claim, confirm, computers, connect,
                clem_changes, credentials, docs, environments, feedback, github, google_connections, inbox, jobs, machines, me, megabrain, model_admin, model_key,
                move_in,
-               namespace, observability, peers, people, person_access, request_reads, serve, servers, service_catalog, session, skill, slack_app,
+               namespace, observability, peers, people, person_access, request_reads, serve, servers, service_catalog, session, skill, slack, slack_app,
                sunport,
                sunport_settings, teams, transport, trial, update, vm, workflows, workloads)
 from .workflow_values import UNKNOWN as WORKFLOW_UNKNOWN
@@ -519,6 +519,7 @@ def build_parser() -> argparse.ArgumentParser:
     artifacts.add_parsers(groups, connection)
     google_connections.add_parsers(groups, connection)
     bookings.add_parsers(groups, connection)
+    slack.add_parsers(groups, connection)
     github.add_parsers(groups)
     clem_changes.add_parsers(groups, connection, wait_options)
     teams.add_parsers(groups, connection)
@@ -1214,7 +1215,7 @@ def build_parser() -> argparse.ArgumentParser:
             for command in (adding, removing):
                 command.add_argument("agent", help="the agent's ID, from oo agents list")
                 command.add_argument("--user", required=True, metavar="PERSON",
-                                     help="the person: their name, sign-in email, account ID or person ID")
+                                     help=f"the person: {api_access.PERSON}")
             adding.add_argument("--level", required=True, choices=("manage", "full"),
                                 help="manage: everything done with the agent but its server; full: its server too")
             confirm.risky(adding, lambda args: f"Give {args.user} "
@@ -1241,7 +1242,7 @@ def build_parser() -> argparse.ArgumentParser:
                 command.add_argument("agent", help="the agent's ID, from oo agents list")
             for command in (naming, unnaming):
                 command.add_argument("person", metavar="PERSON",
-                                     help="their name, sign-in email, person ID (oo people list) or account ID")
+                                     help=api_access.PERSON)
             confirm.risky(naming, lambda args: f"Make {args.person} a co-owner of {args.agent}?")
             configuring = commands.add_parser("config", parents=[connection],
                                               help="an agent's config: what changed through it, what OpenOrange manages, "
@@ -1516,6 +1517,8 @@ def run(args, workflow_credential=None) -> int:
         return google_connections.run(args, credential)
     if args.group == "bookings":
         return bookings.run(args, credential)
+    if args.group == "slack":
+        return slack.run(args, credential)
     if args.group == "megabrain":
         return megabrain.run(args, credential)
     if args.group == "artifacts":

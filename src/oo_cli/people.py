@@ -16,6 +16,7 @@ from urllib.parse import quote
 from . import api_access, confirm, person_access, teams, transport
 from .agents import OWNER_CHANGE_WARNING
 from .chat_apps import CHAT_APP_IDS
+from .display import dumps
 from .errors import CliError
 
 # Spending caps by the periods the API keeps them under, as the dashboard's Limits card shows them.
@@ -74,6 +75,22 @@ def add_parsers(resource, commands, connection) -> None:
         "It needs unrestricted credentials: an administrator's own key, or Clem in administrator mode, which then waits "
         "for the administrator's click. It calls DELETE /api/v1/people/PERSON_ID and prints the JSON.")
     deleting.epilog = "example:\n  oo people delete 6f1c2b3a-0000-4000-8000-000000000003"
+
+    finding = commands.add_parser("find", parents=[connection], help="whom a name, an email, an ID or a chat tag means",
+                                  description=(
+        "Print as JSON the people with a login whom one name means, as every command that takes a person finds them: "
+        "their full name, sign-in email, account ID or person ID, or their linked chat account's ID or tag in any case, "
+        "with or without the @. Write mattermost:@sam for a tag on one app: two people can have the same tag on two. A "
+        "tag counts only while its app confirms the account still has it, so one that changed hands finds nobody or its "
+        "holder now, never who had it before. An ID or an email goes before a name or a tag. Several people are all "
+        "printed: ask which one. Nobody is user_not_found. It gives nothing: check the name with whoever asked before "
+        "you give access. An administrator, or a person who manages access to an agent, may ask it; only an "
+        "administrator sees emails. It calls GET /api/v1/auth/principals."), epilog=(
+        "examples:\n"
+        "  oo people find @sam\n"
+        "  oo people find mattermost:@sam\n"
+        "  oo people find \"Sam Lee\""))
+    finding.add_argument("person", metavar="PERSON", help=api_access.PERSON)
 
     updating = commands.add_parser("update", parents=[connection], help="change a person's name or contact email",
                                    description=(
@@ -665,7 +682,7 @@ def dollars(value: str) -> float:
     return amount
 
 
-COMMANDS = {"invite", "update", "agents", "role", "disable", "enable", "sign-in-link", "relink", "delete-login",
+COMMANDS = {"invite", "find", "update", "agents", "role", "disable", "enable", "sign-in-link", "relink", "delete-login",
             "remove", "invites", "chats", "moves", "requests", "chat-access", "limits"}
 
 
@@ -678,6 +695,14 @@ def run(args, credential) -> int:
     command = args.resource_command
     if command == "invite":
         return invite(args, credential)
+    if command == "find":
+        found = api_access.people_named(api_access.Client(credential), args.person)
+        if not found:
+            raise api_access.nobody()
+        print(dumps({"people": [
+            {"id": person["id"], "person": person.get("employee_id"), "name": person.get("display_name"),
+             **({"email": person["email"]} if person.get("email") else {})} for person in found]}))
+        return 0
     if command == "update":
         if args.name is None and args.email is None and not args.no_email:
             raise CliError("nothing_to_change", "Give --name, --email or --no-email.")

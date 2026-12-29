@@ -487,7 +487,7 @@ def add_parsers(groups, connection):
                                       f"at most {transport.MAX_MAX_TIME_SECONDS})")
         if name == "terminal":
             command.description = (
-                "Print how a conversation with an agent on a coding harness (Codex, Claude Agent, Gemini CLI, OpenCode "
+                "Print how a conversation with an agent on a coding harness (Codex, Claude, Gemini CLI, OpenCode "
                 "or Pi, on a VM of its own) goes on in that VM's terminal: its session there, the folder it works in "
                 "and the line to run, such as claude --resume SESSION. What you and the agent say there shows in the "
                 "conversation; a session started in the terminal stays there. The line refuses while a reply is in "

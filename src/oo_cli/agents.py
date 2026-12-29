@@ -993,7 +993,7 @@ def side_bots(args, credential) -> int:
     return follow_job(args, credential, f"agents.side-bot-{args.side_bot_command}", params, outcome)
 
 
-RUNTIME_NAMES = {"openclaw": "OpenClaw", "hermes": "Hermes", "codex": "Codex", "claude-code": "Claude Agent",
+RUNTIME_NAMES = {"openclaw": "OpenClaw", "hermes": "Hermes", "codex": "Codex", "claude-code": "Claude",
                  "gemini-cli": "Gemini CLI", "opencode": "OpenCode", "pi": "Pi", "devin": "Devin",
                  "github-copilot-cli": "GitHub Copilot CLI", "kimi-code": "Kimi Code", "qwen-code": "Qwen Code",
                  "goose": "Goose", "kilo": "Kilo", "mistral-vibe": "Mistral Vibe", "grok-build": "Grok Build", "antigravity": "Antigravity"}
@@ -2239,7 +2239,7 @@ def add_parsers(commands, connection, wait_options) -> None:
     switching = commands.add_parser("runtime", parents=[connection], help="switch an agent's runtime",
                                     description=(
         "Switch an agent on a VM OpenOrange made for it between OpenClaw, Hermes and the coding harnesses (Codex, "
-        "Claude Agent, Gemini CLI, OpenCode, Pi), as Switch on its page does (agents.runtime-switch). It stays the same "
+        "Claude, Gemini CLI, OpenCode, Pi), as Switch on its page does (agents.runtime-switch). It stays the same "
         "agent: its VM, key, budget, access, chat bots and files in /root/workspace. Without --apply it only plans and "
         "prints the plan as JSON: what stays (keeps), what carries over (carries), what pauses and what is lost, and "
         "its blockers, such as side bots, held updates, or a chat app bot, which a coding harness can't run. --apply switches, once "
@@ -2697,10 +2697,10 @@ def add_parsers(commands, connection, wait_options) -> None:
         "skipped. --like asks an earlier test's prompts again, on another model for example.\n\n"
         "estimate says before a test what it may cost, where the Sunport can tell: what your picked prompts cost when "
         "you first asked them, plus the same on the candidate. It starts nothing.\n\n"
-        "It tests one model, the one chats run on, on an OpenClaw, Hermes or Claude Agent agent, one test at a time for "
+        "It tests one model, the one chats run on, on an OpenClaw, Hermes or Claude agent, one test at a time for "
         "each agent. Only you see your tests. Its turns are paid as your chat turns with the agent are, and no further "
         "prompt starts once the test has spent --max-usd.\n\n"
-        "For --runtime (OpenClaw, Hermes or Claude Agent, not the one the agent runs), the Sunport first makes a "
+        "For --runtime (OpenClaw, Hermes or Claude, not the one the agent runs), the Sunport first makes a "
         "temporary copy of the agent on a VM of its own that runs that runtime: its files and instructions, without its "
         "chat apps, schedules, secrets or connections. The candidate's answers come from the copy, on the agent's own "
         "model. The test is preparing until the copy is ready, and show says how far that is: no prompt is asked "
@@ -2842,7 +2842,7 @@ _PERSON_ID = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA
 
 def _co_owner_person(client, agent: str, value: str, removing: bool) -> str:
     """The person ID PERSON names: for remove, a co-owner of the agent first (by ID or name, a login they no longer have
-    included); else whoever has a login by that name, email or ID, several logins of one person counting once."""
+    included); else whom the Sunport finds by it (people_named), several logins of one person counting once."""
     from . import api_access
 
     folded = value.casefold()
@@ -2861,19 +2861,11 @@ def _co_owner_person(client, agent: str, value: str, removing: bool) -> str:
                            "list.", ids=sorted(row["employeeId"] for row in named))
         if named:
             return named[0]["employeeId"]
-    candidates = [item for item in api_access._principals(client, "user", value) if item.get("kind") == "user"]
-    found = [item for item in candidates if item.get("scoped_user")
-             or folded in (str(item.get("id") or "").casefold(), str(item.get("employee_id") or "").casefold())] or \
-        [item for item in candidates if folded in (str(item.get("display_name", "")).casefold(),
-                                                   str(item.get("email") or "").casefold())]
-    people = sorted({item["employee_id"] for item in found if item.get("employee_id")})
-    if len(people) > 1:
-        raise CliError("ambiguous_user", "Several people have that name; use their person ID from oo people list.",
-                       ids=people)
-    if not people:
-        raise CliError("user_not_found", "No one with an active login here has that name, email or ID: oo people list "
-                       "shows people and their IDs.")
-    return people[0]
+    found = api_access.people_named(client, value)
+    people = {item["employee_id"] for item in found if item.get("employee_id")}
+    if len(people) != 1:
+        raise api_access.several_people(found) if people else api_access.nobody()
+    return people.pop()
 
 
 def owners(args, credential) -> int:
