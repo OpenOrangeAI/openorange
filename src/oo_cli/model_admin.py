@@ -1,4 +1,4 @@
-"""`oo models providers|catalog|health|usage`: the Models pages' providers, catalog, health check and usage.
+"""`oo models providers|catalog|health|check|offered|usage`: the Models pages' providers, catalog, health check and usage.
 
 A provider credential is a provider's API key, or the fields its provider takes, which the model proxy keeps
 encrypted: no route returns it again, only a masked hint. A model added with oo models create names it. These
@@ -27,6 +27,26 @@ PROVIDERS = "/provider-credentials"
 # A model's health check makes a real call, which the Sunport bounds at 80 s at most; oo waits 10 s past that, so it
 # never gives up while the call goes on.
 HEALTH_TIMEOUT_SECONDS = 90
+
+
+def run_with_price_advice(request: transport.Request) -> int:
+    if request.output_path is not None:
+        return transport.run_request(request)
+    raw = transport.run_buffered(request)
+    try:
+        body = transport.decode_json(raw)
+    except (ValueError, UnicodeError):
+        body = None
+    stream = getattr(sys.stdout, "buffer", None)
+    if stream is None:
+        sys.stdout.write(raw.decode("utf-8", "replace"))
+    else:
+        stream.write(raw)
+        stream.flush()
+    if isinstance(body, dict) and body.get("price_required") is True:
+        print("OpenOrange doesn't know this model's price. Enter it, or chats with this model won't start.",
+              file=sys.stderr)
+    return 0
 
 
 def in_server_names(credential, method: str, path: str, body):
@@ -136,6 +156,20 @@ def add_parsers(models, connection) -> None:
         "example:\n"
         "  oo models health MODEL"))
     health.add_argument("model", metavar="MODEL", help="the model's alias, from oo models list")
+    for name, description in {
+        "check": "Check an unsaved model with one provider call, which can incur usage. Give provider_model and "
+                 "credential_name, or provider_model, provider and credential_values. Include mode for a non-chat "
+                 "model. Prints a result code and warns when the model needs a price. Include pricing if you "
+                 "already know it. Needs models.write and, with new values, credentials.manage.",
+        "offered": "List models for a saved key or your own server. Give credential_name for a saved key, "
+                   "or credential_values with api_base and api_key. For a saved key, lists models you have permission to add. "
+                   "For your own server, an empty list means you can enter the model by name. "
+                   "Needs models.write and, with new key values, credentials.manage.",
+    }.items():
+        command = models.add_parser(name, parents=[connection], help=description.split(". ")[0].rstrip("."),
+                                    description=description)
+        command.add_argument("--json", dest="json_source", required=True, metavar="@FILE|@-",
+                             help="read the JSON request from a file or standard input")
     usage = models.add_parser("usage", parents=[connection], help="each model's requests, tokens and spend",
                               description=(
         "Print the Models page's ledger as JSON: each model with its requests, tokens, cache use, cost and when it "
@@ -186,6 +220,16 @@ def run(args, credential) -> int:
     command = args.resource_command
     if command == "providers":
         return providers(args, credential)
+    if command in {"check", "offered"}:
+        try:
+            request = transport.Request(method="POST", path=f"/api/v1/models/{command}",
+                base_url=credential.origin, token=credential.token, json_source=args.json_source,
+                timeout_seconds=HEALTH_TIMEOUT_SECONDS if command == "check" else transport.DEFAULT_TIMEOUT_SECONDS)
+            return run_with_price_advice(request) if command == "check" else transport.run_request(request)
+        except transport.RequestFailure as exc:
+            if exc.details.get("status") == 404:
+                raise CliError("sunport_update_required", "Update the Sunport to use this command.") from exc
+            raise
     timeout = transport.DEFAULT_TIMEOUT_SECONDS
     if command == "health":
         path, queries, timeout = "/managed-models/health", (f"model={args.model}",), HEALTH_TIMEOUT_SECONDS

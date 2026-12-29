@@ -133,7 +133,10 @@ def add_parsers(groups, connection) -> None:
              "deleted back to your chat lists, on every device.", status, None),
             ("delete", "delete one of a computer's own chats from your lists", "Delete one of the computer's own chats from "
              "your chat lists and the archived ones, on every device. Its agent keeps the session's files, which still open "
-             "in Terminal there.", status, "delete")):
+             "in Terminal there.", status, "delete"),
+            ("rename", "rename one of a computer's own chats", "Rename one of the computer's own chats, on that computer and on "
+             "your other devices. A name you give it in its agent afterwards, as with Claude Code's /rename, shows instead.",
+             "its name (title)", "rename")):
         mark = commands.add_parser(name, parents=[connection], help=help_text, description=(
             f"{what} The computer keeps this with the chat, so it must be online (computer_offline), as for reading "
             f"its chats. Prints {printed} as JSON."
@@ -141,6 +144,8 @@ def add_parsers(groups, connection) -> None:
         mark.add_argument("id", metavar="COMPUTER_ID", help="the computer's ID (computer_id in oo computers list)")
         mark.add_argument("engine", metavar="AGENT", choices=ENGINES, help="the agent: " + ", ".join(ENGINES))
         mark.add_argument("chat", metavar="CHAT_ID", help="the chat's id in oo computers chats")
+        if name == "rename":
+            mark.add_argument("--title", required=True, help="the new name, at most 200 characters")
     remove = commands.add_parser("remove", parents=[connection], help="remove a computer, signing out what it signed in "
                                  "with", description=(
         "Remove one of your computers from anywhere. Its agents stop taking messages, and OpenOrange for Mac, oo and "
@@ -171,7 +176,7 @@ def run(args, credential) -> int:
             path += "?working=1" if args.working else "?archived=1"
         return transport.run_request(transport.Request(method="GET", path=path, base_url=credential.origin,
                                                        token=credential.token))
-    if args.computers_command in ("send", "stop", "pin", "unpin", *STATUSES):
+    if args.computers_command in ("send", "stop", "pin", "unpin", "rename", *STATUSES):
         return _work(args, credential)
     body = {**({"name": args.name} if args.name is not None else {}),
             **({"access": args.access} if args.access else {}),
@@ -186,7 +191,7 @@ def run(args, credential) -> int:
 
 
 def _work(args, credential) -> int:
-    """A message into one of the computer's own chats, a stop of its turn, a pin or its status, as its chat on another device sends them."""
+    """A message into one of the computer's own chats, a stop of its turn, a pin, its name or its status, as its chat on another device sends them."""
     base = f"{PATH}/{quote(args.id, safe='')}/harnesses/{args.engine}"
 
     def ask(method, path, value=None):
@@ -201,6 +206,8 @@ def _work(args, credential) -> int:
             **({"model": args.model} if args.model else {}), **({"chatMode": args.mode} if args.mode else {})}))
     if args.computers_command in STATUSES:
         return transport.run_request(ask("POST", "sessions/status", {"id": args.chat, "status": STATUSES[args.computers_command]}))
+    if args.computers_command == "rename":
+        return transport.run_request(ask("POST", "sessions/title", {"id": args.chat, "title": args.title}))
     if args.computers_command != "stop":
         return transport.run_request(ask("POST", "sessions/pin", {"id": args.chat, "pinned": args.computers_command == "pin"}))
     listed = json.loads(transport.run_buffered(ask("GET", "sessions?working=1")))

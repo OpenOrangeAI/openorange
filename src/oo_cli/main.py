@@ -541,6 +541,14 @@ def build_parser() -> argparse.ArgumentParser:
         listing.set_defaults(resource_path=path)
         for operation, method in RESOURCE_METHODS[name].items():
             command = commands.add_parser(operation, parents=[connection], help=OPERATION_HELP[operation])
+            if (name, operation) == ("models", "create"):
+                command.description = (
+                    "Add a model with model_name and provider_model, plus either credential_name for a saved key "
+                    "or credential with credential_name, provider, credential_values and optional description. "
+                    "Use the provider's model name as given. The request can include model_info and pricing. "
+                    "The model is saved even if the command warns that it needs a price. Existing route_params "
+                    "and routing forms also work. Needs models.write and, for a new key, "
+                    "credentials.manage. Read keys from a file or standard input.")
             if operation != "create":
                 command.add_argument("id", help="model_id from models in oo models list" if name == "models"
                                      else f"ID from oo {name} list")
@@ -688,6 +696,7 @@ def build_parser() -> argparse.ArgumentParser:
                 "Find the models your personal limits allow in served_models. Each entry gives the alias (model_name), "
                 "display name (name) and mode where known. "
                 "The models array lists models added here, with model_id for updates and deletion. "
+                "A saved model that cannot serve requests because of a setting reference has an unavailable_message. "
                 "An agent without Sunport-wide access gets its own model configuration where permitted.\n\n"
                 "For a particular model key, use GET /v1/models in the client configured with that key. "
                 "For chat choices, use oo chat models --agent AGENT --available true or "
@@ -1551,7 +1560,7 @@ def run(args, workflow_credential=None) -> int:
         return api_access.run(args, credential)
     if args.group == "models" and args.resource_command in {"key", "env", "exec"}:
         return model_key.run(args, credential)
-    if args.group == "models" and args.resource_command in {"providers", "catalog", "health", "usage"}:
+    if args.group == "models" and args.resource_command in {"providers", "catalog", "health", "check", "offered", "usage"}:
         return model_admin.run(args, credential)
     if args.group == "requests" and args.resource_command in {"failed", "content"}:
         return request_reads.run(args, credential)
@@ -1622,6 +1631,8 @@ def run(args, workflow_credential=None) -> int:
             )
             if request.method == "GET" and args.group == "services" and request.output_path is None:
                 return billing.print_customer_view(request)
+            if (args.group, args.resource_command) == ("models", "create"):
+                return model_admin.run_with_price_advice(request)
             return transport.run_request(request)
         except transport.RequestFailure as exc:
             # The Sunport-wide models need models.read on *: an agent's own key lists the models it is served instead.

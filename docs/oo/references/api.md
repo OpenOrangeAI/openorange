@@ -43,6 +43,10 @@ oo agents get <agent-id>
 oo models list
 ```
 
+In the Sunport-wide `oo models list`, a saved model that cannot serve
+requests because a setting contains a reference stays in `models` with its
+`model_id`, `unavailable_reason`, and `unavailable_message`.
+
 An agent's own key always reads the agent's own things, with no grant:
 `oo me` (who it is and who owns it, where it runs, its models, channels and
 who may message it there, dashboard, the browsers and apps it may use, and its

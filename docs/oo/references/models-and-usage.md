@@ -94,6 +94,15 @@ model names. Sending connection settings for a model requires
 add or update the model. You can update prices and limits while keeping the
 existing connection settings.
 
+Buy credit before adding your own models or provider keys or changing their
+connection settings. If `oo` returns `own_models_not_in_trial`, tell the
+person to buy credit before continuing. On `trial_state_unknown`, ask them
+to try again in a minute. Existing models still run. You can change prices
+and other details, replace a saved secret, or delete a model or key.
+When rotating a Bedrock key, send the new access key ID and secret access key
+together. Include a session token for temporary credentials.
+ChatGPT plans and routing pools remain available on a free trial.
+
 `oo models catalog` searches the catalog Add model offers, with each model's
 mode, token limits and per-token prices (`models.read`). `oo models health`
 checks one model through the model proxy as **Models** › **Providers** does:
@@ -666,14 +675,53 @@ holds the route (`model_busy`), read it again before deciding whether to retry.
 If the reply times out, the write may have succeeded. Check the saved model,
 rates and limits first.
 
-Model selection and provider credential administration are separate operations.
-For OpenOrange-billed models, use the exposed controls and secret references;
-never ask for keys in chat or reveal resolved credentials. The person adds
-provider API keys under **Models** → **Manage providers** → **Add credential**,
-or with `oo models providers add NAME --provider PROVIDER --values @FILE`,
-whose file (or `@-` for stdin) holds the provider's fields as JSON; model
-routes then reference the credential by name. `oo models providers` also
-lists, rotates and removes credentials, and never shows a value again. A
+In **Models** → **Providers** → **Add model**, choose **Own address**, a saved key
+or a provider. The person enters any new key. Use **Check** for an optional
+provider call and **Add model** to save. Avoid sharing keys in chat.
+
+`oo models create --json @FILE` takes `model_name` and `provider_model` as the
+provider lists it, and either `credential_name` or a `credential` object with
+`credential_name`, `provider`, `credential_values` and optional `description`.
+The command saves the new key and model together. The existing `route_params`
+form still works. To set a model's price, include `pricing` with
+`input_cost_per_token` and `output_cost_per_token`, in USD per token. Creating a model needs `models.write`. Saving a new key
+also needs `credentials.manage`.
+
+`oo models check --json @FILE` accepts `provider_model` and `credential_name`,
+or `provider_model`, `provider` and `credential_values`. Include `mode` for
+a non-chat model. It makes one provider call and prints a result code.
+For a provider model whose price OpenOrange does not know, **Check** and
+**Add model** warn that chats need a price. The CLI writes the warning to
+stderr and keeps the response on stdout. Example responses:
+
+```json
+{"result": "working", "price_required": true}
+```
+
+```json
+{"model_name": "my-model", "price_required": true}
+```
+
+Include `pricing` in the check or create request if you know the price.
+If you already created the model, find its `model_id` with `oo models list`
+and run `oo models update MODEL_ID --json @price.json`. Prices are in dollars per
+token, as your provider lists them:
+
+```json
+{"route_params": {"input_cost_per_token": INPUT_PRICE, "output_cost_per_token": OUTPUT_PRICE}}
+```
+
+`oo models offered --json @FILE` lists catalog models for a saved
+`credential_name`. A saved key for your own server may return an empty list.
+Use the exact model name from that server. To ask a server directly, give
+`credential_values` with `api_base` and `api_key`. Both commands accept `@-`
+for stdin. They need `models.write`, plus `credentials.manage` when sending
+new key values or adding models that require a key manager. For a saved key,
+the list shows models you have permission to add. If the API requires a key
+manager, ask someone who manages provider keys to add the model.
+
+`oo models providers` separately adds, lists, rotates and removes keys.
+It shows only masked hints. A
 ChatGPT plan (`--provider chatgpt`) takes no values: each person connects
 their own with `oo models providers connect NAME`, which prints OpenAI's page
 and a code for them to enter, and it then answers only their own calls. An
@@ -736,8 +784,13 @@ allowance included with each Sunport (`allowance`): busy vCPU-hours, egress in d
   Sunport's server and for a VM since removed), the three meters, and `countsEgress` (false only for the Sunport's
   own server). `usage` is their sum. Billing shows the same rows under the allowance.
 
-`oo billing charges` lists what OpenOrange charged, each with the
+`oo billing charges` lists what OpenOrange charged for calls, each with the
 request it matches, or with `--summary` the period's totals by line, model and day.
+Both add `servicesThisMonth`: what GPU machines, web search, backups and other
+services were charged this UTC month, whatever the period. `gpu-hours` is a GPU
+machine's running time and `gpu-traffic` its traffic, each with the
+`environmentId` it was rented as. They appear a few minutes after the machine
+is up, traffic last. The CSV export has no services.
 `oo billing usage` lists the usage by source: the requests on keys that
 are neither an agent's nor a registered API key, under the Sunport service
 whose keys they are (Clem and the rest), with what

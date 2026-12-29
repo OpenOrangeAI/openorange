@@ -87,8 +87,11 @@ def add_parsers(groups, connection):
         "--summary the period's totals, by line, by model and by day. The period is this month unless --query gives "
         "range (today, current_week or current_month), or from and to (its first and last day), and timeZone; "
         "filter=unmatched or filter=unpriced, limit and cursor choose the records. Charges name the key and the "
-        "person behind each request. A Sunport OpenOrange doesn't bill has no charges, and is refused. oo export "
-        "charges saves the same records as CSV."), epilog=(
+        "person behind each request. Services aren't calls: servicesThisMonth has what GPU machines, web search, "
+        "backups and the others were charged this UTC month, whatever the period, in US dollars (usd), by meter and, "
+        "where it counts them, by resource, such as a machine. gpu-hours is a GPU machine's running time and gpu-traffic its traffic, "
+        "each with the environmentId it was rented as. A Sunport OpenOrange doesn't bill has no charges, and is "
+        "refused. oo export charges saves the call records as CSV, without services."), epilog=(
         "examples:\n"
         "  oo billing charges\n"
         "  oo billing charges --query from=2026-09-01 --query to=2026-09-30 --query filter=unmatched\n"

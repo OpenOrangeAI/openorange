@@ -342,7 +342,9 @@ def _add_gpu_parsers(commands, connection) -> None:
         "List the GPU machines you can rent now, cheapest first, and only those you ask for with the options. hourlyUsd "
         "includes the disk. downloadUsdPerGb is traffic into the machine and uploadUsdPerGb traffic out of it, such as "
         "copying your results out. gpuMemoryGb is each card's own memory: one card can come with more or less of it, and "
-        "create takes the cheapest."), epilog=(
+        "create takes the cheapest. statedDownloadMbps and statedUploadMbps, when available, are the speeds the "
+        "computer's owner reports in megabits per second. hostGpuCount is the total number of GPU cards in the "
+        "host computer when known."), epilog=(
         "examples:\n"
         "  oo env gpu offers\n"
         "  oo env gpu offers --gpu \"RTX 4090\" --count 2 --disk 200 --duration 8h --datacenter"))
@@ -352,10 +354,12 @@ def _add_gpu_parsers(commands, connection) -> None:
         "keep off it, and asks you to accept them first (--price USD is the most you accept an hour: nothing is rented if it "
         "costs more now; --yes needs it). Traffic is charged by the GB: more of it than reserved is paid from the balance too, "
         "and spending caps don't count that. It can't be stopped, only deleted with oo env delete, and what isn't used comes "
-        "back to the balance."), epilog=(
+        "back to the balance. running means the machine answered over SSH. If its time runs out before then, "
+        "it ends with machine_never_started. nproc can show all the host's cores. Set the number of threads to the "
+        "vcpu in your order. On hosts with multiple GPUs, H.264 NVENC can fail with unsupported device; HEVC works there."), epilog=(
         "examples:\n"
         "  oo env gpu create --gpu \"RTX 4090\" --disk 200 --duration 4h --country DE --country FR"))
-    create.add_argument("--duration", type=_duration, default=1800, metavar="DURATION", help="how long, from 5m to 24h (default 30m)")
+    create.add_argument("--duration", type=_duration, default=1800, metavar="DURATION", help="how long, from 5m to 24h, counted from when it's up (default 30m)")
     create.add_argument("--purpose", help="what the machine is for")
     create.add_argument("--price", type=_money, metavar="USD", help="the highest hourly price in USD you accept; traffic has its own prices")
     # The question names today's price, which run() reads first.
@@ -531,11 +535,12 @@ def _rent(args, credential) -> int:
         price = offer["hourlyUsd"]
         if args.price and Decimal(args.price) < Decimal(price):
             raise CliError("gpu_price_changed", f"It costs ${price} an hour now, more than the ${args.price} you accept.")
-        reserved = Decimal(price) * args.duration / 3600 + Decimal(offer["downloadUsdPerGb"]) * args.disk
+        time, downloads = Decimal(price) * args.duration / 3600, Decimal(offer["downloadUsdPerGb"]) * args.disk
         terms = (f"{offer['count']} x {offer['gpu']} with {offer['gpuMemoryGb']} GB of card memory, {offer['vcpu']} vCPUs, "
                  f"{offer['memoryGb']} GB of memory and a {args.disk} GB disk, in {offer['country'] or 'an unknown country'}"
-                 f"{' (data center)' if offer['dataCenter'] else ''}: ${price} an hour for {args.duration / 3600:.3g} hour{'' if args.duration == 3600 else 's'}. About "
-                 f"${reserved:.2f} is reserved from the team balance now, and what isn't used comes back. Traffic into the machine "
+                 f"{' (data center)' if offer['dataCenter'] else ''}: ${price} an hour for {args.duration / 3600:.3g} hour{'' if args.duration == 3600 else 's'}, counted from when it's up. "
+                 f"About ${time + downloads:.2f} is reserved from the team balance now: ${time:.2f} for the time and up to "
+                 f"${downloads:.2f} for {args.disk} GB of downloads. What isn't used comes back. Traffic into the machine "
                  f"costs ${offer['downloadUsdPerGb']} a GB, and traffic out of it, such as copying your results out, "
                  f"${offer['uploadUsdPerGb']} a GB. {GPU_WARNING}")
     except (KeyError, TypeError, InvalidOperation):

@@ -103,11 +103,16 @@ cheapest first. `hourlyUsd` includes the disk. `downloadUsdPerGb` is traffic
 into the machine; `uploadUsdPerGb` is traffic out of it, such as copying results
 out. One card can come with different amounts of its own memory (`gpuMemoryGb`),
 and `create` takes the cheapest: read the memory it shows before you confirm.
+When available, `statedDownloadMbps` and `statedUploadMbps` are speeds the
+computer's owner reports in megabits per second. `hostGpuCount` is the total
+number of GPU cards in the host computer when known. Offers and `quote.gpu` can
+include these fields.
 
 `oo env gpu create` needs `environments.create`. It takes the cheapest machine
-that fits and shows its price, what is reserved from the team balance and the
-warning above, then asks. An agent shows the person all three, and only once
-they confirmed passes `--yes` with `--price`, the hourly price they accepted.
+that fits and shows its price, what is reserved from the team balance, split into
+the time and the downloads, and the warning above, then asks. An agent shows the
+person all three, and only once they confirmed passes `--yes` with `--price`, the
+hourly price they accepted.
 Nothing is rented if it costs more by then. `--price` doesn't cover traffic,
 whose prices are the machine's own. The whole time and one download that fills
 the disk are reserved first, and what isn't used comes back. Only the time it
@@ -115,11 +120,20 @@ runs is charged, not while it starts or its computer is away, and traffic by the
 gigabyte. Traffic is counted a little later, so a last charge for it can come up
 to 24 hours after the machine is gone. More traffic than reserved is paid from
 the team balance too, and spending caps don't count it. A machine whose traffic
-uses up both is deleted.
+uses up both is deleted. `oo billing charges` shows what each machine cost this
+UTC month (`servicesThisMonth`).
 
 It takes a few minutes to start: follow it with `oo env get ENV_ID --wait 30`.
-Programs, files, the terminal and ports then work as on any environment, as
-`root`. It has no stop, start, idle stop or retained disk, and its end time is at
+The machine is `running` once it answers over SSH. Its time begins once it is up:
+until then `deadlineAt` moves along, and `oo env extend` answers
+`environment_not_running`. One that isn't up after 30 minutes is given up and
+costs nothing; one that is up but doesn't answer 45 minutes after its order is
+deleted too. Programs, files, the terminal and ports then work as on any
+environment, as `root`. `nproc` can show all the host's cores. Set the number of
+threads to the `vcpu` in your order. On hosts with multiple GPUs, H.264 NVENC can
+fail with `unsupported device`, while HEVC works.
+
+It has no stop, start, idle stop or retained disk, and its end time is at
 most 24 hours from now, extensions included. `oo env delete` ends it. Until that
 is confirmed its `failure` is `machine_ending`, and it may still cost money.
 
@@ -132,12 +146,13 @@ is confirmed its `failure` is `machine_ending`, and it may still cost money.
 | `machine_limit` | no more GPU machines can run at once right now: delete one of yours or try later |
 | `extension_unavailable` | it isn't offered for that long; its deadline stays |
 | `host_key_changed` | another machine answers at its address, so nothing was sent to it |
+| `machine_never_started` | the machine never ran and either its rental time expired or it failed to come up in time, regardless of rental duration |
 
 `gpu_unavailable` and `machine_limit` can also come after the create answered: the
 environment then ends, nothing is charged, and its `failure` says so. Its
 `failure` is `machine_offline` while the computer is away, which may come back
-with everything on it, and `machine_host_removed`, `machine_stopped`,
-`machine_never_started` or `machine_balance_empty` once it is gone.
+with everything on it, and `machine_host_removed`, `machine_stopped` or
+`machine_balance_empty` once it is gone.
 
 ## BYO snapshots, restore, clone and pools
 

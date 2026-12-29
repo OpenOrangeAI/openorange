@@ -3035,7 +3035,8 @@ OpenOrange on that computer (`widen_on_computer`) and narrows from anywhere.
   `null` and the chat asks them. Nobody else can read them: an administrator
   gets `computer_not_found`, an agent's key `person_required`. The Sunport
   passes them through and keeps no copy. Away from the computer they leave
-  out the agent's steps, and they are renamed only there. A pin is
+  out the agent's steps. `rename` gives one a name on every device, until its
+  person names it in the agent there, as with Claude Code's `/rename`. A pin is
   kept there too, with the chat, and set from any device: `chats` lists them
   under `pins`, each chat's id with when it was pinned. So is whether the owner
   archived or deleted a chat: `chats` leaves both out, and `--archived` lists the
@@ -3051,6 +3052,7 @@ oo computers send COMPUTER_ID claude-code CHAT_ID 'Also run the linter'
 oo computers stop COMPUTER_ID claude-code CHAT_ID
 oo computers pin COMPUTER_ID claude-code CHAT_ID
 oo computers unpin COMPUTER_ID claude-code CHAT_ID
+oo computers rename COMPUTER_ID claude-code CHAT_ID --title 'Trip to Rome'
 oo computers archive COMPUTER_ID claude-code CHAT_ID
 oo computers chats COMPUTER_ID claude-code --archived
 oo computers unarchive COMPUTER_ID claude-code CHAT_ID
@@ -3067,7 +3069,7 @@ oo computers delete COMPUTER_ID claude-code CHAT_ID
   agent doesn't have ends the run with `chat_mode_unavailable`. Refusals:
   `computer_chats_not_shared`, `computer_local_only`, `computer_access_off`,
   `computer_offline`, `computer_app_outdated` for OpenOrange there from before
-  chats could be archived from other devices, and `chat_not_allowed` for a key
+  chats could be archived or renamed from other devices, and `chat_not_allowed` for a key
   that may not chat with the agent.
 
 - **Which models it runs on.** Its own sign-in as installed, or OpenOrange
