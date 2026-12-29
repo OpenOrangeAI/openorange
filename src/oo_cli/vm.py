@@ -195,7 +195,7 @@ def add_parser(groups, connection, wait_options):
                                help="Read, opt into or revoke approved service VM mail submission.")
     mail.add_argument("name", help="exact service VM name")
     action = mail.add_mutually_exclusive_group()
-    action.add_argument("--provider", help="approved provider ID from the status; stays off until OpenOrange enables it")
+    action.add_argument("--provider", help="approved provider ID from the status; not on a free trial")
     action.add_argument("--revoke", action="store_true", help="revoke the VM's submission policy")
     mail.add_argument("--no-wait", action="store_true", help="print the accepted job instead of following it")
     wait_options(mail)

@@ -311,10 +311,11 @@ for quick reads, screenshots, and simple forms through evaluate. Use different
 returns a loopback WebSocket URL for scripts on the VM. Use `stop` for each
 process when done.
 
-An OpenClaw or Hermes agent on a VM of its own has a Camoufox browser there, with one
-set of logins for all its chats. Its chat's Browser panel shows it live to
-whoever may open the agent's dashboard. Someone who needs logins of their own
-gets an agent of their own.
+An OpenClaw, Hermes, Claude, Codex, Gemini CLI, OpenCode or Pi agent on a VM of
+its own has a Camoufox browser there, with one set of logins for all its chats.
+A coding agent with a workspace per person has none. Its chat's Browser panel
+shows it live to whoever may open the agent's dashboard. Someone who needs
+logins of their own gets an agent of their own.
 
 When a site needs a person (a login, 2FA, a CAPTCHA you must not solve), call
 your `browser_needs_person` tool with a `reason`, and the `url` when it isn't
@@ -408,15 +409,14 @@ web chat that asked to go on, as Done in that chat does. `oo agents browser
 release AGENT_ID` lets the person helping go (yourself, or as an administrator
 someone else) and keeps the ask open for someone else to press Help.
 
-An OpenClaw or native Hermes agent on a VM of its own may also have a desktop
-beside its browser: XFCE on its VM, which it uses with its runtime's own
-computer tool (OpenClaw's `computer`, Hermes's `computer_use`), and which
+Each of these agents may also have a desktop beside its browser, a Hermes only
+when native: XFCE on its VM, which it uses with its computer tool (OpenClaw's
+`computer`, Hermes's `computer_use`, a coding agent's `desktop`), and which
 people watch and use on its Screen page. A new agent has it on, and on a
 public Sunport an agent made before gets it once, idle, in the 2 hours after
 the Sunport's update, unless someone turned it off (`off` on one that has none
-yet keeps it off); its owner
-(with settings access) or an administrator turns it off or on, with
-`hosts.vm.admin` on the agent:
+yet keeps it off); its owner (with settings access) or an administrator turns
+it off or on, with `hosts.vm.admin` on the agent:
 
 ```sh
 oo agents desktop status nova
@@ -430,7 +430,8 @@ on its VM, for the desktop and the exit proxy below alike.
 If setup failed while the switch is on, `oo agents desktop open nova` retries it,
 even if the Screen has never come up. Check `status` again after setup finishes.
 `on` sets it up: the VM gets the desktop's
-packages and the agent restarts once onto it, a few minutes the first time.
+packages and an OpenClaw or Hermes agent restarts once onto it, a few minutes
+the first time.
 `off` stops it, closing whatever is open there, and frees its
 memory. Both ask first (`--yes` once the person confirmed it in chat), and
 turning it on through Clem waits for a click on its card. `status` says how it
@@ -441,9 +442,10 @@ its owner and the administrators. On the desktop, take a screenshot before
 acting: people may be using it too. Your browser keeps its own screen.
 With your own agent ID, `status` says your own desktop's switch and state.
 
-When a site blocks your VM's own address, your owner (with settings access)
-or an administrator, with the same `hosts.vm.admin`, may send your browser out
-through an exit proxy: an `http://` or `socks5://` host and port, such as a
+When a site blocks your VM's own address and you run on OpenClaw or Hermes, your
+owner (with settings access) or an administrator, with the same
+`hosts.vm.admin`, may send your browser out through an exit proxy: an
+`http://` or `socks5://` host and port, such as a
 forwarder on your VM or a remote proxy. An HTTP proxy's login is two of your
 secrets, by name; a SOCKS proxy takes none. `--bypass` names sites you reach
 directly instead, such as one that refuses the proxy's country: up to 32 domain names,

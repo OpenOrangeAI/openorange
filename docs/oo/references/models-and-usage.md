@@ -87,6 +87,12 @@ oo models usage --mine                      # your own requests and spend on eac
 `oo models create`, `update` and `delete` add, change and remove a model or a
 routing pool from the API's JSON (`models.write`); `oo api route POST
 /api/v1/models` shows the body.
+With `models.write` you can use a saved key for a supported model in its
+provider's catalog. A saved OpenAI-compatible address also supports custom
+model names. Sending connection settings for a model requires
+`credentials.manage` on `*`. If a route requires a key manager, ask one to
+add or update the model. You can update prices and limits while keeping the
+existing connection settings.
 
 `oo models catalog` searches the catalog Add model offers, with each model's
 mode, token limits and per-token prices (`models.read`). `oo models health`
@@ -514,7 +520,7 @@ refreshes.
 The Grok Imagine Video models (1.5 Lite, the Sunport's default, 1.5 and the
 first one) also animate one still image, as the video's first frame: give the
 agent the image (a file, not a link) and say what should move. The video keeps
-the image's shape, at 720p. The Runway models take a text prompt only. An OpenClaw agent animates an image it is making in the same request: it
+the image's shape, at 720p. An OpenClaw agent animates an image it is making in the same request: it
 waits for the image with `wait_for_image` and gives its file to the video.
 
 If `media.models` lists Gemini Omni 1.2 Flash, choose it with
@@ -627,7 +633,7 @@ local alias and the named credential. For example, if the person has added
 an Entrim key named `entrim-main`, the file can contain
 
 ```json
-{"model_name":"own-entrim-flash","route_params":{"model":"deepseek-ai/DeepSeek-V4.1-Flash-1017","credential_name":"entrim-main"}}
+{"model_name":"own-entrim-flash","route_params":{"model":"zai-org/GLM-5.3-Flash","credential_name":"entrim-main"}}
 ```
 
 The Sunport saves the destination, prices and token limits with the alias.

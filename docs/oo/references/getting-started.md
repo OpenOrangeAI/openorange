@@ -39,13 +39,13 @@ by this guide, replace `sunport.example` below with that Sunport's HTTPS
 origin. uv installs Python if needed and creates the `oo` command:
 
 ```sh
-uv tool install --python 3.14 https://sunport.example/cli/oo_cli-1.126.69-py3-none-any.whl
+uv tool install --python 3.14 https://sunport.example/cli/oo_cli-1.126.70-py3-none-any.whl
 ```
 
 Use `uv tool update-shell` if `oo` is not on PATH. Read the guide served by that
 Sunport for its version's commands. On Windows, run the same line in PowerShell
 (a Sunport's `/cli/version.json` names the version it serves). oo runs on
-Windows; `oo move-in` from Windows comes next.
+Windows, `oo move-in` included.
 
 On Linux (x86_64), a Sunport also serves oo as one native program that needs
 no Python. Its `/oo` script installs the one for this machine, or the Python

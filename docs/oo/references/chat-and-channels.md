@@ -43,7 +43,10 @@ the people who asked an agent's bot for access with the link it sent them.
 The Sunport's administrators are on every agent's lists by their role, at owner
 level, once they link a chat account.
 
-OpenOrange supports Telegram, Mattermost, Slack and Discord. An owner may connect
+OpenOrange supports Telegram, Mattermost, Slack, Discord, LINE, Buzz, iMessage
+and Microsoft Teams, and each person's own WeChat. An OpenClaw agent takes LINE,
+Buzz and iMessage only on a VM of its own, and a Hermes agent takes no Buzz
+([agent-workflows](agent-workflows.md)). An owner may connect
 any other chat app the agent's runtime supports with the runtime's own setup
 (OpenClaw's WhatsApp or Signal, Hermes' email or a webhook route, say): there a
 managed agent only chats, whoever writes and at any level. No tool runs there,
@@ -63,7 +66,8 @@ or `oo agents channels groups AGENT CHANNEL on`); then it answers the same
 people where its bot is a member, when they mention it, and everyone there
 reads the answer. Someone who isn't on the channel's list gets no answer in a
 group either, unless its Mattermost groups were explicitly opened (below).
-A Hermes agent answers its people in groups without a switch.
+A Hermes agent answers its people in groups without a switch, but not on LINE
+or iMessage, where it takes direct messages only.
 
 Telegram starts every bot in privacy mode, where it sees only replies to its
 own messages and commands in a group, not mentions. In BotFather, send
@@ -162,7 +166,7 @@ user create a host file, or walk someone through dashboard steps they may not
 take.
 
 Asked to connect yourself to a chat app, run `oo agents channels link
-<your agent id> telegram|slack|mattermost|discord` in that person's turn (with
+<your agent id> telegram|slack|mattermost|discord|line` in that person's turn (with
 `--groups` if they want you in groups too). OpenOrange looks at who is asking:
 
 - **They may change your channels** (your owner, an administrator, or someone

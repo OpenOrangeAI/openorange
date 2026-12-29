@@ -830,10 +830,10 @@ default over IPv4 and IPv6. `oo vm mail-submission NAME` reads a service VM's
 submission policy, approved providers and enforcement state. An administrator
 opts one idle, ready private-NAT service VM into an approved provider with
 `oo vm mail-submission NAME --provider ID`, and revokes it with
-`oo vm mail-submission NAME --revoke`. This opt-in stays off until OpenOrange
-enables it; it never opens TCP 25 or bypasses a Sunport mail
-pause. A saved policy is not evidence of delivery: check the returned enforcement
-state. Status and revocation remain available while the feature is off.
+`oo vm mail-submission NAME --revoke`. A Sunport on a free trial can't opt in
+(`mail_submission_trial_not_eligible`), but its status and revocation work. The
+opt-in never opens TCP 25 or bypasses a Sunport mail pause. A saved policy is
+not evidence of delivery: check the returned enforcement state.
 
 A service VM's own firewall rules let addresses reach its ports, beside
 OpenOrange's own access, which they can't take away; outbound traffic doesn't
