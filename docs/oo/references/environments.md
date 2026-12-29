@@ -1,7 +1,8 @@
 # Environments and Namespace
 
 An environment is a Linux or macOS machine for one task, yours or an agent's:
-one of OpenOrange's managed machines, or one in your own Namespace account.
+one of OpenOrange's managed machines, a rented GPU machine, or one in your own
+Namespace account.
 `oo env` creates and uses environments; `oo namespace` connects
 your own Namespace account and runs its advanced operations. Commands call the
 versioned API as the signed-in identity; permission checks and caps apply there.
@@ -80,6 +81,63 @@ An extension applies directly, within permission and caps. Managed extensions
 reserve the added time upfront. Start works only before the deadline and never
 revives a deleted machine. Ephemeral machines cannot be stopped while keeping
 their disk: use delete.
+
+## GPU machines
+
+A GPU machine is a rented Linux machine with one or more graphics cards, CUDA
+and PyTorch. Before you rent one, the person must know this:
+
+> This is a computer owned by someone else, and its owner can read everything
+> on it. Don't put passwords, keys, customer data or private code there. It can
+> disappear at any time, and everything on it is deleted at the end time. Copy
+> your results out first.
+
+```sh
+oo env gpu offers --gpu "RTX 4090" --duration 4h
+oo env gpu create --gpu "RTX 4090" --disk 200 --duration 4h --country DE --country FR
+oo env gpu create --gpu "RTX 4090" --count 2 --duration 8h --datacenter --price 1.10 --yes
+```
+
+`oo env gpu offers` needs `environments.read` and lists what can be rented now,
+cheapest first. `hourlyUsd` includes the disk. `downloadUsdPerGb` is traffic
+into the machine; `uploadUsdPerGb` is traffic out of it, such as copying results
+out. One card can come with different amounts of its own memory (`gpuMemoryGb`),
+and `create` takes the cheapest: read the memory it shows before you confirm.
+
+`oo env gpu create` needs `environments.create`. It takes the cheapest machine
+that fits and shows its price, what is reserved from the team balance and the
+warning above, then asks. An agent shows the person all three, and only once
+they confirmed passes `--yes` with `--price`, the hourly price they accepted.
+Nothing is rented if it costs more by then. `--price` doesn't cover traffic,
+whose prices are the machine's own. The whole time and one download that fills
+the disk are reserved first, and what isn't used comes back. Only the time it
+runs is charged, not while it starts or its computer is away, and traffic by the
+gigabyte. Traffic is counted a little later, so a last charge for it can come up
+to 24 hours after the machine is gone. More traffic than reserved is paid from
+the team balance too, and spending caps don't count it. A machine whose traffic
+uses up both is deleted.
+
+It takes a few minutes to start: follow it with `oo env get ENV_ID --wait 30`.
+Programs, files, the terminal and ports then work as on any environment, as
+`root`. It has no stop, start, idle stop or retained disk, and its end time is at
+most 24 hours from now, extensions included. `oo env delete` ends it. Until that
+is confirmed its `failure` is `machine_ending`, and it may still cost money.
+
+| Code | What it means |
+| --- | --- |
+| `managed_unavailable` | your team can't rent GPU machines, as on a free trial |
+| `gpu_unavailable` | no machine like this is free: try another card or country, or later |
+| `price_required` | `--yes` came without `--price`: give the hourly price the person accepted |
+| `gpu_price_changed` | it costs more an hour now than the price accepted |
+| `machine_limit` | no more GPU machines can run at once right now: delete one of yours or try later |
+| `extension_unavailable` | it isn't offered for that long; its deadline stays |
+| `host_key_changed` | another machine answers at its address, so nothing was sent to it |
+
+`gpu_unavailable` and `machine_limit` can also come after the create answered: the
+environment then ends, nothing is charged, and its `failure` says so. Its
+`failure` is `machine_offline` while the computer is away, which may come back
+with everything on it, and `machine_host_removed`, `machine_stopped`,
+`machine_never_started` or `machine_balance_empty` once it is gone.
 
 ## BYO snapshots, restore, clone and pools
 

@@ -781,6 +781,21 @@ administrator who asks; a change to who is an administrator or whose login is
 whose, deleting a login, removing or deleting someone or sending a sign-in link waits for
 their click (`approval_required`, exit code 3).
 
+## A person's booking page
+
+Where the Sunport offers booking, people can share a page on which others pick a
+time for a call with them. Each person turns on their own, sets its hours, days
+off and video link, and moves or cancels the calls booked on it, under
+**Settings › Booking**. `/api/v1/settings/booking` takes only their own dashboard
+sign-in: an API key, an agent and Clem get `403 dashboard_session_required`, so
+lead the person there and don't try another way. An agent of theirs gives them only
+[their link and coming calls](agent-workflows.md). Where
+OpenOrange offers it, they connect their Google Calendar there too, apart from
+their other Google connections; a page that is paused because Google ended it opens
+again once they reconnect or disconnect it. An administrator turns one person's page or
+everyone's off and on under **Settings › Access**, and never sees its hours or
+guests.
+
 ## Chat accounts
 
 A person's Telegram, Mattermost, Slack and Discord accounts are links to that
@@ -1225,7 +1240,10 @@ every agent doesn't include it. They then ask Clem as themselves in web chat,
 with their own key (`oo agents ask Clem`) and through MCP. That chat only
 reads: Clem asks OpenOrange for them, with their own permissions. Only an administrator's own message in the dashboard's web
 chat or a direct message changes Clem's files, memory or instructions: not a
-turn sent with a key (`oo agents ask Clem`, the API), theirs included. A run that names no linked person (an unlinked sender, a group
+turn sent with a key (`oo agents ask Clem`, the API), theirs included. For someone who asks
+in a chat app and has no Chat with Clem itself (`oo permissions add --user PERSON
+--access chat --agents Clem`), Clem writes to no other agent, one they own included:
+`oo agents ask` answers `api_key_required`, and its message says so. A run that names no linked person (an unlinked sender, a group
 thread with no sender) only reads: a change there is refused with
 `clem_person_required`. A decision only a person makes, asked for by nobody
 (a schedule), is refused with `clem_administrator_required`. Deleting, making or removing keys, changing
@@ -1308,6 +1326,7 @@ oo clem bots connect line line-access-token.txt --app-token line-channel-secret.
 oo clem bots connect imessage
 oo clem bots connect buzz --relay https://buzz.example.com --room ROOM_ID
 oo clem bots slack-app
+oo clem bots link telegram
 oo clem bots approve telegram 123456789
 oo clem bots approve imessage +14155550123
 oo clem bots approve slack U0123ABCD --person PERSON_ID
@@ -1326,6 +1345,15 @@ turn is done. It waits again, up to five minutes, right before the restart, for
 a turn that began meanwhile. `oo` follows a job for 300 seconds by default; one
 that waits longer keeps running, and `oo jobs wait JOB_ID` follows it again.
 With no turn running the job does what it did before.
+
+`link` is Clem's: it runs it when an administrator asks it, in their own web
+chat, to connect its bot or to give the bot it has there a new token. A field for
+the token opens in that chat for 15 minutes, for that administrator alone, and
+their **Connect** there runs what `connect` or `token` runs, as them. Clem hears
+how it went, never the token. A member gets no field, and hears who may
+(`administrator_required`, with `who_can`); neither does a group, a chat app, a
+schedule or another agent (`own_web_chat_required`, with where to ask). With your
+own sign-in or key, use `connect` or `token` (`clem_agent`).
 
 `oo clem bots` does what Channels on Clem's agent page (**Agents** ›
 **Clem**) does, for every Clem bot, also

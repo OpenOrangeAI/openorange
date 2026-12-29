@@ -54,7 +54,8 @@ def add_parsers(groups, connection) -> None:
         "Create and use Linux or macOS machines, for your task or an agent's. "
         "environments.create lets you create or extend directly. Administrator-set allowances only cap concurrent "
         "machines and spending; managed machines reserve the team balance first. On-demand machines stop after "
-        "15 minutes idle; without retained storage, this deletes them. --keep-until-deadline disables idle stopping. Runs, files, the terminal, ports and desktop never "
+        "15 minutes idle; without retained storage, this deletes them. --keep-until-deadline disables idle stopping. A GPU "
+        "machine (oo env gpu) runs until its end time. Runs, files, the terminal, ports and desktop never "
         "start a stopped machine. Captured run output stays readable for 30 days."), epilog=(
         "examples:\n"
         "  oo env profiles list\n"
@@ -331,16 +332,17 @@ def _local(parser, default: str) -> None:
 
 
 def _add_gpu_parsers(commands, connection) -> None:
-    # No help line: oo env doesn't name it, nor do the docs, until GPU machines are offered to customers.
-    gpu = commands.add_parser("gpu", parents=[connection], description="Rent a Linux machine with a graphics card, CUDA and "
-                              "PyTorch by the hour. managed_unavailable means your team can't, as on a free trial.",
+    gpu = commands.add_parser("gpu", parents=[connection], help="rent a machine with a graphics card by the hour",
+                              description="Rent a Linux machine with a graphics card, CUDA and PyTorch by the hour, where OpenOrange "
+                              "offers them to your team. managed_unavailable means it doesn't, as on a free trial.",
                               epilog="examples:\n  oo env gpu offers --gpu \"RTX 4090\"\n  oo env gpu create --gpu \"RTX 4090\" --duration 4h")
     gpu_commands = gpu.add_subparsers(dest="gpu_command")
     offers = gpu_commands.add_parser("offers", parents=[connection], help="list the machines you can rent now with their prices",
                                      description=(
         "List the GPU machines you can rent now, cheapest first, and only those you ask for with the options. hourlyUsd "
         "includes the disk. downloadUsdPerGb is traffic into the machine and uploadUsdPerGb traffic out of it, such as "
-        "copying your results out. gpuMemoryGb is each card's own memory: one card can come with more or less of it."), epilog=(
+        "copying your results out. gpuMemoryGb is each card's own memory: one card can come with more or less of it, and "
+        "create takes the cheapest."), epilog=(
         "examples:\n"
         "  oo env gpu offers\n"
         "  oo env gpu offers --gpu \"RTX 4090\" --count 2 --disk 200 --duration 8h --datacenter"))
@@ -348,12 +350,14 @@ def _add_gpu_parsers(commands, connection) -> None:
     create = gpu_commands.add_parser("create", parents=[connection], help="rent a machine", description=(
         "Rent the cheapest GPU machine that fits. oo shows its price, what is reserved from the team balance and what to "
         "keep off it, and asks you to accept them first (--price USD is the most you accept an hour: nothing is rented if it "
-        "costs more now). It can't be stopped, only deleted with oo env delete, and what isn't used comes back to the balance."), epilog=(
+        "costs more now; --yes needs it). Traffic is charged by the GB: more of it than reserved is paid from the balance too, "
+        "and spending caps don't count that. It can't be stopped, only deleted with oo env delete, and what isn't used comes "
+        "back to the balance."), epilog=(
         "examples:\n"
         "  oo env gpu create --gpu \"RTX 4090\" --disk 200 --duration 4h --country DE --country FR"))
     create.add_argument("--duration", type=_duration, default=1800, metavar="DURATION", help="how long, from 5m to 24h (default 30m)")
     create.add_argument("--purpose", help="what the machine is for")
-    create.add_argument("--price", type=_money, metavar="USD", help="the highest hourly price in USD you accept")
+    create.add_argument("--price", type=_money, metavar="USD", help="the highest hourly price in USD you accept; traffic has its own prices")
     # The question names today's price, which run() reads first.
     confirm.risky(create, None)
     for parser, count in ((offers, None), (create, 1)):
@@ -537,8 +541,11 @@ def _rent(args, credential) -> int:
     except (KeyError, TypeError, InvalidOperation):
         raise CliError("invalid_response", "The API returned an unexpected offer.") from None
     if args.yes:
+        # The cheapest machine changes by the minute: what was confirmed is a price, not whatever it costs by now.
+        if not args.price:
+            raise CliError("price_required", f"{terms} With --yes, give the hourly price the person accepted: --price {price}.")
         print(terms, file=sys.stderr)
-    args.risky_change = lambda _: f"{terms} Rent it?"
+    args.risky_change = lambda _: f"{terms}{'' if args.price else f' With --yes, add --price {price}.'} Rent it?"
     confirm.ask(args)
     body = {"gpu": offer["gpu"], "count": args.count, "volumeGb": args.disk, "durationSeconds": args.duration,
             "maxHourlyUsd": args.price or price}

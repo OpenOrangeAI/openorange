@@ -78,7 +78,7 @@ MAX_MESSAGE = 32_000
 # The API's limits: an agent's instructions and a channel token.
 INSTRUCTIONS_MAX = 19000
 INSTRUCTIONS_WARN = 8000
-TOKEN_MAX = 300
+TOKEN_MAX = 512
 # How long the gateway check waits for the agent's runtime, as the dashboard's check does.
 HEALTH_TIMEOUT_MS = 5000
 PERSON_ID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
@@ -507,6 +507,12 @@ def network_mode(catalog: dict, where: dict) -> dict:
     return {"networkMode": "private_nat"} if private else {}
 
 
+def new_agent_place(catalog: dict, public_ip: bool = False) -> dict:
+    """OpenOrange's own choice for a new agent's VM: the one for a VM without a public IP, as it is asked for there
+    (network_mode), else, or with one, the choice that suits both. An older catalog names only that one."""
+    return (not public_ip and catalog.get("privatePlacement")) or catalog.get("defaultPlacement") or {}
+
+
 # The least memory a new agent's VM has, in GB.
 AGENT_MEMORY_GB = 4
 
@@ -528,7 +534,7 @@ def no_place(catalog: dict, choose: str, public_ip: bool | None = None) -> CliEr
 
 def placement(args, credential) -> dict:
     """Where a new agent's VM runs and how, as the New agent form fills it in: without --provider, --region and --size,
-    OpenOrange's own choice (hosts.capacity-catalog defaultPlacement), read fresh; and, unless --public-ip or
+    OpenOrange's own choice (new_agent_place), read fresh; and, unless --public-ip or
     --no-public-ip says, network_mode's default for it, read from the same catalog. Where it reads that catalog, it
     says what the VM costs a month, on stderr, before anything is made."""
     given = {key: getattr(args, key) for key in ("provider", "region", "size") if getattr(args, key)}
@@ -543,7 +549,7 @@ def placement(args, credential) -> dict:
                            "--public-ip or --no-public-ip." if given else
                            "--provider, --region and --size from oo agents capacity."))
     catalog = job.get("result") or {}
-    chosen = given or catalog.get("defaultPlacement") or {}
+    chosen = given or new_agent_place(catalog, args.public_ip)
     if not given and not all(isinstance(chosen.get(key), str) and chosen[key]
                              for key in ("provider", "region", "size")):
         raise no_place(catalog, ": choose --provider, --region and --size from oo agents capacity.",

@@ -42,7 +42,8 @@ def add_parsers(groups, connection):
     connect.set_defaults(command_dest='group')
     client = own.add_parser('client', parents=[connection], help="your organization's own Google app (Sunport administrators)",
                             description=("Your organization's own Google OAuth client. Connections made with it get whatever it "
-                                         "requests and Google grants; Google's rules for your app apply."),
+                                         "requests and Google grants; Google's rules for your app apply. Create it in "
+                                         "Google Cloud with 'Use this client for an AI-powered agent' selected."),
                             epilog=('examples:\n'
                                     '  oo connections google client show\n'
                                     '  oo connections google client set --file client.json --picker-key-file picker-key.txt\n'

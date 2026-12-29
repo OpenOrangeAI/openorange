@@ -37,6 +37,35 @@ helper, not the identity of every assistant.
 Read [the API and oo](api.md) for identity, permissions and jobs, and
 `oo <command> --help` for each command.
 
+## Simple view
+
+The dashboard has two looks. Every path in these references is Full view's.
+Simple view has a shorter menu and its own names, and each person's browser keeps
+the one they chose. In web chat, `viewer_dashboard_view: simple` in a turn's
+trusted context says the person has Simple view open: name each step as they
+see it.
+
+| Full view | Simple view |
+| --- | --- |
+| **Overview** | **Home** |
+| **Users** | **People** |
+| **Billing** | **Balance** |
+| The **?** menu, **Feedback** | **Help** |
+| **Chat**, **Agents**, **Add agent** | The same names |
+| An agent's page › **Channels** › **Connect a channel**, Clem's too | The agent's page › **Where you can reach it** › **Connect a chat app** |
+| An agent's instructions | The agent's page › **What it should know** |
+| Who may use an agent | The agent's page › **Who can use it** |
+| **Settings** › **Approvals** | **Waiting for you**, on **Home** |
+| **Settings** › **Profile**, **Preferences** and **Connections** | **Your settings**, under their name at the bottom of the menu |
+
+Only Full view has the rest: Secrets, API keys, Explore, Megabrain, Models,
+Services, Compute, Security, Requests, Observability, every other page of
+Settings, and an agent's other tabs and settings. **Full view** at the bottom of
+Simple view's menu opens it, and **Switch to simple view** in the same place goes
+back. Say that before the steps, not after. A trusted context without
+`viewer_dashboard_view` means Full view. In a chat app, or with no trusted
+context, you don't know which view a person uses: say that a path is Full view's.
+
 ## What “private Sunport” means
 
 The Sunport is an application and data boundary, not a promise of offline

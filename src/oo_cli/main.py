@@ -14,7 +14,7 @@ from urllib.parse import quote
 
 from .arguments import bounded_number
 from . import (__version__, acp, agent_access, agent_channels, agent_connections, agent_management, agent_models, agent_secrets, agents, api_access,
-               api_keys, apps, artifacts, auth, backups, billing, browsers, buzz, catalog, claim, confirm, computers, connect,
+               api_keys, apps, artifacts, auth, backups, billing, bookings, browsers, buzz, catalog, claim, confirm, computers, connect,
                clem_changes, credentials, docs, environments, feedback, github, google_connections, inbox, jobs, machines, me, megabrain, model_admin, model_key,
                move_in,
                namespace, observability, peers, people, person_access, request_reads, serve, servers, service_catalog, session, skill, slack_app,
@@ -518,6 +518,7 @@ def build_parser() -> argparse.ArgumentParser:
     megabrain.add_parsers(groups, connection)
     artifacts.add_parsers(groups, connection)
     google_connections.add_parsers(groups, connection)
+    bookings.add_parsers(groups, connection)
     github.add_parsers(groups)
     clem_changes.add_parsers(groups, connection, wait_options)
     teams.add_parsers(groups, connection)
@@ -1513,6 +1514,8 @@ def run(args, workflow_credential=None) -> int:
         return apps.run(args, credential)
     if args.group == "connections":
         return google_connections.run(args, credential)
+    if args.group == "bookings":
+        return bookings.run(args, credential)
     if args.group == "megabrain":
         return megabrain.run(args, credential)
     if args.group == "artifacts":
@@ -1689,7 +1692,9 @@ def utf8_output() -> None:
 # A request that got no answer has only its code: a down Sunport or a mistyped address printed no sentence. Fixed text,
 # never the cause's, which may name a proxy or a host. The server may be the OpenOrange app (oo start, oo claim).
 UNANSWERED = {
-    "api_connection_failed": "oo could not reach the server: check its address and your connection, then try again.",
+    "api_connection_failed": "oo could not reach the server: check its address and your connection, then try again. "
+                             "If it is a free trial nobody used for a while, it is asleep: open it in your browser to "
+                             "wake it, then try again.",
     "api_request_timeout": "The server's answer didn't finish in time. Work it already accepted goes on: check "
                            "before you try again.",
 }

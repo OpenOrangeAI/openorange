@@ -225,7 +225,13 @@ alias or provider has every word, `--provider PROVIDER` one provider's, and
 default when you can't choose it now, and `answered_by`: the model that gave the
 conversation's last answer, from the Sunport's request log (`{model, at}`, or
 `null`), which a trial's swap or the agent's fallback can make another than the
-one chosen. A
+one chosen. In `oo chat get`, an OpenClaw agent's answer that a fallback gave has
+`content_json.answered_by`: `model` and `name` of the one that answered, and
+`asked`, the one that wasn't available. `oo chat follow` shows the same on
+`assistant_done` as `payload.answeredBy`, and `oo agents ask` as
+`message.answered_by`. An answer without it doesn't prove that the model asked
+for gave it: a trial's swap leaves none, and often a model on the customer's own
+key doesn't either. A
 model whose provider doesn't answer can be left the same way: send with
 another `--model`. `oo chat send THREAD_ID --model ALIAS --message ...`
 switches the conversation to one; it keeps it for the following messages, and
@@ -468,7 +474,10 @@ oo chat group from THREAD_ID
 oo chat group candidates
 oo chat group members THREAD_ID
 oo chat group add THREAD_ID --person PERSON_ID
+oo chat group add THREAD_ID --person PERSON_ID --access read
 oo chat group add THREAD_ID --agent research
+oo chat group link THREAD_ID read
+oo chat group join 'LINK'
 oo chat send THREAD_ID --message "@research what do we still need?"
 oo chat list --groups
 oo chat group remove THREAD_ID --person PERSON_ID
@@ -484,7 +493,8 @@ A group chat is a conversation of several people and agents
 Its creator owns it: the owner adds and removes people and agents
 (`PUT` and `DELETE /api/v1/chat/groups/:threadId/members/person|agent/:id`), and
 anyone leaves (`POST …/leave`); an owner who leaves passes the group to the
-person in it longest. `oo chat group candidates` lists the people you may start
+person in it longest, of those who write in it while there is one.
+`oo chat group candidates` lists the people you may start
 one with, any active person of the Sunport, by person ID, and
 `oo chat group members THREAD_ID` lists who is in a group and, for its owner,
 the people they may add and, as each person's `cannot_ask`, the agents in the
@@ -521,11 +531,43 @@ or in Settings › Privacy. A host administrator forces it off with
 While it is off, nobody makes their own chat a group, and no person or agent is
 added to a group that was somebody's own chat (`from_chat: true` in the list).
 Groups started as groups work as before, and whoever is in a shared chat stays
-and can still be removed. `GET /api/v1/chat/threads` then answers with
-`chat_sharing: false` beside its threads.
+and can still be removed. No group's link can be turned on, however the group
+began, and one that is on lets nobody new in until sharing is on again.
+`GET /api/v1/chat/threads` then answers with `chat_sharing: false` beside its
+threads.
 
 A message sent at the moment the chat becomes a group is refused
 (`409 chat_became_group`): send it again, and everyone in the group reads it.
+
+Each person in a group writes in it or only reads it. The owner says which with
+`--access write|read` on `oo chat group add`
+(`{"access": "read"}` on the `PUT` of a person): the default is `write`, and for
+someone already in the group it changes at once what they may do. A person with
+`read` follows the group live, reads everything in it, files and the agent's
+steps too, and can fork, pin, hide and leave it. They can't write, ask an agent,
+steer or stop one, answer its questions, approve what it asks, rename the group
+or change it, from the dashboard, `oo`, the API or MCP:
+`403 group_read_only`, whose `message` names the owner to ask. A group's thread
+carries the caller's `access`, and `oo chat group members` each person's. The
+owner always writes (`409 group_owner_writes`), so a reader made the owner
+writes from then on. An agent has no such setting
+(`400 group_access_unsupported`). An answer already under way when its asker
+becomes a reader still ends in the group.
+
+A group can have a link, off until its owner turns it on with
+`oo chat group link THREAD_ID read|write` (`PATCH …/groups/:threadId` with
+`{"link": "read"}`, which returns `link`: its `access` and `url`). Anyone signed
+in to the Sunport who opens it joins the group, to read it or to write in it as
+the link says; without a sign-in it asks for one first. `oo chat group join LINK`
+(`POST /api/v1/chat/groups/join` with the part after `#` as `code`) does the
+same and returns the group's ID, with `joined: false` for someone in it already,
+whom the link leaves as they are. It gives no access to the group's agent.
+Changing `read` to `write` or back keeps the address. `off` stops it at once:
+whoever joined stays, and the next link has a new address, so one sent before
+never works again (`410 group_link_gone`). Someone who left or was removed can't
+come back by any link (`403 group_link_left`), only when the owner adds them.
+`oo chat group members` shows the owner the `link`, and everyone who came by it
+(`joined_by_link`).
 
 The owner also sets how agents answer and passes the group on,
 both with `PATCH /api/v1/chat/groups/:threadId` (`403 group_owner_required` for
@@ -535,8 +577,10 @@ group, else `404 member_not_found`), after which the old owner stays in it as a
 member. A group's thread carries its `owner` (`id` and `name`) and `answers`.
 Every change is a `group_changed` event in the group, which `oo chat get` shows
 with the `names` of the people and agents it mentions: `created`,
-`became_group` (a person's chat that became this group), `added`, `removed`,
-`left`, `owner`, `renamed` (with its `title`), `answers` and `agent_mentions`.
+`became_group` (a person's chat that became this group), `added` and `joined`
+(by the link; each with `access: read` for someone who only reads), `access`
+(what a person may now do),
+`removed`, `left`, `owner`, `renamed` (with its `title`), `answers` and `agent_mentions`.
 The latter explains how each additional agent answers.
 
 Each named agent answers a message that mentions it (`@` and its name or id).
@@ -581,6 +625,7 @@ Everyone in the group reads every message and answer, live with
 `POST …/hide`) keeps it, and it leaves only their own `oo chat list` until
 something newer comes in it; `oo chat list --hidden` lists it meanwhile, and
 the web chat's search finds it. A member who leaves or is removed loses the group and
-its stream at once. The owner archives or deletes it; any member renames it.
+its stream at once. The owner archives or deletes it; any member who writes in
+it renames it.
 An agent asked with `ask_agent` (MCP) or `oo agents ask --thread` and a group's
 thread ID answers there, as a mention.

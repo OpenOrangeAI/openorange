@@ -310,10 +310,13 @@ def add_parsers(groups, connection):
         "unless the owner set answers mentions. Each reply needs the sender's chat access to that agent. "
         "A message that mentions only people, @ and their name, is for them. The agent reads those too, the next "
         "time someone asks it there. Everyone in the group reads every message and answer. Its creator owns it: the "
-        "owner adds and removes people and agents they may chat with, sets how agents answer and passes the group to another "
-        "person in it; anyone in it renames it (oo chat rename), and anyone may leave; an owner who leaves passes it "
-        "to the person in it longest. Anyone may hide it: it leaves their own oo chat list until something newer "
+        "owner adds and removes people and agents they may chat with, sets who writes and who only reads (add --access), "
+        "sets how agents answer and passes the group to another person in it. A person with read access follows, reads and "
+        "forks it, and can't write, rename it, stop an agent or answer what one asks. Anyone who writes renames it "
+        "(oo chat rename), and anyone may leave; an owner who leaves passes it to the person in it longest, of those who "
+        "write while there is one. Anyone may hide it: it leaves their own oo chat list until something newer "
         "comes in it, and they stay in it. from makes your own chat with an agent a group, with everything said in it. "
+        "link gives the group an address: whoever is signed in to the Sunport and opens it joins (oo chat group join). "
         "oo chat get shows who changed what (group_changed events) and their names. "
         "Send, read and follow it with oo chat send, get and follow. A send that names multiple agents returns the "
         "run ID or refusal for each agent in runs."), epilog=(
@@ -323,8 +326,11 @@ def add_parsers(groups, connection):
         "  oo chat group candidates\n"
         "  oo chat group members THREAD_ID\n"
         "  oo chat group add THREAD_ID --person PERSON_ID\n"
+        "  oo chat group add THREAD_ID --person PERSON_ID --access read\n"
         "  oo chat group add THREAD_ID --agent research\n"
         "  oo chat group remove THREAD_ID --person PERSON_ID --yes\n"
+        "  oo chat group link THREAD_ID read\n"
+        "  oo chat group join 'LINK'\n"
         "  oo chat group answers THREAD_ID mentions\n"
         "  oo chat group owner THREAD_ID --person PERSON_ID --yes\n"
         "  oo chat group hide THREAD_ID\n"
@@ -345,8 +351,10 @@ def add_parsers(groups, connection):
                               description="Print as JSON every active person of the Sunport but you, by person ID, "
                                           "name and email: whom oo chat group add --person takes.")
     group_commands.add_parser("members", parents=[connection], help="who is in a group, and whom its owner may add",
-                              description="Print as JSON the group's members (kind, id, name, role) and, for its owner, "
-                                          "candidates: the people they may add, with their person IDs."
+                              description="Print as JSON the group's members (kind, id, name, role, and a person's "
+                                          "access: read or write, with joined_by_link for whom its link brought) and, for "
+                                          "its owner, link (its access and url; null while off) and candidates: the "
+                                          "people they may add, with their person IDs."
                               ).add_argument("thread_id", type=lambda value: str(UUID(value)), help="the group's ID")
     for name, help_text in (("add", "add a person or an agent to a group (its owner)"),
                             ("remove", "remove a person or an agent from a group (its owner)")):
@@ -355,8 +363,23 @@ def add_parsers(groups, connection):
         member = command.add_mutually_exclusive_group(required=True)
         member.add_argument("--person", metavar="PERSON_ID", help="a person, by the ID oo chat group members shows")
         member.add_argument("--agent", metavar="AGENT_ID", help="an agent, by its ID from oo agents list")
+        if name == "add":
+            command.add_argument("--access", choices=("read", "write"), help="what the person may do: write (the default), "
+                                 "or only read; for a person already in the group, changes it at once")
         if name == "remove":
             confirm.risky(command, "Remove this member from the group {thread_id}? They lose it at once.")
+    link = group_commands.add_parser("link", parents=[connection], help="turn a group's link on or off (its owner)",
+                                     description=(
+        "Anyone signed in to the Sunport who opens the link joins the group: read lets them read it, write lets them write "
+        "too. It prints the group and its link's url. Changing read to write or back keeps the address. off stops the link at "
+        "once: whoever joined stays, and the next link has a new address. The link changes nothing for someone already in "
+        "the group, gives no access to its agent, and never brings back someone who left or was removed."))
+    link.add_argument("thread_id", type=lambda value: str(UUID(value)), help="the group's ID")
+    link.add_argument("link", choices=("off", "read", "write"), help="off, read or write")
+    group_commands.add_parser("join", parents=[connection], help="join a group by its link",
+                              description="Join the group a link opens. Prints its ID, and joined: false when you are in "
+                                          "it already.").add_argument("link", metavar="LINK",
+                                                                      help="the whole link, in quotes")
     answers = group_commands.add_parser("answers", parents=[connection],
                                         help="set which messages a group's agent answers (its owner)",
                                         description="all: a message that mentions the agent or no one, as a new group "
@@ -657,6 +680,8 @@ def _run(args, credential):
                 method, path = "POST", f"/chat/threads/{quote(args.thread_id, safe='')}/group"
             elif args.group_command == "candidates":
                 path += "/candidates"
+            elif args.group_command == "join":
+                method, path, options = "POST", path + "/join", {"json_value": {"code": args.link.strip().rpartition("#")[2]}}
             elif args.group_command:
                 path += "/" + quote(args.thread_id, safe="")
             if args.group_command == "members":
@@ -665,8 +690,12 @@ def _run(args, credential):
                 kind, member = ("person", args.person) if args.person else ("agent", args.agent)
                 method = "PUT" if args.group_command == "add" else "DELETE"
                 path += f"/members/{kind}/{quote(member, safe='')}"
+                if method == "PUT" and args.access:
+                    options = {"json_value": {"access": args.access}}
             elif args.group_command == "answers":
                 method, options = "PATCH", {"json_value": {"answers": args.answers}}
+            elif args.group_command == "link":
+                method, options = "PATCH", {"json_value": {"link": args.link}}
             elif args.group_command == "owner":
                 method, options = "PATCH", {"json_value": {"owner": args.person}}
             elif args.group_command in ("hide", "leave"):

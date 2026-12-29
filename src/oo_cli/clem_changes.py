@@ -12,7 +12,8 @@ oo clem alerts, for the whole Sunport. oo clem notes reads what Clem noted for a
 Clem's own chat bots are managed on the Channels tab of Clem's agent page,
 or with oo clem bots: connecting and disconnecting one and who may message Clem
 are an administrator's own decisions, with their sign-in or their own
-unrestricted key; Clem never makes them.
+unrestricted key; Clem never makes them. oo clem bots link is Clem's: a field for a bot's token in the web chat of the
+administrator who asked.
 """
 
 from __future__ import annotations
@@ -23,12 +24,14 @@ import sys
 from urllib.parse import quote
 
 from . import auth, confirm, jobs, old_names, transport
+from .agents import TOKEN_MAX
 from .buzz_keys import BUZZ_DESKTOP_STEPS
 from .chat_apps import CHAT_APPS, CLEM_CHAT_APP_IDS
 from .display import dumps
 from .vm import duration_choice
 from .errors import CliError
 
+CLEM_ID = "openorange-clem"
 ACTIONS_PATH = "/api/v1/clem-actions"
 ALERTS_PATH = "/api/v1/clem-alerts"
 NOTES_PATH = "/api/v1/clem-notes"
@@ -36,8 +39,8 @@ NOTES_PATH = "/api/v1/clem-notes"
 ACTION_ID = re.compile(r"p-[0-9a-f]{32}")
 # The chat apps Clem's bots run on.
 CHANNELS = CLEM_CHAT_APP_IDS
-# The longest bot token the Sunport takes.
-TOKEN_MAX = 300
+# Those whose bot brings tokens a person pastes: iMessage has none, and the Sunport makes a Buzz bot's key.
+TOKEN_CHANNELS = tuple(app for app in CHANNELS if CHAT_APPS[app]["botToken"] and not CHAT_APPS[app]["botTokenMade"])
 
 
 def add_parsers(groups, connection, wait_options) -> None:
@@ -114,6 +117,7 @@ def add_parsers(groups, connection, wait_options) -> None:
         "examples:\n"
         "  oo clem bots list\n"
         "  oo clem bots connect telegram telegram-token.txt\n"
+        "  oo clem bots link telegram\n"
         "  oo clem bots connect mattermost mattermost-token.txt --server https://chat.example.com\n"
         "  oo clem bots slack-app\n"
         "  oo clem bots connect slack slack-bot-token.txt --app-token slack-app-token.txt\n"
@@ -160,6 +164,15 @@ def add_parsers(groups, connection, wait_options) -> None:
                             help="Buzz: the community's address, as the Buzz app shows it, or an invite link")
     connecting.add_argument("--room", dest="rooms", action="append", metavar="ROOM",
                             help="Buzz: a room the bot answers in, by its ID or a link to it; once per room")
+    linking = bot_commands.add_parser("link", parents=[connection], help="a field for a bot's token in an administrator's own chat with Clem",
+                                      description=(
+        "Clem runs it when an administrator asks it, in their own web chat, to connect its bot or to give the bot it has "
+        "there a new token. A field for the token (Slack and LINE: both secrets; Mattermost: the server's address too) "
+        "opens in that chat, for that administrator alone, for 15 minutes. Their Connect there runs what connect or token "
+        "runs, as them, and Clem hears in the chat how it went, never the token. Nobody else gets a field: a member hears "
+        "which administrators may (administrator_required), and a group, a chat app or a schedule where to ask "
+        "(own_web_chat_required). With your own sign-in use connect or token instead (clem_agent)."))
+    linking.add_argument("channel", choices=TOKEN_CHANNELS, help="the chat app")
     making = bot_commands.add_parser("slack-app", parents=[connection], help="the link that creates Clem's Slack app",
                                      description=(
         "Print the link that opens Slack's Create dialog with Clem's Slack app filled in, as Create the Slack app in "
@@ -361,6 +374,10 @@ def _bot_job(args) -> tuple[str, dict, tuple[str, ...]]:
 
 
 def run(args, credential) -> int:
+    if args.clem_command == "bots" and args.bots_command == "link":
+        print(dumps(auth.request(credential.origin, "POST", f"/api/v1/agents/{CLEM_ID}/channel-links", token=credential.token,
+                                 body={"channel": args.channel})))
+        return 0
     if args.clem_command == "bots":
         capability, params, secrets = _bot_job(args)
         submitted = jobs.submit(credential, capability, params, sensitive=secrets)

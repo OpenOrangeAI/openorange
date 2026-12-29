@@ -197,9 +197,15 @@ privately.
 Clem's own bot tokens go in **Channels** on Clem's own page, where every
 Clem bot is managed, also one set up with the Sunport: a Slack bot takes its bot token
 and app-level token together, as for moving it to another Slack app. An
-administrator can also connect Clem's bots from their own terminal, with the
+administrator can also ask Clem in their own web chat: Clem runs
+`oo clem bots link APP`, and a field for the tokens opens in that chat, for them
+alone. Or they connect Clem's bots from their own terminal, with the
 token in a file of theirs (`oo clem bots connect` and `oo clem bots token`, see
 the guide's "Clem's own chat bots").
+
+A token someone pastes or attaches in a chat stays in its history. Don't use it:
+tell them to replace it where they made it (`/revoke` in BotFather for a
+Telegram bot), and to enter the new one in the field, link or page above.
 
 ### Other agents through Clem's bots
 

@@ -37,7 +37,7 @@ import uuid
 from urllib.parse import quote
 
 from . import access, auth, credentials, github, jobs, machines, managed, old_names, portable, relay, transport
-from .agents import INSTRUCTIONS_MAX, capacity_entry, month_usd, network_mode, no_place, vm_monthly
+from .agents import INSTRUCTIONS_MAX, capacity_entry, month_usd, network_mode, new_agent_place, no_place, vm_monthly
 from . import move_in_agents as agent_tools
 from . import move_in_copy as copying
 from . import move_in_scan as scanning
@@ -1812,7 +1812,7 @@ def price_new_agent(credential: credentials.Credential, args, target: Target) ->
                        f"({plain(job.get('error_code')) or 'hosts.capacity-catalog failed'}); nothing was made. Make "
                        "one with oo agents create, then run oo move-in --agent AGENT_ID.")
     catalog = job.get("result") if isinstance(job.get("result"), dict) else {}
-    placement = catalog.get("defaultPlacement") or {}
+    placement = new_agent_place(catalog)
     if not all(isinstance(placement.get(key), str) and placement[key] for key in ("provider", "region", "size")):
         raise no_place(catalog, "; nothing was made. Choose one with oo agents capacity and oo agents create, then run "
                                 "oo move-in --agent AGENT_ID.")

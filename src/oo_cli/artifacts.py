@@ -56,6 +56,7 @@ def add_parsers(groups, connection) -> None:
         "  oo artifacts share ARTIFACT_ID --to link\n"
         "  oo artifacts list-on-explore ARTIFACT_ID on\n"
         "  oo artifacts explore --query pricing\n"
+        "  oo artifacts explore --mine\n"
         "  oo artifacts explore --public --query calculator\n"
         "  oo artifacts copy ARTIFACT_ID --version 2 --include-html\n"
         "  oo artifacts get ARTIFACT_ID --output mockup.html\n"
@@ -80,13 +81,16 @@ def add_parsers(groups, connection) -> None:
     explore = commands.add_parser("explore", parents=[connection], help="find pages shared on Explore",
                                   description="Find pages their owners listed on Explore that you may open. Featured "
                                               "pages appear first. Open url to see the live page. With --public, find "
-                                              "approved templates instead. Only public results show HTML as text at "
+                                              "approved templates instead. With --mine, list your own pages and your "
+                                              "agents' instead, on Explore or not, newest change first; audience "
+                                              "says who may open each. Only public results show HTML as text at "
                                               "url and include downloadUrl to save the file. "
                                               "To continue, repeat the same filters with --cursor and the nextCursor "
                                               "from the last page.")
     explore.add_argument("--query", help="all these words in the title, ignoring case and accents (up to 500 characters)")
     scope = explore.add_mutually_exclusive_group()
     scope.add_argument("--author-of", metavar="ARTIFACT_ID", help="pages by the author of this listed page")
+    scope.add_argument("--mine", action="store_true", help="your own pages and your agents', on Explore or not")
     scope.add_argument("--public", action="store_true", help="search this Sunport's public templates without signing in")
     explore.add_argument("--cursor", help="nextCursor from the previous page")
     listing = commands.add_parser("list-on-explore", parents=[connection], help="show or hide a page on Explore",
@@ -200,7 +204,8 @@ def run(args, credential) -> int:
     if command == "explore":
         author = _artifact_id(args.author_of) if args.author_of is not None else None
         return _call(credential, "GET", f"{ROUTES['artifacts']}/explore",
-                     query=megabrain._query(q=args.query, author=author, cursor=args.cursor))
+                     query=megabrain._query(q=args.query, author=author, cursor=args.cursor,
+                                            whose="mine" if args.mine else None))
     if command == "public-pending":
         return _call(credential, "GET", f"{ROUTES['artifacts']}/public/pending", query=megabrain._query(cursor=args.cursor))
     artifact = args.artifact

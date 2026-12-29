@@ -223,7 +223,8 @@ the inputs and send a new request, not the refused request again. The requester
 also hears the refusal once in its inbox; web Clem hears it in the asking chat.
 
 With no provider, region or size, the server reads the fresh catalog's
-`defaultPlacement`. It locks the checked provider, region and size into the
+`defaultPlacement`, or its `privatePlacement`, if it names one, for
+`networkMode=private_nat`. It locks the checked provider, region and size into the
 card and the approved request. Partial or unavailable placement is refused
 with offers that fit this runtime; none is silently substituted. No default,
 or an unreadable catalog, means refusal, not an invented placement. `auto`
@@ -612,8 +613,9 @@ made_for, message}`, with `who_can` or `approval` (`{id, person, expires_at}`)
 when they apply: `state` is `field`, `private`, `link` (the `url`, only to the
 caller's own sign-in or key), `unsent` (Clem couldn't reach them), `ask`,
 `asked` or `unknown` (the agent's turn names nobody OpenOrange knows). Its page
-reads `agent_id` and `channel: {app, groups, replaces}` with `inspect`
-(`replaces`: the bot is on that app already, and the tokens replace its own),
+reads `agent_id` and `channel: {app, groups, replaces, server}` with `inspect`
+(`replaces`: the bot is on that app already, and the tokens replace its own;
+`server`: it takes the server's address too, for Clem on Mattermost),
 and saves with `{"token", "value", "app_token"?}`: the bot's token, and Slack's
 app-level token (`xapp-`). Saving queues `agents.channel-add` with the access
 the link carries then, its maker's or approver's for one made for someone
@@ -622,6 +624,16 @@ field saves `{"value", "app_token"?}` the same way. With `groups: true` an
 OpenClaw agent's Groups switch turns on once its bot is connected. When it is
 done, the agent that asked in a web chat hears an `[OpenOrange]` note there;
 the person the link was for hears it from Clem privately otherwise.
+
+For Clem's own bot (`openorange-clem`) the same route only makes a field, and
+only for an administrator, in their own web chat with Clem, in the turn their
+message started (`oo clem bots link`): `{"channel": "telegram" | "slack" |
+"mattermost" | "line"}` and nothing else. A member's turn gets
+`administrator_required` with `who_can`; a group, a chat app, a schedule or
+another agent `own_web_chat_required`; anyone's own sign-in or key `clem_agent`.
+Its save, `{"value", "app_token"?, "server"?}`, takes that administrator's own
+sign-in and queues `hosts.channel-connect`, or `hosts.channel-token` for a bot
+that is on already, as them.
 
 `PUT /api/v1/agents/<agent-id>/owner` with `{"ownerEmployeeId": "<person-id>"}`,
 or `null` for no owner, changes an agent's owner (`oo agents owner`). It needs

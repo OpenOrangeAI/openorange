@@ -13,7 +13,7 @@ connects it as you, or with --for as you for someone else; an agent runs it
 on itself for the person it is talking with, and --ask asks for an approval
 when that person may not connect it. Connecting a bot needs agents.update
 on the agent; deciding who may message it, and where, needs agents.access. None of them takes Clem: its own bots are managed in
-the Channels tab of Clem's agent page and with oo clem bots, so the API
+the Channels tab of Clem's agent page and with oo clem bots (link for a field in chat), so the API
 refuses Clem in every one of these jobs (409 clem_agent) and says where.
 """
 
@@ -90,8 +90,10 @@ def add_parsers(commands, connection, wait_options) -> None:
         "a person with no sign-in is refused too (login_required) until they have chat access. revoke --owner takes one person off the command "
         "owners of an OpenClaw agent's own gateway instead, as oo agents pairing list reports them, and leaves the "
         "allowlist as it is; allow --owner makes one person a command owner there (OpenClaw's owner-only commands, "
-        "such as /config), on a chat app the agent is connected to. Adding a command owner takes a Sunport administrator, "
-        "leaves the allowlist as it is, and survives agent updates. Linking their account to an owner-level person "
+        "such as /config), on a chat app the agent is connected to. Only the agent's owner, a co-owner or an "
+        "administrator adds one (owner_required), with their login or an unrestricted key of theirs "
+        "(full_identity_required), never an agent with its own key (person_required). Adding one "
+        "leaves the allowlist as it is and survives agent updates. Linking their account to an owner-level person "
         "(--person) is the usual way to give someone owner authority. groups on lets the people who may message an OpenClaw agent there reach it in the groups and "
         "channels its bot is in too, when they mention it. off keeps it to private messages. "
         "open lets anyone on an OpenClaw agent's Mattermost server message it (dms) or reach it in the groups "

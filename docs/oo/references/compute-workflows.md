@@ -39,6 +39,9 @@ environment, `oo env desktop screenshot` saves the screen, and
 screenshot's x and y times its scale. On macOS environments typed
 characters don't arrive yet, while Command shortcuts and left clicks do; put
 text in place with `oo env run` or `oo env cp`.
+Where OpenOrange offers them to the team, `oo env gpu offers` lists machines with
+a GPU and `oo env gpu create` rents one. Its owner can read everything on it:
+read the environments reference first, and show the person its price and warning.
 A Sunport can use its own Namespace account instead; an administrator
 connects it with a revokable token read from a file:
 `oo namespace connection connect FILE`. The environments reference covers
@@ -782,6 +785,21 @@ New VM's defaults apply: a public IP, and Sunport access with root for Clem.
 without Sunport access needs; `--no-public-ip` keeps an OpenOrange capacity VM
 private, and `--public-web` opens HTTP and HTTPS for its domains. A HOSTKEY
 plan takes its catalog preset with `oo run hosts.compute-plan --json @plan.json`.
+For a big VM for a few hours, look at the other providers in the catalog too:
+they can list bigger sizes than OpenOrange capacity. A provider without
+`sunportAccess: true` there refuses a plan without `--owner-only`, and only
+`--ssh-key` then lets anyone sign in to the VM:
+
+```sh
+oo vm plan build-1 --purpose "Build tools" --provider PROVIDER --region REGION --size SIZE --owner-only --ssh-key SSH_PUBLIC_KEY.pub
+```
+
+The catalog's monthly price divided by 730 and multiplied by the hours is about
+what a few hours cost. Powering a VM off doesn't end its charges, so remove a
+temporary VM with `oo vm remove NAME` after the work. The server budget counts
+a new VM as running the whole month, so a limit an administrator set can refuse
+one you need for two hours. When a provider has no room, the failed creation
+says so and what to choose instead: another region or a smaller size.
 The finished job is the plan, with its exact target and price: review it, then
 `oo vm create PLAN_ID` creates the VM from that plan's job ID within 24 hours.
 The finished creation's `result` in `oo jobs get JOB_ID` has the VM's `address`,
