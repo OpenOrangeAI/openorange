@@ -280,7 +280,7 @@ def sign_in_name() -> str:
 
 def device_login(target: str, *, no_browser: bool, person: str | None = None,
                  name: str | None = None) -> tuple[str, str, bool | None]:
-    """With person, the Sunport also asks that person, by their sign-in email or person ID, with a card in Settings >
+    """With person, the Sunport also asks that person, by their sign-in email or person ID, with a card in
     Approvals and their chat with Clem, which they approve with the code shown here. It answers the same whether or
     not they have a login there. oo asks them once it knows where it signs in (followed), in the request whose code it
     shows: the Sunport keeps one card waiting for a person from each terminal address, so one asked for before would
@@ -384,8 +384,8 @@ def finish_device_login(target: str, device: dict, *, no_browser: bool, browser_
     print(f"Open {verification}\nEnter code: {user_code}\nThe code lasts {lasting(expiry)}; "
           "if it runs out, sign in again.", file=sys.stderr)
     if asked:
-        print(f"A card asks {asked} too, if they sign in there: in Settings > Approvals and their chat with Clem. "
-              f"They approve it in Settings > Approvals with the code {user_code}.", file=sys.stderr)
+        print(f"A card asks {asked} too, if they sign in there: in Approvals and their chat with Clem. "
+              f"They approve it on the Approvals page with the code {user_code}.", file=sys.stderr)
     if not no_browser and not browser_already_open:
         webbrowser.open(verification)
     # oo makes the session's secret and sends only its hash, so the Sunport can tell an approval whose answer was lost

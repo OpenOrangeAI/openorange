@@ -357,7 +357,7 @@ it to a channel in Buzz. Buzz's grant lasts about 8 days. Once it ends the agent
 and shows `needs_renewal`, and `oo buzz renew [AGENT]` signs in again: without
 AGENT it renews the one that needs it. When an agent stops this way, or its
 community turns it away (`stopped`), Clem tells its owner once, privately, on
-their linked chat app; with none linked, only this list and Settings show it. `oo buzz remove AGENT` takes the agent
+their linked chat app; with none linked, only this list and the Connections page show it. `oo buzz remove AGENT` takes the agent
 off the Sunport for good: the Sunport deletes its key and grant, and Buzz's
 permission for the agent can't be used without that key, so nothing else is
 needed. It asks first, or takes `--yes` once the person has confirmed.

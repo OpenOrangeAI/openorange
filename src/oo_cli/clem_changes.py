@@ -100,7 +100,7 @@ def add_parsers(groups, connection, wait_options) -> None:
                         description=(
         "Print Clem's latest notes for administrators as JSON: things to know with nothing to approve, such as an "
         "agent's iMessage number added to a group it can't answer in. Each is kept whether or not Clem sends Notes "
-        "(oo clem alerts notes on). Settings > Approvals shows them too. Only an administrator reads them."))
+        "(oo clem alerts notes on). The Approvals page shows them too. Only an administrator reads them."))
 
     bots = commands.add_parser("bots", parents=[connection], help="Clem's own chat bots and who may message Clem",
                                description=(

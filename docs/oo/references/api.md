@@ -420,7 +420,7 @@ approve listing all its schedules and cancelling any, including other people's
 reminder text. It requires the schedule owner approvals switch (default off;
 409 `schedule_owner_approvals_disabled`). It returns `approval` and `message`
 (202 for a new card, 200 for the same session's waiting or approved card).
-The person decides in Settings > Approvals or with Clem. Their approval binds
+The person decides in Approvals or with Clem. Their approval binds
 this agent, DM session and approver for at most 30 minutes across new run keys;
 it does not elevate schedule creation or change delivery. Every list/cancel
 rechecks the switch, linked person, chat access, current owner level, expiry and

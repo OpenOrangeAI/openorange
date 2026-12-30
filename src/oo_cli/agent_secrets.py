@@ -6,7 +6,7 @@ a file's variable holds its path there. Nothing ever shows a value again. A valu
 never from the command's arguments, which other users of the machine can see. A secret is for the whole agent, or
 just for you (--for-me): your own, which the agent uses only in your own conversations with it. `link` makes you a
 one-time link to type a secret in on your phone instead, which Clem sends you privately when you ask it to. `request`
-asks a person for a secret you never see: they type it into their own signed-in Settings > Approvals. A key can come
+asks a person for a secret you never see: they type it into their own signed-in Approvals page. A key can come
 from your own 1Password instead (`1password connect`, then `set --from-1password op://...`): the Sunport keeps its
 secret reference and reads the value at every delivery and once a day, so a change there reaches the agent. An agent
 connected from elsewhere asks its owner to let it use theirs (`1password connect --link`): it then browses it and sets
@@ -102,7 +102,7 @@ def add_parsers(groups, connection) -> None:
     ask = commands.add_parser("request", parents=[connection], help="ask a person for a secret you never see",
                               description=(
         "Ask your owner, or the person --person names, for a secret that an agent here (--agent) or this Sunport's "
-        "models (--provider) need. The named person opens the secure form from Settings > Approvals and saves the secret "
+        "models (--provider) need. The named person opens the secure form from Approvals and saves the secret "
         "there in one step. You get its link to pass on and, as a connected "
         "agent, a notice in oo inbox once they give or decline it; never its value. oo approvals check ID says whether it "
         "was given, and oo approvals cancel ID takes the request back. On a person's own key it asks them by default."))
@@ -121,8 +121,8 @@ def add_parsers(groups, connection) -> None:
         "account's token, which the Sunport keeps sealed and never shows. Give the service account only the vaults "
         "your agents' keys are in. Only you connect, replace and disconnect yours, with your own sign-in or key: an "
         "agent or Clem never does (person_required). An agent connected from elsewhere asks its owner instead "
-        "(connect --link): once they connect theirs, or allow the one they connected, on their signed-in Settings > "
-        "Approvals, it sees theirs (status), browses it and sets agents' keys from it by reference, for the whole agent, "
+        "(connect --link): once they connect theirs, or allow the one they connected, on their signed-in "
+        "Approvals page, it sees theirs (status), browses it and sets agents' keys from it by reference, for the whole agent, "
         "within its owner's own access; never a value or the token. unlink takes one agent's use of yours away."), epilog=(
         "examples:\n"
         "  oo secrets 1password connect      # paste the service account token; it isn't shown\n"
@@ -140,7 +140,7 @@ def add_parsers(groups, connection) -> None:
         "are read again with it at once. With --link it asks instead, and prints the link: as an agent connected from "
         "elsewhere, your owner connects theirs there, signed in, or allows the one they connected, which lets you use it; "
         "on your own key, you connect yours there rather than here. Never ask for the token in chat."))
-    connect.add_argument("--link", action="store_true", help="ask for it with a link to Settings > Approvals instead of a token")
+    connect.add_argument("--link", action="store_true", help="ask for it with a link to Approvals instead of a token")
     connect.add_argument("--why", metavar="TEXT", help="with --link: what it is for, in a few words, shown to the person")
     accounts.add_parser("status", parents=[connection],
                         help="whether it is connected, the vaults its token reads, and how many of your keys come from it")
@@ -207,7 +207,7 @@ def give(credential, approval_id: str, path: str | None) -> int:
                             token=credential.token).get("approval")
     secret = approval.get("secret") if isinstance(approval, dict) else None
     if not isinstance(secret, dict) or secret.get("for") not in {"agent", "provider"}:
-        raise CliError("not_a_secret_request", "This request takes no value here: answer it in Settings > Approvals.")
+        raise CliError("not_a_secret_request", "This request takes no value here: answer it in Approvals.")
     if approval.get("status") != "waiting":
         raise CliError("approval_settled", f"This request is {approval.get('status')}: there is nothing to give.")
     print(f'{agents.printable(approval["agent"]["name"])} asks you to {agents.printable(approval["scope"])}: '
@@ -281,7 +281,7 @@ def run(args, credential) -> int:
                     raise
                 raise CliError("onepassword_requests_unavailable", "This Sunport doesn't take 1Password requests yet: ask "
                                "its administrator to update OpenOrange. Until then, the person connects their own "
-                               "1Password on Settings > Connections.") from None
+                               "1Password on their Connections page.") from None
         if args.onepassword_command == "unlink":
             return request("DELETE", f"{path}/agents/{quote(args.agent, safe='')}")
         if args.onepassword_command == "browse":

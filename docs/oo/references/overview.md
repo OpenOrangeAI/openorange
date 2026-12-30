@@ -55,8 +55,9 @@ see it.
 | An agent's page › **Channels** › **Connect a channel**, Clem's too | The agent's page › **Where you can reach it** › **Connect a chat app** |
 | An agent's instructions | The agent's page › **What it should know** |
 | Who may use an agent | The agent's page › **Who can use it** |
-| **Settings** › **Approvals** | **Waiting for you**, on **Home** |
-| **Settings** › **Profile**, **Preferences** and **Connections** | **Your settings**, under their name at the bottom of the menu |
+| **Approvals** | **Waiting for you**, on **Home** |
+| **Booking** | Their booking page, on **Your settings** |
+| **Connections**, and **Settings** › **Profile** and **Preferences** | **Your settings**, under their name at the bottom of the menu |
 
 Only Full view has the rest: Secrets, API keys, Explore, Megabrain, Models,
 Services, Compute, Security, Requests, Observability, every other page of

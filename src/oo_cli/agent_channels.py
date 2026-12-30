@@ -5,7 +5,7 @@ Each command queues the public job the agent's Channels tab queues
 agents.pairing-list, agents.pairing-approve, agents.pairing-revoke), follows it to its end and prints
 its result; pairing waiting, let-in and ignore read and decide the requests the
 Sunport kept 24 hours before access requests (oo people requests) (GET /api/v1/pairing-requests, POST
-/api/v1/pairing-requests/:id/decision), as Settings › Approvals does; open admits everyone on a Mattermost server; groups is agents.channel-allow's Groups switch, and trust its
+/api/v1/pairing-requests/:id/decision), as the Approvals page does; open admits everyone on a Mattermost server; groups is agents.channel-allow's Groups switch, and trust its
 trusted groups. remove releases the agent's bot so another agent can take it (agents.channel-remove), which no page
 queues yet. link makes a one-time link instead (POST
 /api/v1/agents/:id/channel-links), whose page takes the bot's tokens and

@@ -74,15 +74,16 @@ def add_parsers(commands, connection) -> None:
                                                   "VM provisioned for it. On a Sunport without an owner seat, the bot's owner "
                                                   "approves when they are an administrator who may manage it. The approval names "
                                                   "the bot, VM and attested SSH host key. "
-                                                  "After the approver approves in Settings, the authorized root runner on that VM can "
-                                                  "use the returned line once within five minutes. It contains no join code."),
+                                                  "After the approver approves it on the Approvals page, the authorized root "
+                                                  "runner on that VM can use the returned line once within five minutes. It "
+                                                  "contains no join code."),
                                      epilog="example: oo agents enroll juno-server")
     enrollment.add_argument("vm", help="the VM name, from oo servers list")
     external = commands.add_parser("enroll-server", parents=[connection],
         help="ask the Sunport's owner to enroll this connected OpenClaw bot on an existing server",
         description=("Run on the server that runs the connected OpenClaw gateway, with its own connected credential "
                      "and root access. The Sunport checks the SSH identity where it can reach it. Otherwise its owner "
-                     "must paste the fingerprint they verified from the server. Decide in Settings > Approvals. "
+                     "must paste the fingerprint they verified from the server. Decide in Approvals. "
                      "After approval, oo approvals get returns the runner, valid for five minutes."))
     external.add_argument("endpoint", metavar="HOST[:PORT]", help="SSH host and optional port, 22 by default; bracket an IPv6 address with a port")
 
@@ -171,7 +172,7 @@ def request_external_enrollment(args, credential) -> int:
     approval = result.get("approval") if isinstance(result, dict) else None
     if not isinstance(approval, dict) or not isinstance(approval.get("id"), str) or not approval.get("external_enrollment"):
         raise CliError("invalid_response", "The Sunport did not return the external enrollment approval.")
-    print(dumps({**result, "next": f"Decide in Settings > Approvals, then run oo approvals get {approval['id']}."}))
+    print(dumps({**result, "next": f"Decide in Approvals, then run oo approvals get {approval['id']}."}))
     return 0
 
 

@@ -1,6 +1,6 @@
 ---
 name: openorange
-description: "OpenOrange agents, messages, VMs, secrets, MCP. For message another agent, do you see X, get access to a VM, I need an API key: OpenOrange agents use oo agents, not built-in agents or subagents; reminders that outlive the session use oo agents schedules; secrets use oo secrets set / request_secret, never a file or chat. Also for who you are here and changing your name, your permissions and spend, services that can be added and what they cost, and Megabrain: the company's own facts, documents and earlier work; sending email, calendar events, Google Docs, Sheets, Slides, Drive files, contacts and tasks for a person go through their Google connection (oo connections list, then oo connections do); a booking link uses oo bookings; not for general coding or web tasks."
+description: "OpenOrange agents, messages, VMs, secrets, MCP. For message another agent, do you see X, get access to a VM, I need an API key: OpenOrange agents use oo agents, not built-in agents or subagents; reminders that outlive the session use oo agents schedules; secrets use oo secrets set / request_secret, never a file or chat. Also for who you are here and changing your name, your permissions and spend, services that can be added and what they cost, and Megabrain: the company's own facts, documents and earlier work; sending email, calendar events, Google Docs, Sheets, Slides, Drive files, contacts and tasks for a person go through their Google connection (oo connections list, then oo connections do); a booking or scheduling link where people pick a time for a call, that page's design and who booked use oo bookings; not for general coding or web tasks."
 ---
 
 # OpenOrange Task Router
@@ -220,8 +220,8 @@ the agent's memory and skill changes: `oo agents memory list AGENT_ID`
   `set --from-1password` use their 1Password, for the whole agent, as them.
 - A secret another agent here or this Sunport's models need, which you must not
   see: `oo secrets request NAME --agent ID --why "..."` (or `--provider P`) asks
-  your owner, or `--person`, to type it into their own signed-in Settings ›
-  Approvals. Pass them its link; never ask for a secret in chat. You only ever
+  your owner, or `--person`, to type it into their own signed-in
+  Approvals page. Pass them its link; never ask for a secret in chat. You only ever
   get its status: `oo approvals check ID` exits 0 once it was given. On a
   Sunport older than v1.3.72 the person adds the secret themselves.
 - A key in KeePassXC or another password manager: the person copies it in the
@@ -306,8 +306,7 @@ An unavailable restricted permission such as Read Gmail stays blocked even on
 an existing connection.
 
 If a request or renewal returns `google_capability_unavailable`, use the
-organization's own Google app (below), which an administrator sets up in
-Settings › Connections.
+organization's own Google app (below), which an administrator sets up in Connections.
 Show the returned browser link to the person;
 never ask for a Google password, OAuth code, client file or token in chat. They sign into
 the Sunport, review the exact named agent and service permissions, then approve
@@ -328,8 +327,8 @@ When a member asks Clem for a permission that needs it, Clem tells the administr
 can reach in a chat app, and tells that member once it is set.
 `oo connections google client clear --yes` removes it. A new client ID, or clearing it,
 ends the connections made with it; a new secret alone keeps them. Never ask for the
-client file, secret or key in chat: the administrator runs these or uses Settings ›
-Connections. Where the catalog has `own_client`, `oo connections google --client own
+client file, secret or key in chat: the administrator runs these or uses the
+Connections page. Where the catalog has `own_client`, `oo connections google --client own
 --capability …` (MCP `connect_google` with `client: "own"`) connects through that app:
 any catalog capability, with none of OpenOrange's limits above; Google's rules for that
 app apply, and Google decides what it grants. Without one it answers
@@ -388,7 +387,7 @@ to do instead.
 Sending, inviting, sharing, deleting and the other actions the catalog marks for
 confirmation need the connection owner's yes for each one, whatever an agent passes
 as `confirmed`. Your first call answers `google_approval_required` with an approval
-naming the exact action: tell the person, who approves it in Settings › Approvals or
+naming the exact action: tell the person, who approves it in Approvals or
 by replying to Clem's card. Once they say they did, call again with exactly the same
 parameters, within 30 minutes of their yes: it runs once. Changed parameters are
 another action and ask again; after a no you get `google_approval_denied`, so don't
@@ -410,7 +409,7 @@ its chat apps is trusted, and no connected agent has full access to it. On a VM
 agent this is a guardrail, not a wall: its model is root and could name anyone, so
 personal means the owner plus administrators. On a shared agent, a run in the
 owner's own direct message with it gets `403 google_approval_required` with an
-approval asked of them: tell them to approve it in Settings › Approvals or by
+approval asked of them: tell them to approve it in Approvals or by
 replying to Clem's card, then try again. Their yes lets this agent do that there
 for 30 minutes, until then or until they disconnect; a run naming them is never
 enough without it, and one naming them anywhere else gets nothing. The card says
@@ -432,7 +431,7 @@ OAuth app or another Google connector, from your own VM (an app an administrator
 the whole Sunport, above, keeps OpenOrange's grants and approvals). That is your own sign-in
 (see [service-workflows](references/service-workflows.md), Connect MCP servers and
 accounts), not an OpenOrange Google connection. It has no per-agent permissions,
-owner approvals, Settings › Connections, `oo connections disconnect` or audit. Their
+owner approvals, Connections page, `oo connections disconnect` or audit. Their
 own app's Google consent, verification and limits apply. Tell them so before they
 choose it.
 - They set its client file as your secret (`oo secrets set GOOGLE_CLIENT_FILE --agent

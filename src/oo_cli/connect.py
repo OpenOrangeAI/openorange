@@ -113,7 +113,7 @@ RECONNECT_SCOPES = ["connections:read", "connections:write"]
 
 def ask_owner(target: str, secret: str, *, name: str | None, about: str | None, reconnect: str | None,
               person: str | None) -> dict:
-    """Connect without a code: the Sunport asks a person there to approve this agent with a card, in Settings > Approvals
+    """Connect without a code: the Sunport asks a person there to approve this agent with a card, in Approvals
     and their chat with Clem: the person named, else the Sunport's owner, and for a reconnect, the agent's owner or else
     the Sunport's owner, whoever may give it a key, who
     approves it with the code shown here. Only the key's hash is sent, as with a code; the answer is the agent once
@@ -135,7 +135,7 @@ def ask_owner(target: str, secret: str, *, name: str | None, about: str | None, 
     who = person or ("the agent's owner or the Sunport's owner" if reconnect else "the Sunport's owner")
     # A reconnect is approved only on its card, with the code typed there: its page, whose address carries the code,
     # approves nothing, so oo never shows it, and nobody passes it to the person to click.
-    print((f"Waiting for {who}: they approve it in Settings > Approvals with the code {user_code}. " if reconnect
+    print((f"Waiting for {who}: they approve it on the Approvals page with the code {user_code}. " if reconnect
            else f"Waiting for {who} (code {user_code}, or open {verification}). ")
           + f"It lasts {auth.lasting(expiry)}; Ctrl-C stops.", file=sys.stderr)
     return auth.poll(target, "/api/v1/auth/device/token", code, expiry=expiry, interval=interval,

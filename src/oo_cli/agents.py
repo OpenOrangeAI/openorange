@@ -2520,7 +2520,7 @@ def add_parsers(commands, connection, wait_options) -> None:
         "how many runs a day, where each reply goes, that the agent's budget pays, its price per run, which the Sunport "
         "measures from what the agent's scheduled runs were charged and only the owner reads, and the message; nothing "
         "runs before their yes, which makes the job theirs. --cron is five fields in digits, *, /, , and -, --tz an IANA "
-        "zone, --at a time not passed; Clem takes none. Read the full message in Settings > Approvals or with "
+        "zone, --at a time not passed; Clem takes none. Read the full message in Approvals or with "
         "oo approvals get. It posts in your conversation with the agent (--thread) or a new one. Each schedule has "
         "its own ID and each run's reply comes to your inbox. requests lists yours: "
         "pending, scheduled (schedule_id, thread_id), refused, expired, withdrawn, ended, not_made (and why) or "

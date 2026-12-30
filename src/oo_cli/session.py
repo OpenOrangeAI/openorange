@@ -40,7 +40,7 @@ def add_parser(groups, connection) -> None:
         "of its own. "
         "Never give a prompt, an answer, a secret or a path. It prints the session as oo agents activity lists it. "
         "share opens a project to whoever may see the agent's activity, only with its owner's approval: on an agent's "
-        "key it asks through Settings > Approvals; on your own login it shares your sessions directly. shares lists "
+        "key it asks through Approvals; on your own login it shares your sessions directly. shares lists "
         "your projects and unshare revokes your share. Use --project-dir (default: here) or --project-key, never a path "
         "as a project key."),
         epilog=(

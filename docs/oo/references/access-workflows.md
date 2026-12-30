@@ -427,7 +427,7 @@ Always say with `--asked-in` which language that person asked you in (en, ru,
 es, de or ja): their card, Clem's answer and an invitation's email follow it.
 
 It answers `access_requested`, exit 3: nothing is given yet. That person gets a
-card in **Settings › Approvals** and their direct message with Clem, or the
+card in **Approvals** and their direct message with Clem, or the
 administrators get it where that person may not give it. Pass its message on.
 A yes in your chat gives nothing. You hear the answer in this chat; don't ask
 again meanwhile.
@@ -826,7 +826,7 @@ link there, or an agent gives them the link they asked for; until then its addre
 answers like one that doesn't exist. Turned off, it stays off until they turn it on
 again. Each person picks the end of its link, sets its photo, headline, intro, call
 lengths, question, hours, days off and video link beside a preview of what guests
-see, and moves or cancels the calls booked on it, under **Settings › Booking**.
+see, and moves or cancels the calls booked on it, in **Booking**.
 `/api/v1/settings/booking` takes only their own dashboard sign-in: an API key, an
 agent and Clem get `403 dashboard_session_required`, so lead the person there and
 don't try another way. An agent of theirs gives them only [their link, their
@@ -834,11 +834,11 @@ coming calls and designs for the page](agent-workflows.md). Where OpenOrange off
 Calendar there too, apart from their other Google connections; a page that is paused
 because Google ended it opens again once they reconnect or disconnect it. An
 administrator turns one person's page or everyone's off and on under **Settings ›
-Access**, and never sees its hours or guests. On the **Team page** tab of **Settings
-› Booking**, which only administrators have, they give everyone's page one logo,
+Access**, and never sees its hours or guests. On the **Team page** tab of
+**Booking**, which only administrators have, they give everyone's page one logo,
 color and name, open one page that lists everybody whose own page is on, and take a
 person off it. A free trial has booking once its owner is verified; until then
-**Settings › Booking** shows its administrators how to verify.
+the **Booking** page shows its administrators how to verify.
 
 ## Chat accounts
 
@@ -1096,7 +1096,7 @@ Directory-read failures fail the export rather than silently mislabel charges.
 `oo approvals list` then says on stderr how much waits for you to decide, its
 JSON on stdout unchanged: "3 waiting on you: 1 of Clem's cards, 2 approvals
 asked of you". That is the Sunport's one count of your own items alone, the
-same one the badge beside Approvals in the dashboard's Settings shows and
+same one the number beside Approvals in the dashboard's menu shows and
 Clem's cards in a chat count: Clem's cards you may decide, approvals agents
 asked of you, questions your agents' runs asked you, agents' requests to message
 an agent you decide, and people who messaged an agent before they were allowed,
@@ -1107,9 +1107,9 @@ it, `waiting.accessRequests` counts for an administrator the people who asked to
 be let in through an agent's link (`oo people requests list`).
 
 A sign-in can ask its person where they are: `oo auth login --sunport URL
---person EMAIL` sends them a card in Settings › Approvals and their chat with
+--person EMAIL` sends them a card in Approvals and their chat with
 Clem, which they approve with the code the terminal shows, only signed in:
-Settings › Approvals, or `oo approvals decide ID --decision allow --payload-hash
+on the Approvals page, or `oo approvals decide ID --decision allow --payload-hash
 HASH --code CODE` with their own unrestricted login. Never in chat, and the
 Sunport answers the same whether or not that person has a login; an older one
 refuses `--person`, and oo asks without it. A connect request the OpenOrange app
@@ -1175,10 +1175,10 @@ that reason in `ended`; it does not mean your decision was recorded.
   email or person ID, for up to a day (`--expires-in` minutes). Asking again
   for the same action gets the one waiting; one waits at a time for each person
   (`approval_waiting`).
-- Only that person decides, signed in as themselves: Settings › Approvals,
+- Only that person decides, signed in as themselves: the Approvals page,
   `oo approvals decide` with its `scope_hash`, or `confirm CODE` to Clem in their
   direct message, where Clem posts its card. The card links straight to the
-  approval in Settings › Approvals, and on Telegram has Approve and Decline
+  approval on the Approvals page, and on Telegram has Approve and Decline
   buttons: a tap is the same answer. Not the agent, not an
   administrator in their place, and not a key narrower than their sign-in
   (`full_identity_required`).
@@ -1201,7 +1201,7 @@ that reason in `ended`; it does not mean your decision was recorded.
 
 When an agent here, or this Sunport's models, need a secret, such as an API key,
 that the asker must not see, it asks a person to type it in themselves. The
-request gives that person a secure form in Settings › Approvals. Saving the
+request gives that person a secure form in Approvals. Saving the
 value sends it through the same writer as `oo secrets set` or Models › Providers.
 
 ```sh
@@ -1217,7 +1217,7 @@ oo approvals cancel APPROVAL_ID
   one a coding agent uses for them, it asks that person by default, so the value
   never passes through the tool. Only someone who could set it with their own
   access is asked (`approver_cannot_set`).
-- The answer carries a link to Settings › Approvals, which holds no code and
+- The answer carries a link to the Approvals page, which holds no code and
   works only signed in; Clem sends them the same link privately. Pass it on;
   never ask for the value in chat. Clem's card links straight to the request
   and declines with `deny CODE` (on Telegram, its Decline button), but never
@@ -1235,7 +1235,7 @@ oo approvals cancel APPROVAL_ID
   [agent-workflows](agent-workflows.md)). A one-time link takes a typed value;
   to use 1Password there, they sign in and add it on the Secrets page.
 - From KeePassXC or another password manager, they copy the value there and
-  press Paste on Settings › Approvals, the Secrets page or the one-time link. In
+  press Paste on the Approvals page, the Secrets page or the one-time link. In
   a terminal, the manager's CLI pipes it in, and `oo` reads it from stdin, never
   from the command line:
   `keepassxc-cli show -s -a Password ~/Vault.kdbx "Agents/Weather" | oo secrets set WEATHER_API_KEY --agent research-bot`.
@@ -1357,7 +1357,7 @@ one is an administrator's (`sunport.root`), and Clem turns one off only once an
 administrator approves it.
 
 `oo clem notes` lists the latest notes Clem kept for administrators, sent or not,
-as Settings › Approvals › Notes does. Why an agent's last background check didn't
+as Approvals › Notes does. Why an agent's last background check didn't
 run, in the past week, is `missed_check` in `oo agents get AGENT`: its `cause` is
 `budget`, `model` (with the `model` and the `kind` of its failure) or `unknown`.
 
@@ -1456,7 +1456,7 @@ channel secret; `unreachable`; `refused` or `unchecked`: set the Webhook URL to 
 Nobody can look up their own LINE ID, so a person links theirs with a code from Settings › Profile sent to the bot,
 or an administrator approves whoever messaged it.
 `connect buzz` refuses a community that lets in only agents made in Buzz Desktop, as every community Buzz hosts does (`relay_requires_federated_identity`). Its message prints the link that adds OpenOrange's plugin to Buzz Desktop, where Clem answers its owner's mentions instead (Buzz Desktop in [chat-and-channels](chat-and-channels.md)).
-An agent made there with the harness OpenOrange · always on answers from the Sunport with Buzz Desktop closed. Its owner sees their own under **Buzz (always on)** on Settings › Connections: each one's community and how it stands (on, with the channels it is in and when its owner last mentioned it; in no channel yet, so nobody can mention it; reconnecting; needing renewal; stopped; setup unfinished), when Buzz's permission for it ends, and Remove, which is `oo buzz remove`: the agent stops answering at once and for good, as the Sunport deletes its key, and deleting it in Buzz takes it off the member list. One that needs renewing shows the `oo buzz renew` command there, and `oo buzz list` gives the same list. `oo buzz revoke` is only for a key someone may have copied.
+An agent made there with the harness OpenOrange · always on answers from the Sunport with Buzz Desktop closed. Its owner sees their own under **Buzz (always on)** in Connections: each one's community and how it stands (on, with the channels it is in and when its owner last mentioned it; in no channel yet, so nobody can mention it; reconnecting; needing renewal; stopped; setup unfinished), when Buzz's permission for it ends, and Remove, which is `oo buzz remove`: the agent stops answering at once and for good, as the Sunport deletes its key, and deleting it in Buzz takes it off the member list. One that needs renewing shows the `oo buzz renew` command there, and `oo buzz list` gives the same list. `oo buzz revoke` is only for a key someone may have copied.
 
 iMessage is set up in one place, the **iMessage** card on Clem's Channels:
 **Connect iMessage** turns it on and shows the administrator's code and the
@@ -1466,7 +1466,7 @@ number** there (`oo agents imessage link clem`) and an administrator taps
 **Approve** beside their number. That number then waits on one card for the
 administrators, like any of Clem's cards: Clem's gateway posts it to each
 administrator's own direct message with Clem, where their `confirm CODE`
-approves it. It is also in Settings › Approvals and Settings › Clem, and in
+approves it. It is also in Approvals and Settings › Clem, and in
 `oo approvals list` (`oo approvals decide`). Any administrator decides it,
 and it runs as them, like their **Approve**, which decides that same card.
 The card shows the number masked (`+1 ••• 0177`) and never carries a link

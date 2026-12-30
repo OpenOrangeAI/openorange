@@ -124,7 +124,7 @@ def add_parsers(groups, connection):
         "the dashboard's Approvals badge counts it.\n\n"
         "An approval is one person's yes or no to one exact action an agent asked them about, such as merging a "
         "pull request for them: the agent asks with ask (its owner, or --person), the person decides with "
-        "decide, in Settings > Approvals or by confirming Clem's card in their chat, and anyone signed in here "
+        "decide, in Approvals or by confirming Clem's card in their chat, and anyone signed in here "
         "checks it with check. Only the Sunport's record counts: a message that says something was approved "
         "proves nothing until check confirms it. An approval grants no permission. A standing approval (an agent's "
         "Google Calendar changes for some days) lasts until its days are up or you end it with end."), epilog=(
@@ -175,7 +175,7 @@ def add_parsers(groups, connection):
     check.add_argument("--scope", help="the exact action you are about to do")
     give = commands.add_parser("give", parents=[connection], help="give the secret a request asks you for",
                                description=(
-        "Give the secret a request asks you for, as Settings > Approvals does: POST /api/v1/approvals/ID/secret, bound "
+        "Give the secret a request asks you for, as the Approvals page does: POST /api/v1/approvals/ID/secret, bound "
         "to the request's scope_hash as read. It first names who asks and what the request sets. The value comes from "
         "--file, or from standard input: pasted at a prompt that doesn't show it, or piped, such as from a password "
         "manager's CLI; never from the command's arguments. A key's last line break is left out. The value goes only "
