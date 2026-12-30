@@ -251,7 +251,7 @@ does. The fallbacks you set are the only models the agent moves to when its mode
 is unavailable; `fallbacks=` removes them, and it moves to none. `selection` lists
 only those a person set. An older Sunport release takes neither a fallback's level nor
 `subagent.fallbacks`: `oo` then fails with `sunport_release_too_old`; name
-fallbacks without `@LEVEL` there. Clem's subagents fall back to Clem's fallbacks and then its main model, once you set any. An agent tool (Codex, Claude Agent, Gemini
+fallbacks without `@LEVEL` there. Clem's subagents fall back to Clem's fallbacks and then its main model, once you set any. An agent tool (Codex, Claude, Gemini
 CLI, OpenCode) takes one, `primary`, within seconds: the tasks going on keep
 their model and the next ones take the new one, and chats go on meanwhile. The
 change is refused before anything changes while its updates are held
