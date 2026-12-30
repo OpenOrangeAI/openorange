@@ -549,22 +549,24 @@ Omni 1.2 makes a video with audio from a text prompt. The requested length
 You pay for the seconds it makes at the rate on **Models** and in
 `oo models usage`. A failed video costs nothing.
 
-More video models may be in `media.models`. Each takes a text prompt, or one
-still image as the video's first frame. With no length asked for it makes its
-shortest one; another length becomes the nearest it makes:
+To see the image, video and music models the Sunport serves now:
 
-| Model | Lengths, in seconds | Resolution |
-| --- | --- | --- |
-| Seedance 2.6 (`bytedance/seedance-2.6`) | 4, 5, 6, 8, 10, 12, 15, 20, 25, 30 | 720p, 1080p |
-| Seedance 2.6 Flash (`bytedance/seedance-2.6-flash`) | 4, 5, 6, 8, 10, 12, 15, 20, 25, 30 | 720p, 1080p |
-| Wan 3.0 (`alibaba/wan-3.0`) | 5, 10, 15, 20, 25, 30 | 720p, 1080p |
-| Wan 2.7 (`alibaba/wan-2.7`) | 5, 10, 15 | 720p, 1080p |
-| LongCat Video (`meituan/longcat-video`), open source | 5, 10, 15, 20, 30 | 720p |
+- `media.models` in the configuration has the image and video models, and
+  `oo models list` the music ones (mode `music_generation`).
+- Clem and OpenClaw agents list them in a chat, with the lengths each video and
+  song can have: ask which ones they can use (`action=list` of `image_generate`,
+  `video_generate` or `music_generate`). They name one as `openorange/MODEL`.
+  A new model is there for Clem and the
+  agents on Clem's gateway as soon as the Sunport serves it, for an agent on a VM
+  from its next update.
 
-A newer video model may not be in this table. The same rules hold for it: with
-no length asked for it makes its shortest one, another length becomes the
-nearest it makes, and an image is refused if it takes none. Clem follows them
-as soon as the Sunport serves the model, an agent on a VM from its next update.
+An agent on a VM that is limited to some models lists only those. One on Clem's
+gateway sees Clem's list: a model outside its own is refused, and costs nothing.
+
+Every video model takes a text prompt, and most also take one still image as the
+video's first frame: an image is refused if the model takes none. With no length
+asked for, a model makes its shortest video, except Wan 3.0, which makes 5
+seconds. Another length becomes the nearest the model makes.
 
 A video is 720p unless its size asks for 1080p, `1920x1080` or `1080x1920`,
 which costs more a second. An animated image is 720p. A model that makes no 720p
