@@ -2175,6 +2175,17 @@ choosing takes a person who manages the agent, and a machine only as its admin
 to a machine first: see Machines in
 [compute-workflows](compute-workflows.md).
 
+A Claude Code agent on its own VM runs its commands without asking anyone, but
+Claude Code itself still stops a few, and nobody can allow those from OpenOrange:
+a removal that may reach too far (`rm -rf ~`, `rm -rf "$DIR"/*` where `DIR` may
+be empty), a command it can't read well enough to rule one out, though it holds
+no `rm`, and one an ask rule (`permissions.ask`) in the agent's own Claude Code
+settings names. The command didn't run, and the agent reads why. **As an agent:**
+write the file with your Write tool or quote the heredoc's delimiter (`<<'EOF'`,
+since `${a.b}` under a plain `EOF` is the shell's to expand), or name what you
+remove (`"${DIR:?}"/*`), and run it again. For a wide removal you do mean, tell
+the person what and why instead of looking for a way around.
+
 ## An agent's settings
 
 ```sh
@@ -2592,6 +2603,18 @@ OpenClaw keeps a few credential names (`GITHUB_TOKEN`, `GH_TOKEN`,
 the like) out of every command's environment: load them in the command itself,
 `. "$OPENORANGE_KEYS_FILE" && gh repo list`. `oo secrets list --agent self` shows
 which secrets you have.
+
+To run and test an app of your own that calls a model, use a model key saved
+as your secret. Whoever manages the Sunport's keys makes one for the app, with
+only the models it needs and a budget (`oo keys model create --name shop-app
+--models MODEL --output shop.key`, then `oo keys model update shop-app --budget
+5`), and saves it for you (`oo secrets set SHOP_MODEL_KEY --agent ID --file
+shop.key`). From your next run your commands have it, and the app reads it from
+its environment with the **Base URL** the API page shows:
+`process.env.SHOP_MODEL_KEY`, never the value in a file or a command. The app's
+calls are billed to that key. Name the secret for the app: a coding agent reads
+names such as `ANTHROPIC_API_KEY` for itself. Any provider's key works the same
+way at that provider's address.
 
 For GitHub, prefer `oo github login` to a pasted token: the person approves
 OpenOrange's GitHub App on github.com and installs it on the repositories you
