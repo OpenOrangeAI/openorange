@@ -131,7 +131,9 @@ Apply tiers in order. A missing rate keeps the previous rate. An explicit
 zero means free. A tier’s `peak_per_million` fields apply only during
 the UTC hours and weekdays in `price.peak`.
 For a metered model, `price.rates` lists prices by unit, including cached
-text and image input where available. A music model's rate is per `song` or per
+text and image input where available. An `image` or `image_edit` rate with a
+`resolution` (`1K`, `2K` or `4K`) and a `quality` is for one image at both; an
+edit's covers its first input image, and `image_edit_input` is each further one. A music model's rate is per `song` or per
 `music_minute`, a minute of the length asked for. An audio rate can include
 `minimum_billable_duration_seconds` per request. Use the request record for actual spend.
 
