@@ -78,10 +78,10 @@ def add_parsers(groups, connection) -> None:
         "model your Sunport serves, your own keys (BYOK) included, within your own limits, with a model key of yours "
         "that only that computer is given (it needs models.key: model_key_not_allowed); its spend is yours. own: its "
         "own sign-in, as installed, and that key is revoked. It starts no work on the computer, so it changes from "
-        "anywhere. Gemini CLI runs on its own sign-in only (models_unavailable)."))
+        "anywhere. Gemini CLI, Hermes and OpenClaw run on their own sign-in only, and so does Pi with an OpenOrange "
+        "app from before it could (models_unavailable); openorange_models in oo computers list says which can."))
     models.add_argument("id", metavar="COMPUTER_ID", help="the computer's ID (computer_id in oo computers list)")
-    models.add_argument("engine", metavar="AGENT", choices=("claude-code", "codex", "gemini-cli", "opencode"),
-                        help="the agent: claude-code, codex, gemini-cli or opencode")
+    models.add_argument("engine", metavar="AGENT", choices=ENGINES, help="the agent: " + ", ".join(ENGINES))
     models.add_argument("models", metavar="MODELS", choices=("openorange", "own"),
                         help="openorange: OpenOrange models; own: its own sign-in")
     chats = commands.add_parser("chats", parents=[connection], help="one agent's own chats on a computer, live from it",

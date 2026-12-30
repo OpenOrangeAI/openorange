@@ -3077,10 +3077,13 @@ oo computers delete COMPUTER_ID claude-code CHAT_ID
   included, within the owner's own limits, its spend theirs. The owner
   chooses per agent in the computer's settings (**OpenOrange models**) or
   with `oo computers models`, from anywhere: it needs their `models.key`
-  (`model_key_not_allowed`), and Gemini CLI, Pi, Hermes and OpenClaw run on
-  their own sign-in only (`models_unavailable`). On OpenOrange models the chat offers the Sunport's
-  models, at each model's own thinking, and its own sign-in no longer matters
-  (`harness_auth_required` doesn't apply).
+  (`model_key_not_allowed`). Claude Code, Codex, OpenCode and Pi can; Gemini
+  CLI, Hermes and OpenClaw run on their own sign-in only, and so does Pi with
+  an OpenOrange app from before it could (`models_unavailable`):
+  `openorange_models` in `oo computers list` says it for each agent. On
+  OpenOrange models the chat offers the Sunport's models, at each model's own
+  thinking, and its own sign-in no longer matters (`harness_auth_required`
+  doesn't apply).
 
 ```sh
 oo computers models COMPUTER_ID codex openorange
