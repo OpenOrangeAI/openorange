@@ -3012,6 +3012,7 @@ oo computers list
 oo computers set COMPUTER_ID --message-agent Sol --message-agent Juno
 oo computers set COMPUTER_ID --no-message-agents
 oo computers set COMPUTER_ID --access local --terminal-sessions off
+oo computers set COMPUTER_ID --icon server --color green
 ```
 
 `oo computers list` prints each computer with its settings, the agents found
@@ -3028,6 +3029,12 @@ before stays chosen while it is disconnected. That choice starts no work on
 the computer, so it changes from anywhere; `--access` widens only in
 OpenOrange on that computer (`widen_on_computer`) and narrows from anywhere.
 
+- **Its icon and color.** `icon` and `color` are how its owner sees the computer
+  and its agents in their chat, on all their devices; nobody else sees them.
+  Icons: `laptop`, `desktop`, `server`, `home`, `work`, `globe`. Colors: `blue`,
+  `violet`, `green`, `yellow`, `pink`, `orange`. `--icon standard` and
+  `--color standard` take them back to `null`: a laptop, in a color by the
+  computer's place among its owner's.
 - **The computer's own chats.** Chats begun in OpenOrange on that computer, or
   in Terminal while `terminal_sessions` is on, stay there. Its owner can also
   read them from their other devices: set `--share-chats on`, and keep the

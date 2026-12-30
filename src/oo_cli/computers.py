@@ -1,7 +1,7 @@
 """`oo computers`: a person's own computers with OpenOrange for Mac.
 
-Each lists only to its owner, who changes its name, who may start work there, whether its agents list their Terminal
-sessions, which agents its agents may message, and which models each runs on, or removes it. Access widens only in
+Each lists only to its owner, who changes its name, its icon and color, who may start work there, whether its agents list
+their Terminal sessions, which agents its agents may message, and which models each runs on, or removes it. Access widens only in
 OpenOrange on that computer; the API refuses it from here (widen_on_computer). Its own chats, once its owner shares them,
 come from the computer live and go on there from here (C11). These commands call /api/v1/computers and print its JSON.
 """
@@ -17,6 +17,10 @@ from . import agents, transport
 
 PATH = "/api/v1/computers"
 ENGINES = ("claude-code", "codex", "gemini-cli", "opencode", "pi", "hermes", "openclaw")
+# What a computer may show as in the chat; the API takes null for the standard one.
+STANDARD = "standard"
+ICONS = ("laptop", "desktop", "server", "home", "work", "globe")
+COLORS = ("blue", "violet", "green", "yellow", "pink", "orange")
 # What each command makes of a computer's own chat.
 STATUSES = {"archive": "archived", "unarchive": "active", "delete": "deleted"}
 
@@ -43,6 +47,7 @@ def add_parsers(groups, connection) -> None:
         "  oo computers set COMPUTER_ID --access local --terminal-sessions off\n"
         "  oo computers set COMPUTER_ID --no-message-agents\n"
         "  oo computers set COMPUTER_ID --share-chats on\n"
+        "  oo computers set COMPUTER_ID --icon server --color green\n"
         "  oo computers chats COMPUTER_ID claude-code --working\n"
         "  oo computers send COMPUTER_ID claude-code CHAT_ID 'Also run the linter'\n"
         "  oo computers remove COMPUTER_ID"))
@@ -50,7 +55,8 @@ def add_parsers(groups, connection) -> None:
     commands.add_parser("list", parents=[connection], help="your computers, with their settings and agents",
                         description=(
         "Print your computers as JSON: each one's computer_id, name, os, app_version, status (online, asleep or off), "
-        "access, terminal_sessions, share_chats (null until you choose), the coding agents found there (harnesses), "
+        "access, terminal_sessions, share_chats (null until you choose), icon and color (null for the standard ones), the "
+        "coding agents found there (harnesses), "
         "their agents here (agents), and message_agents: the IDs of the agents they may message."))
     change = commands.add_parser("set", parents=[connection], help="rename a computer or change its settings",
                                  description=(
@@ -68,6 +74,10 @@ def add_parsers(groups, connection) -> None:
                         help="whether its agents list the sessions started in Terminal")
     change.add_argument("--share-chats", choices=("on", "off"),
                         help="whether its own chats show on your other devices while it takes work from anywhere")
+    change.add_argument("--icon", choices=(STANDARD, *ICONS),
+                        help="its icon in your chat, by its name and on its agents' pictures, on all your devices")
+    change.add_argument("--color", choices=(STANDARD, *COLORS),
+                        help="its color there; standard: one given by its place among your computers")
     messaging = change.add_mutually_exclusive_group()
     messaging.add_argument("--message-agent", action="append", metavar="NAME",
                            help="an agent its agents may message, by name or ID; repeat for each")
@@ -181,7 +191,8 @@ def run(args, credential) -> int:
     body = {**({"name": args.name} if args.name is not None else {}),
             **({"access": args.access} if args.access else {}),
             **({"terminal_sessions": args.terminal_sessions == "on"} if args.terminal_sessions else {}),
-            **({"share_chats": args.share_chats == "on"} if args.share_chats else {})}
+            **({"share_chats": args.share_chats == "on"} if args.share_chats else {}),
+            **{key: None if value == STANDARD else value for key, value in (("icon", args.icon), ("color", args.color)) if value}}
     if args.no_message_agents:
         body["message_agents"] = []
     elif args.message_agent:
