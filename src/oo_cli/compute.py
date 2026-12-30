@@ -1,4 +1,4 @@
-"""Compute: the Sunport's VMs and their domains, as the dashboard's Compute page manages them.
+"""Compute: the Sunport's VMs and their domains, as the dashboard's Servers page manages them.
 
 Each change is the public job the page queues (hosts.compute-plan, hosts.compute-create, hosts.power, hosts.resize,
 the volume jobs (hosts.volume-*), hosts.service-remove, hosts.service-enroll) under the same grants:
@@ -71,9 +71,10 @@ def add_parsers(commands, connection, wait_options) -> None:
         wait_options(command)
         return command
 
-    job("inventory", "Refresh and print Compute's machine list: every VM with its status, provider, size and addresses, "
-                     "displayName for one people named here, and the catalog of providers and sizes to plan from.")
-    plan = job("plan", "Plan a new service VM, as New VM in Compute does. The finished job is the plan, with its price; "
+    job("inventory", "Refresh and print the Servers page's machine list: every VM with its status, provider, size and "
+                     "addresses, displayName for one people named here, and the catalog of providers and sizes to plan "
+                     "from.")
+    plan = job("plan", "Plan a new service VM, as New VM in Servers does. The finished job is the plan, with its price; "
                        "oo vm create JOB_ID creates the VM from it within 24 hours.")
     plan.add_argument("name", help="the VM's name: lowercase letters, digits and single dashes, from a letter")
     plan.add_argument("--purpose", required=True, help="what it is for, in one line")
@@ -90,27 +91,27 @@ def add_parsers(commands, connection, wait_options) -> None:
     plan.add_argument("--no-public-ip", action="store_true", help="on OpenOrange capacity, a VM without a public IP")
     plan.add_argument("--owner-only", action="store_true",
                       help="no Sunport access or root for Clem; optional --ssh-key gives owner login")
-    job("create", "Create the VM of a plan, as Create VM in Compute does; for a connected agent's server request, "
+    job("create", "Create the VM of a plan, as Create VM in Servers does; for a connected agent's server request, "
                   "this approves it.").add_argument("plan_id", metavar="PLAN_ID",
                                                     help="the plan's job ID, from oo vm plan, or a server request's "
                                                          "plan_id from oo vm requests")
-    about = ("List the servers connected agents asked for this month, newest first, as Compute shows them: each with its "
-             "ID and its plan's ID (plan_id), the agent, its name, purpose and size, the addresses it takes SSH from and its "
-             "status (planning, waiting, creating, ready, declined, expired, withdrawn or failed); its price only for an "
-             "administrator. It needs hosts.read. An administrator approves one that waits with oo vm create PLAN_ID, its "
-             "plan_id, or declines it with oo vm decline REQUEST_ID, its id.")
+    about = ("List the servers connected agents asked for this month, newest first, as the Servers page shows them: each "
+             "with its ID and its plan's ID (plan_id), the agent, its name, purpose and size, the addresses it takes SSH "
+             "from and its status (planning, waiting, creating, ready, declined, expired, withdrawn or failed); its price "
+             "only for an administrator. It needs hosts.read. An administrator approves one that waits with oo vm create "
+             "PLAN_ID, its plan_id, or declines it with oo vm decline REQUEST_ID, its id.")
     commands.add_parser("requests", parents=[connection], help=about, description=about)
-    about = ("Decline a connected agent's request for a server, as Decline under VM plans in Compute does. It takes an "
+    about = ("Decline a connected agent's request for a server, as Decline under VM plans in Servers does. It takes an "
              "administrator's own key; the agent hears it in its inbox.")
     commands.add_parser("decline", parents=[connection], help=about, description=about).add_argument(
         "request_id", metavar="REQUEST_ID", help="the request's ID, from oo vm requests or the agent's oo servers list")
-    power = job("power", "Power a VM on or off, or reboot it, as its menu in Compute does. A VM that is off is still charged. "
+    power = job("power", "Power a VM on or off, or reboot it, as its menu in Servers does. A VM that is off is still charged. "
                          "An external VM isn't OpenOrange's to power.")
     power.add_argument("name", help="the service VM's name, or with --agent the agent's ID")
     power.add_argument("power_action", choices=POWER_ACTIONS, metavar="ACTION", help="start, stop or reboot")
     power.add_argument("--agent", action="store_true", help="NAME is an agent ID: its VM")
     confirm.risky(power, power_change)
-    resize = job("resize", "Move a VM on OpenOrange capacity to another size, as Resize in Compute does: one of the VM's "
+    resize = job("resize", "Move a VM on OpenOrange capacity to another size, as Resize in Servers does: one of the VM's "
                            "resize sizes in oo vm inventory. CPUs and more memory reach the running VM within seconds; "
                            "less memory needs --restart, which stops it for about 10 seconds. A bigger disk grows at the "
                            "VM's next start, or at once with --restart; disks never shrink. --keep-disk keeps the "
@@ -139,7 +140,7 @@ def add_parsers(commands, connection, wait_options) -> None:
     # Resize checks known capacity with credentials before asking for confirmation in run.
     confirm.risky(resize, None)
     grow_disk = job("grow-disk", "Grow the disk of an agent's VM on OpenOrange's own servers alone, keeping its size, as "
-                                 "the low-disk warning's Grow the disk in Compute does: its server needs room for the disk "
+                                 "the low-disk warning's Grow the disk in Servers does: its server needs room for the disk "
                                  "only, not for a bigger size's CPUs and memory. GB is one of the VM's diskGrow sizes in oo "
                                  "vm inventory, and --price that size's monthlyListUsd, the monthly price of all the space "
                                  "its disk grows added, which you accept. The space arrives when the VM next starts, or "
@@ -152,9 +153,9 @@ def add_parsers(commands, connection, wait_options) -> None:
     grow_disk.add_argument("--restart", action="store_true",
                            help="restart a running VM now so its agent gets the space (about 10 seconds plus its start)")
     confirm.risky(grow_disk, grow_disk_change)
-    about = ("Give a VM the name people see for it here, as Rename in Compute does: Compute, oo vm inventory and Clem show "
-             "it. Wherever the VM is addressed it keeps the name it was made with, in oo vm NAME too. It takes hosts.manage on "
-             "the VM.")
+    about = ("Give a VM the name people see for it here, as Rename in Servers does: the Servers page, oo vm inventory "
+             "and Clem show it. Wherever the VM is addressed it keeps the name it was made with, in oo vm NAME too. It "
+             "takes hosts.manage on the VM.")
     rename = commands.add_parser("rename", parents=[connection], help=about, description=about)
     rename.add_argument("name", help="the service VM's name, or with --agent the agent's ID")
     rename.add_argument("display_name", metavar="NEW_NAME", help="what to call it: one line of at most 80 characters")
@@ -184,12 +185,12 @@ def add_parsers(commands, connection, wait_options) -> None:
         target.add_argument("--edge", action="store_true", help="NAME is an edge gateway ID")
         if operation == "describe":
             metadata.add_argument("description", help="what runs there and for whom, in one line of up to 240 characters")
-    remove = job("remove", "Delete a service VM, with its data and no backup, as Delete VM in Compute does. "
+    remove = job("remove", "Delete a service VM, with its data and no backup, as Delete VM in Servers does. "
                            "Remove its domains first. An external VM isn't OpenOrange's to remove, but your own server "
                            "brought in with oo vm join is: it leaves the Sunport, and the server itself stays as it is.")
     remove.add_argument("name", help="the service VM's name")
     confirm.risky(remove, "Delete the service VM {name}, with its data and no backup?")
-    job("enroll", "Retry a service VM's enrollment in the Sunport network, as Retry enrollment in Compute does. "
+    job("enroll", "Retry a service VM's enrollment in the Sunport network, as Retry enrollment in Servers does. "
                   "Nothing new is created.").add_argument("name", help="the service VM's name")
     forget = job("forget", "Forget a server OpenOrange doesn't manage that hasn't been seen for 24 hours, such as an "
                            "adopted agent's own server that was deleted: the Sunport stops trusting it and OpenOrange drops "
@@ -212,7 +213,7 @@ def add_parsers(commands, connection, wait_options) -> None:
     joining.add_argument("--owner", help="who looks after it; your own name when left out")
 
     about = ("List, refresh, add, change and remove the domains of service VMs and agents' VMs, and forward domains on the "
-             "Sunport's own edge gateways to any server, as Domains & routes in Compute does.")
+             "Sunport's own edge gateways to any server, as Domains & routes in Servers does.")
     domains = commands.add_parser("domains", parents=[connection], help=about, description=about, epilog=(
         "examples:\n"
         "  oo vm domains list\n"
@@ -396,7 +397,7 @@ def add_edge_parsers(commands, connection, wait_options) -> None:
 
 def add_volume_parsers(commands, connection, wait_options) -> None:
     about = ("List, add, grow, attach, detach and delete volumes: extra disks for agents' and service VMs on OpenOrange "
-             "capacity, as a VM's Disks in Compute does. A volume is paid by its size each month, at the price oo vm "
+             "capacity, as a VM's Disks in Servers does. A volume is paid by its size each month, at the price oo vm "
              "volumes list shows (priceUsdPerGbMonth), with the limits it shows. On an agent's VM it is formatted (only "
              "when new) and mounted; on a service VM the job's result gives the script that mounts it, for oo vm exec "
              "--script -. Volumes aren't in backups or pre-update snapshots. Grow a VM's own disk (oo vm resize) for the "

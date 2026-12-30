@@ -362,11 +362,13 @@ agent's ID. Its whole disk goes back to that night: everything since is lost,
 attached volumes aren't included, and a secret deleted since comes back. Its
 current state is kept first as a safety snapshot (`preUpdateSnapshots`, `kind`
 `restore`, with its `expiresAt`). Then the agent is brought up to date, even
-while its updates are held (they stay held), and must answer a test message:
+while its updates are held (they stay held), must answer a test message, and
+its VM must report that it's ready, which opens Chat with it:
 the job succeeds only then, and its result's `way_back` is the undo,
 `oo backups restore MACHINE pre-update:JOB_ID --name AGENT_ID`. Otherwise the
 job fails (`nightly_restore_incomplete`) saying what bringing the agent up to
-date did, what its test message got back, and that way back; asked again within
+date did, what its test message got back, what the check that opens Chat with it
+found, and that way back; asked again within
 a day, once that night's copy is back, the same restore only brings the agent up
 to date. A VM another agent runs on
 is refused (`nightly_restore_shared_vm`). A coding agent isn't

@@ -412,7 +412,7 @@ def build_parser() -> argparse.ArgumentParser:
     servers_group = groups.add_parser("servers", help="ask for a server of your own, as a connected agent",
                                       parents=[connection], description=(
         "Ask the Sunport for a server of your own: a clean Debian VM. An administrator approves or declines "
-        "each request on the Sunport's Compute page; nothing is created before that.\n\n"
+        "each request on the Sunport's Servers page; nothing is created before that.\n\n"
         "The VM gets your public SSH key, which has root on it, and takes SSH only from the addresses you give "
         "with --ssh-from and from the Sunport. oo reads the key from --ssh-key, or ~/.ssh/id_ed25519.pub "
         "(then id_ecdsa.pub, id_rsa.pub); a private key is never sent. oo inbox tells you how a request ended, "
@@ -564,7 +564,7 @@ def build_parser() -> argparse.ArgumentParser:
             resource.description += (
                 "\n\noo services list prints JSON with three lists. services: what agents can use besides models, "
                 "each with its status (on, available or setup) and howToUse. added: the services added from "
-                "Services > Add a service, such as an OpenClaw 2.0 dashboard or the Machines service, with its agents, "
+                "Apps & tools > Add a service, such as an OpenClaw 2.0 dashboard or the Machines service, with its agents, "
                 "its status and its setup: each step (reserve, publish, agent, live) done, under way, failed or still "
                 "to come, with its times, and for a failed step why (failure.reason) and whether a retry can help "
                 "(failure.retry); and a dashboard's address. canAdd: what oo services add can add here, and for which "
@@ -586,8 +586,8 @@ def build_parser() -> argparse.ArgumentParser:
             service_catalog.add_parser(commands, connection)
             adding = commands.add_parser("add", parents=[connection], help="add an OpenClaw 2.0 dashboard, or the Machines service",
                                          description=(
-                "Add an OpenClaw 2.0 dashboard, as the Services > Add a service tab does: the agent's own Control UI at "
-                "an address of its own under this Sunport, behind the OpenOrange sign-in. The agent is an OpenClaw "
+                "Add an OpenClaw 2.0 dashboard, as the Apps & tools > Add a service tab does: the agent's own Control UI "
+                "at an address of its own under this Sunport, behind the OpenOrange sign-in. The agent is an OpenClaw "
                 "agent on a VM of its own that no other dashboard opens; canAdd in oo services list names them. "
                 "The address's first label is the agent's ID, or that with -2 and on while it is taken, unless "
                 "--name gives one. It prints the new service's ID and address. The dashboard is routing until "
@@ -643,7 +643,7 @@ def build_parser() -> argparse.ArgumentParser:
             retrying.add_argument("id", help="the service's ID, from added in oo services list")
             engine = commands.add_parser("search-engine", parents=[connection], help="switch the engine every agent's web search uses",
                                          description=(
-                "Switch this Sunport's web search engine, as Services > Web search does: DuckDuckGo is free; Brave, "
+                "Switch this Sunport's web search engine, as Apps & tools > Web search does: DuckDuckGo is free; Brave, "
                 "Exa and You.com (youcom) are charged to the team per search. Exa may use search queries to "
                 "train its models by default. It takes no redeploy: Clem restarts on the new engine and OpenClaw "
                 "VM agents refresh after it. Read how it went with oo services get webSearch: engineSwitch has its "
@@ -658,7 +658,7 @@ def build_parser() -> argparse.ArgumentParser:
                                          help="turn the OpenOrange plugin on or off on one of the Sunport's Mattermost servers",
                                          description=(
                 "Turn the OpenOrange plugin on or off on a Mattermost this Sunport hosts or is connected to with an admin "
-                "account, as Services > OpenOrange plugin for Mattermost does: in a chat with an agent's bot it shows "
+                "account, as Apps & tools > OpenOrange plugin for Mattermost does: in a chat with an agent's bot it shows "
                 "each person the agent, whether it's working, its models and their own limits. On, the Sunport installs "
                 "it with a key that reads only those cards, and updates it with each release; off, it takes it out and "
                 "revokes the key. A hosted Mattermost is installed again for it, which restarts it for up to a minute. "
@@ -1182,7 +1182,7 @@ def build_parser() -> argparse.ArgumentParser:
                                                    help="who opens an agent's OpenClaw 2.0 dashboard at which level, and changing it",
                                                    description=(
                 "Who opens the agent through its OpenClaw 2.0 dashboard, at which level, as the dashboard's people list "
-                "on Services shows them: owner, the gateway's whole authority, for the agent's owner (source "
+                "in Apps & tools shows them: owner, the gateway's whole authority, for the agent's owner (source "
                 "agent_owner), administrators (admin) and those raised to it (raised, with who raised them, raised_by); "
                 "user, reading, writing and answering the agent's questions, for the others granted its dashboard "
                 "(granted). list prints them as JSON. set raises someone granted its dashboard to owner level, or "

@@ -18,7 +18,7 @@ from .errors import CliError
 
 def add_parser(groups, connection, wait_options):
     description = ("Plan, create and remove service VMs, power, resize and rename any VM and change service VMs' domains,\n"
-                   "as Compute does. "
+                   "as the Servers page does. "
                    "That takes hosts.manage and jobs.create, on vms/NAME alone to plan, create and remove that service VM;\n"
                    "renaming, hosts.manage on the VM; refreshing the machine list,\n"
                    "hosts.read and jobs.create. Check which VM is meant in oo vm inventory before asking for any grant.\n"
@@ -58,7 +58,7 @@ def add_parser(groups, connection, wait_options):
                         "access": "Inspect a VM's access, or set up or check Sunport access to a service VM.",
                         "grants": "List current access grants, on every VM or one.",
                         "grant": "Give an agent read or root access to a service VM, for a time or until someone revokes "
-                                 "it, as Grant access on the VM's Access tab in Compute does: an administrator's, with "
+                                 "it, as Grant access on the VM's Access tab in Servers does: an administrator's, with "
                                  "their own oo sign-in or a key with nothing taken off it. A grant the agent already holds "
                                  "there is replaced. It asks first, or takes --yes.",
                         "revoke": "Revoke an access grant. An administrator needs a key with hosts.manage; an agent can revoke its own.",
@@ -101,7 +101,7 @@ def add_parser(groups, connection, wait_options):
                                       "~/.ssh/config, then use the host named NAME.",
                         "ssh-proxy": "Carry SSH over standard input and output, as the Host block from oo vm ssh-config runs it.",
                         "request": "Only managed agents can request access. People with access can use oo vm shell or oo vm exec; "
-                                   "for access, ask a Sunport administrator. They approve or deny agent requests on the VM's Access tab in Compute, "
+                                   "for access, ask a Sunport administrator. They approve or deny agent requests on the VM's Access tab in Servers, "
                                    "or for an agent VM in the VM access section of that agent's page. On an agent's VM its "
                                    "owner also decides, by asking Clem. Ask once, at the level the whole task needs: "
                                    "root covers read, and replaces your request for read still waiting there. Clem's "
@@ -110,7 +110,7 @@ def add_parser(groups, connection, wait_options):
                                    "sign-in or a key with nothing taken off it, or Clem for the person who asked in web "
                                    "chat, an administrator or the owner of an agent for what it asks on its own VM; "
                                    "Clem's own request waits for an administrator's click. Any other key is refused: an "
-                                   "administrator decides in Compute."}
+                                   "administrator decides in Servers."}
         command = commands.add_parser(operation, parents=[connection], help=descriptions[operation], description=descriptions[operation],
                                       epilog={"ssh-config": SSH_EXAMPLES, "cp": CP_EXAMPLES}.get(operation))
         if operation == "grants": command.add_argument("name", nargs="?", help="exact service VM name, or agent ID with --agent; default every VM")
@@ -521,7 +521,7 @@ def _ask_for_access(credential: Credential, args, params: dict, operation: str, 
         # here and waits for a person below.
         if _put_on_card(credential, request, wanted, name, "Run the command again once it is approved." + instead):
             return None
-    where = f" at {url}" if url else " on that agent's page" if "agent" in target else " in Compute"
+    where = f" at {url}" if url else " on that agent's page" if "agent" in target else " on the Servers page"
     print(json.dumps({"error": {"code": "vm_access_requested", "request": request.get("id"), "level": wanted,
         "message": f"Asked for {wanted} access to {name}. An administrator approves it{where}; run the command "
                    f"again once they have.{instead}", **({"approvalUrl": url} if url else {})}}),

@@ -1518,4 +1518,4 @@ for that administrator's click on its card. An administrator's own sign-in, or
 a key of theirs with nothing taken off it, approves too (`oo vm approve
 [--for DURATION | --until-revoked]`) and gives an agent access unasked (`oo vm grant`). Any
 other key is refused with `vm_access_dashboard_approval_required`: an
-administrator decides on the VM's Access tab in Compute.
+administrator decides on the VM's Access tab in Servers.

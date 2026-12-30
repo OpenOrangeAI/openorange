@@ -1,6 +1,6 @@
 """Servers a connected agent asks for: a clean Debian VM of its own in the Sunport.
 
-An administrator approves or declines each request in the Sunport's Compute page. The VM gets the
+An administrator approves or declines each request on the Sunport's Servers page. The VM gets the
 agent's own public SSH key, which has root on it, and takes SSH only from the addresses the agent
 gives and from the Sunport. How a request ended reaches the agent's inbox (oo inbox).
 """

@@ -54,7 +54,7 @@ A machine is a computer, such as a person's laptop, that joins agents of the
 Sunport as an OpenClaw node. Each agent, and every side bot on its VM, may then
 run commands on it at the level set for that agent: `run` takes only the programs on its allowlist,
 `full` any program, and `read` only finds programs. It needs the Sunport's
-Machines service, which an administrator adds on the dashboard's Services page,
+Machines service, which an administrator adds on the dashboard's Apps & tools page,
 and works for the VM agents that service lists: `oo machines list` shows them as
 `service.agents`, and a machine for any other agent is refused
 (`agent_not_on_service`).
@@ -736,7 +736,7 @@ checklist has a line for each tool chosen.
 
 ## VMs and domains
 
-`oo vm` does what the dashboard's Compute page does, with the same grants:
+`oo vm` does what the dashboard's Servers page does, with the same grants:
 reading the machine list takes `hosts.read` and `jobs.create`, and planning,
 creating, powering, resizing and removing VMs take `hosts.manage` and
 `jobs.create`. Changing a VM's domains takes `hosts.routes.manage` and
@@ -744,9 +744,9 @@ creating, powering, resizing and removing VMs take `hosts.manage` and
 service VM (see Routes on one VM below); `hosts.manage` on `*` holds it on
 every VM. Confirm which VM is meant before you ask for any of these grants. A VM on a server OpenOrange doesn't manage
 (`managementMode: external`, noted `external: not managed by OpenOrange` in
-`oo vm inventory`, External in Compute) can't be powered, resized or removed
+`oo vm inventory`, External in Servers) can't be powered, resized or removed
 from here, whatever the grants. Each command but `requests`, `decline` and `domains list`
-queues the job Compute queues and follows it to its end: exit 0 succeeded, 1
+queues the job the Servers page queues and follows it to its end: exit 0 succeeded, 1
 failed, 124 timed out while it goes on (`oo jobs wait JOB_ID` follows it again).
 `--no-wait` prints the accepted job instead.
 
@@ -817,7 +817,7 @@ owner's SSH key root takes a person's key, or an agent a person gave
 [how to give it](access-workflows.md)), and a hosted app's VM is created with `oo apps
 vm`. A connected agent's server request is a plan too, a `hosts.compute-plan`
 job in `oo jobs list`. `oo vm requests` lists the servers connected agents
-asked for this month, newest first, as Compute shows them, each with its ID,
+asked for this month, newest first, as the Servers page shows them, each with its ID,
 its plan's ID (`plan_id`) and status; it needs `hosts.read`, and only an
 administrator sees their prices. An administrator approves a request with
 `oo vm create PLAN_ID`, its `plan_id`, or declines one that waits with
@@ -876,7 +876,7 @@ app's own OAuth client. Sending through a person's Google connection
 mail an app sends by itself, such as sign-in codes.
 
 `oo vm rename NAME NEW_NAME` gives a service VM, or with `--agent` and the
-agent's ID as NAME its VM, the name people see for it in Compute,
+agent's ID as NAME its VM, the name people see for it in Servers,
 Domains & routes, `oo vm inventory`, `oo vm list` and `oo vm access`
 (`displayName`). It takes `hosts.manage` on that VM and queues no job; the VM
 keeps its own name in every command.
@@ -1237,7 +1237,7 @@ prints copy commands for any logs on the VM.
 Reading a full log needs root on that VM.
 `put` writes as the owner of the folder the file goes into, so
 in an agent's home the file is the agent's; root writes only into its own
-folders, where `--owner` and `--group` apply. Those three are risky, as the VM's Commands in Compute confirm
+folders, where `--owner` and `--group` apply. Those three are risky, as the VM's Commands in Servers confirm
 them: they ask first, or take `--yes` (see Rules for agents). Administrators
 need no grant, nor an agent's owner on its VM (below); an agent's command asks
 for the one it needs (see Clem acts for the administrator who asked).
@@ -1276,7 +1276,7 @@ then use the usual tools:
 rsync -a ./docs/ nova:~/.openclaw/workspace/docs/
 ```
 
-For terminals that stay open after disconnecting, send the VM owner to Services → Add a service for persistent terminal tools and reconnection steps.
+For terminals that stay open after disconnecting, send the VM owner to Apps & tools → Add a service for persistent terminal tools and reconnection steps.
 
 On a service VM an agent with root there uses `ssh-config`, `cp` and `ls`
 too, as root, through the same relay; the Sunport's audit names the agent.
@@ -1377,7 +1377,7 @@ access, they ask a Sunport administrator.
 
 Only a managed agent can use `oo vm request NAME --level read|root --for DURATION --reason "TASK"` to ask
 ahead of time, with `--agent` for an agent's VM (NAME is then the agent's ID).
-An administrator approves or denies it on the VM's Access tab in Compute
+An administrator approves or denies it on the VM's Access tab in Servers
 (`/compute/vm?name=NAME&tab=access`), or for an agent's VM in the VM access
 section on that agent's page's Server tab (`/agents/detail?agent=AGENT_ID&tab=server#vm-access`); the
 agent's owner also decides on its VM, by asking Clem. `oo vm access NAME` shows
@@ -1388,13 +1388,13 @@ VM, so the person decides once. In an administrator's web chat or direct
 message with Clem, Clem's own request goes on their card, as a command's does
 (`approval_required`).
 
-A new Sunport has no list of its VMs until someone opens Compute or a call
-needs one. Until then, a call that names a service VM (a request, a grant, a
+A new Sunport has no list of its VMs until someone opens the Servers page or a
+call needs one. Until then, a call that names a service VM (a request, a grant, a
 VM command, a terminal) answers `409 vm_inventory_loading`: "This Sunport is
 reading its VMs for the first time; try again in a minute." That call starts
 the read itself: tell the person, and run it again in a minute.
 `503 vm_inventory_unavailable` means the last read can't be used; an
-administrator reads again in Compute or with `oo vm inventory`.
+administrator reads again in Servers or with `oo vm inventory`.
 
 An agent's VM is named by the Sunport's newest agent list, which an update
 doesn't write. When that list doesn't say which VM the agent runs on, a request

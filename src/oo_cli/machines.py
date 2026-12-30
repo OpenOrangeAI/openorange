@@ -65,7 +65,7 @@ def add_parser(groups, connection) -> None:
         "its terminal or by asking an agent that works there, and oo machines env reads it.\n\n"
         "oo machines pair lets a managed OpenClaw agent work on an approved computer or an active VM machine. "
         "The person granting access must manage both. On a computer the helper syncs the grant. For an older install, "
-        "run the upgrade line once from Services > Machines. On a VM machine the Sunport installs the node. "
+        "run the upgrade line once from Apps & tools > Machines. On a VM machine the Sunport installs the node. "
         "oo agents machine chooses where every chat with the agent runs its commands. oo machines revoke ends the grant."), epilog=(
         "examples:\n"
         "  oo machines add laptop --agent nova --allow /usr/bin/git --allow /usr/bin/make\n"

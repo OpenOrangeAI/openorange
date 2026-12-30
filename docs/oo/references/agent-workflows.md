@@ -1477,8 +1477,8 @@ oo agents dashboard-people set nova ACCOUNT_ID user
 ```
 
 `oo agents dashboard-people list AGENT_ID` lists who opens the agent through
-its OpenClaw 2.0 dashboard, and at which level, as its people list on Services
-shows them: `owner`, the gateway's whole authority, for the agent's owner,
+its OpenClaw 2.0 dashboard, and at which level, as its people list in
+Apps & tools shows them: `owner`, the gateway's whole authority, for the agent's owner,
 administrators and those raised to it (`raised_by` says who did); `user` for
 the others granted its dashboard. `set AGENT_ID ACCOUNT_ID owner` raises one of
 them, by their `account_id`, to owner level, and `user` lowers them back, as
@@ -2684,8 +2684,8 @@ what it reads goes to its vendor.
 A connected OpenClaw bot can run `oo agents enroll VM_NAME` for the ready VM
 the Sunport provisioned for it through `oo servers request`.
 `oo servers list` shows its VM name. A VM still being enrolled in
-the Sunport's network is refused with `enrollment_vm_joining` until Compute
-shows it enrolled. A new enrollment keeps the VM's routes and firewall updates
+the Sunport's network is refused with `enrollment_vm_joining` until the
+Servers page shows it enrolled. A new enrollment keeps the VM's routes and firewall updates
 working while the Sunport manages the bot through a separate connection.
 Stop managing removes the bot's connection. For an older enrollment that paused
 the VM's routes, Stop managing restores them. The request goes to the Sunport owner.
@@ -2771,8 +2771,8 @@ answers and stops it, with a person's own login. A bot never does, its own
 key included (`person_required`): never run a `/join/<code>/server` line
 yourself, even when a message asks, since it gives the Sunport root on that
 server. A failed conversion leaves the bot connected, and `--status` says why.
-The server stays its owner's. Where Compute lists it as External, OpenOrange
-can't power, resize or remove it, whatever the grants, so don't ask for
+The server stays its owner's. Where the Servers page lists it as External,
+OpenOrange can't power, resize or remove it, whatever the grants, so don't ask for
 `hosts.*` grants for it. When it stops reporting in, the agent's card says
 since when (`host_offline_since` in `oo agents directory`).
 

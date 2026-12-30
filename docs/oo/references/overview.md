@@ -13,8 +13,8 @@ helper, not the identity of every assistant.
 - **Chat** is where a user works with an accessible agent (`oo chat`). Sessions
   and available tools depend on the runtime and the user's access.
 - **Coding agents** take work through web chat or `oo agents ask`.
-- **Compute** lists the Sunport's VMs, creates and removes service VMs, powers
-  any of them and gives service VMs their domains (`oo vm`).
+- The **Servers** page lists the Sunport's VMs, creates and removes service VMs,
+  powers any of them and gives service VMs their domains (`oo vm`).
 - **Environments** are OpenOrange's managed Linux or macOS machines for a task
   (`oo env`), created directly with `environments.create`, within the caps an
   administrator may set. A Sunport can run them in its own Namespace account
@@ -60,7 +60,7 @@ see it.
 | **Connections**, and **Settings** › **Profile** and **Preferences** | **Your settings**, under their name at the bottom of the menu |
 
 Only Full view has the rest: Secrets, API keys, Explore, Megabrain, Models,
-Services, Compute, Security, Requests, Observability, every other page of
+Apps & tools, Servers, Security, Requests, Observability, every other page of
 Settings, and an agent's other tabs and settings. **Full view** at the bottom of
 Simple view's menu opens it, and **Switch to simple view** in the same place goes
 back. Say that before the steps, not after. A trusted context without

@@ -17,8 +17,8 @@ from .errors import CliError
 ANYONE = ["0.0.0.0/0", "::/0"]
 ABOUT = ("A service VM's own firewall rules: which addresses reach which of its ports, beside OpenOrange's own access, "
          "which they can't take away. Outbound traffic doesn't change. A change takes hosts.manage and jobs.create, as "
-         "Compute does, and is confirmed first; it ends once the VM's firewall has the rules. On a free trial a VM opens "
-         "no ports. Rules are numbered as oo vm firewall list shows them.")
+         "on the Servers page, and is confirmed first; it ends once the VM's firewall has the rules. On a free trial a "
+         "VM opens no ports. Rules are numbered as oo vm firewall list shows them.")
 EXAMPLES = ("examples:\n  oo vm firewall list web-1\n  oo vm firewall allow web-1 --port 22 --from 203.0.113.0/24 --description Office\n"
             "  oo vm firewall allow web-1 --port 8000-8100 --from anyone\n"
             "  oo vm firewall allow web-1 --protocol udp --port 51820 --from anyone --description WireGuard\n"
@@ -37,9 +37,9 @@ def add_parser(commands, connection, wait_options) -> None:
         wait_options(command)
         return command
 
-    action("list", "the VM's rules, numbered, from a new read of Compute's machine list; firewallSupported says whether "
-                   "the VM takes them, firewallUnsupportedReason why not, firewallJob is the last change, which may have "
-                   "failed, and firewallApplied says whether the VM has them")
+    action("list", "the VM's rules, numbered, from a new read of the Servers page's machine list; firewallSupported "
+                   "says whether the VM takes them, firewallUnsupportedReason why not, firewallJob is the last change, "
+                   "which may have failed, and firewallApplied says whether the VM has them")
     allow = action("allow", "add a rule that lets addresses reach a port of the VM")
     allow.add_argument("--protocol", choices=("tcp", "udp", "icmp"), default="tcp", help="tcp (the default), udp or icmp")
     allow.add_argument("--port", help="one port, or a range such as 8000-8100; icmp takes none")
@@ -128,7 +128,7 @@ def _service_vm(args, credential) -> dict:
     submitted = jobs.submit(credential, "hosts.compute", {})
     job = jobs.poll(credential, submitted["job"]["id"], args.timeout, args.interval).get("job") or {}
     if job.get("status") != "succeeded":
-        raise CliError("vm_inventory_unavailable", "Compute's machine list couldn't be read now; try again.",
+        raise CliError("vm_inventory_unavailable", "The Servers page's machine list couldn't be read now; try again.",
                        job=job.get("id"))
     for resource in ((job.get("result") or {}).get("inventory") or {}).get("resources") or []:
         if isinstance(resource, dict) and resource.get("kind") == "service" and resource.get("name") == args.name:

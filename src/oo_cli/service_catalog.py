@@ -1,6 +1,6 @@
 """oo services catalog: what each service the Sunport offers is for.
 
-The words are the dashboard's Services catalog's: what a service is, when to
+The words are the dashboard's service catalog's: what a service is, when to
 use it, what you get, what it costs here, how long it takes to set up and who
 may add it, with the command or dashboard page that adds it. Any key reads it,
 an agent's own included. It names nothing added here: oo services list and
@@ -22,7 +22,7 @@ WIDTH = 100
 def add_parser(commands, connection):
     catalog = commands.add_parser("catalog", parents=[connection], help="every service the catalog offers: what it's for and its cost",
                                   description=(
-        "Print every service in the Services catalog, in the dashboard's words: what it is, when to use it, what you "
+        "Print every service in the service catalog, in the dashboard's words: what it is, when to use it, what you "
         "get, what it costs here, how long it takes to set up and who may add it, with the oo command or the "
         "dashboard page that adds it. Any key reads it, an agent's own included. It names nothing added here: "
         "oo services list and oo apps list show those. A cost names prices only for a key that may read billing "
@@ -41,7 +41,7 @@ def read(credential) -> list[dict]:
     except transport.RequestFailure as exc:
         if exc.code == "api_not_found":
             raise CliError("service_catalog_unavailable", "This Sunport has the service catalog after its next update. "
-                                                          "Its Services page lists the services meanwhile.") from None
+                                                          "Its Apps & tools page lists the services meanwhile.") from None
         raise
     services = result.get("services") if isinstance(result, dict) else None
     if not isinstance(services, list):

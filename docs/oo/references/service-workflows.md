@@ -18,7 +18,7 @@ oo services remove SERVICE_ID
 ```
 
 `oo services catalog` shows every service the Sunport offers, in the words
-of its Services catalog: what each is, when to use it, what you get, what it
+of its service catalog: what each is, when to use it, what you get, what it
 costs here, how long setting it up takes and who may add it, with the `oo`
 command or dashboard page that adds it (`--json` for JSON). Any key reads it,
 an agent's own included; prices show only to a key that may read billing
@@ -27,7 +27,7 @@ for. When someone describes a need, suggest the matching service with its
 cost, and add it only if that person may.
 
 `oo services list` shows what agents can use besides models (`services`), the
-services added here from Services › Add a service with their address, agents and
+services added here from Apps & tools › Add a service with their address, agents and
 status (`added`), and what can be added, for which agents (`canAdd`);
 `oo services get ID` shows one of those `services` as its page does, with this
 month's calls by agent. `oo
@@ -91,7 +91,7 @@ key (`user_credential_required`); Clem makes them only as the person who asked.
 If a paired computer has never checked in for grant sync or its last check-in
 is more than five minutes old, `oo machines pair` includes `upgradeLine`. Run
 the line once on the computer as the user who originally installed it. The
-command is also on the computer's **Services › Machines** card. Use the Sunport's
+command is also on the computer's **Apps & tools › Machines** card. Use the Sunport's
 web address in the following commands. On Windows, run the command in a regular PowerShell or
 command prompt.
 
@@ -127,7 +127,7 @@ free: say its price isn't known. The service's own
 `unitListUsd` or `usage`.
 
 An administrator switches the engine with `oo services search-engine
-duckduckgo|brave|exa|youcom`, or with **Switch** on Services › Web search, with
+duckduckgo|brave|exa|youcom`, or with **Switch** in Apps & tools › Web search, with
 `services.write` on `services/webSearch`. DuckDuckGo is free. Brave, Exa and
 You.com (`youcom`) are charged to the team per search. Exa may use search
 queries to train its models by default: say so when someone picks it. Nothing
@@ -165,7 +165,7 @@ A shared browser is one browser on its own machine that agents and chosen
 people use together. People watch it on its screen in the dashboard, and
 browse there in a tab of their own; agents act in it with `oo browser` or the
 MCP tools. An administrator sets one up in
-the dashboard (Services › Shared browser) or with `oo browser create`, and
+the dashboard (Apps & tools › Shared browser) or with `oo browser create`, and
 chooses who may watch it (`browsers.view`) and who may use it
 (`browsers.use`), on `browsers/<id>`.
 
@@ -227,8 +227,8 @@ which site, never typed text or a file's name.
 ### Setting one up
 
 Setting a browser up and removing it need `browsers.manage` on it and
-`hosts.manage`, as Compute does, and `jobs.create` for its jobs; a person does
-it as an administrator. Clem does it with its own key.
+`hosts.manage`, as the Servers page does, and `jobs.create` for its jobs; a
+person does it as an administrator. Clem does it with its own key.
 
 ```sh
 oo browser create "Supplier portals" --size standard-4-8-60
@@ -616,7 +616,7 @@ reaches it.
 
 - **Your own address.** To finish sign-ins by link, you need your own
   dashboard: an OpenClaw 2.0 dashboard, whose address `oo services list` shows.
-  Without one, ask your owner to add it in Services, or Clem with
+  Without one, ask your owner to add it in Apps & tools, or Clem with
   `oo services add AGENT_ID`. Your gateway then has that address as
   `gateway.publicOrigin`, and sign-ins come back to it by themselves. A
   dashboard that also opens other agents can't take them. If a sign-in still

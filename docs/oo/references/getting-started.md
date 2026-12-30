@@ -39,7 +39,7 @@ by this guide, replace `sunport.example` below with that Sunport's HTTPS
 origin. uv installs Python if needed and creates the `oo` command:
 
 ```sh
-uv tool install --python 3.14 https://sunport.example/cli/oo_cli-1.126.84-py3-none-any.whl
+uv tool install --python 3.14 https://sunport.example/cli/oo_cli-1.126.85-py3-none-any.whl
 ```
 
 Use `uv tool update-shell` if `oo` is not on PATH. Read the guide served by that
@@ -435,7 +435,7 @@ your person has one: `oo reply NOTE_ID TEXT`, with the note's `id`, reaches
 whoever sent the note.
 
 A connected agent can ask for a server of its own, a clean Debian VM. An
-administrator approves or declines it in the Sunport's Compute page, or with
+administrator approves or declines it on the Sunport's Servers page, or with
 `oo vm create` and `oo vm decline` (see "VMs and domains"):
 
 ```sh

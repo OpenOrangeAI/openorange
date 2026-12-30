@@ -55,7 +55,7 @@ def add_parsers(groups, connection) -> None:
         "logged. upload sends a file from this computer to a page's file input; it stays on the browser's machine until "
         "that tab closes. "
         "create, plan, vm, install and remove set one up and take it down; creating its VM takes the compute "
-        "permissions, as Create VM in Compute does. "
+        "permissions, as Create VM in Servers does. "
         "access gives an agent access when you manage access, or prints the link where such a person gives it."),
         epilog=(
         "examples:\n"
