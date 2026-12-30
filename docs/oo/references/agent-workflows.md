@@ -2899,9 +2899,23 @@ they disconnect, and a run naming them anywhere else gets nothing. The run names
 its own session, so what holds is that they allow only what they asked for there.
 One ask waits at a time for each connection (`409 approval_waiting`), and a no
 answers `google_approval_denied` with no new ask for 30 minutes. As with anything
-the agent reads, others' messages in a group can steer it. Web chat, where the run is their
+the agent reads, others' messages in a group can steer it. Their own web chat, where the run is their
 task, and their own direct message with Clem, who hands it on as their task, need
-no approval. Shared groups and anonymous runs cannot borrow personal Google access.
+no approval.
+
+In a web chat group that others are or were in, you use a person's connection only
+on their own message there, once they allowed you in that group. The first call
+answers `403 google_approval_required`: tell them to approve it as above, then try
+again once they say they did. Their yes covers all the connection allows and lasts,
+whoever joins, until they end it with `oo approvals end` or disconnect. Everyone in
+the group, and anyone who joins later, sees what you find and each step. Sending,
+inviting, sharing and deleting still ask each time. After a no there,
+`google_approval_denied`: don't ask again for 30 minutes. Anyone else's message,
+work handed on from the group, a turn that another agent's answer starts there, a
+Slack channel, a chat app's group and Clem in any group get
+`404 google_connection_not_found`. Anonymous runs cannot borrow personal Google
+access either.
+
 External agents use only their explicitly granted handle. Reconnection and agent
 key rotation never add Google capabilities; more service access needs new consent.
 `oo connections disconnect ID --yes` ends the selected grant. Google content is

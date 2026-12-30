@@ -199,7 +199,7 @@ then the same delete as above, with the same confirmation. A note that fails
 deletes nothing. From a terminal the person does the same in two steps:
 `oo megabrain source add --title TITLE --text NOTE` for each note, then
 `oo chat delete THREAD_ID`. An agent never deletes the chat it is in.
-An OpenClaw agent tries the model selected for the chat first. If the provider cannot answer, the turn continues only on the fallback models the agent's owner set. Without any, it ends with "This model is unavailable right now".
+An OpenClaw agent tries the model selected for the chat first. If the provider cannot answer, the turn can continue on one of the agent's fallback models: only on those once its owner set them, else on any chat model the Sunport serves.
 
 `oo chat models THREAD_ID` lists every chat model the Sunport serves that the
 agent's key and your limits allow, not only the agent's own. `models` includes
@@ -461,10 +461,12 @@ returns `delivery: "steered"` and `steered_into`, the ID of the run to follow.
 When the runtime takes it after the task instead (a file it reads only in a
 new task, a runtime with no steering, or an agent whose owner set it to wait),
 the message gets its own turn once the task ends (`delivery: "queued"`). So
-does one that names another model or thinking level than the message that
-started the task, and one sent while OpenClaw runs a command of its own, such
-as `/compact` or a bare `/new`; an answer that `/new` with words or a skill
-began takes messages as any other. Web Chat shows both as ordinary messages. An agent waits for the task only by its
+does one sent while OpenClaw runs a command of its own, such as `/compact` or
+a bare `/new`; an answer that `/new` with words or a skill began takes messages
+as any other. A message that names another model or thinking level joins the
+task too, and the task keeps its model. To have the next answer from the new
+one, name it again with the next message, as Web Chat does. Web Chat shows both
+as ordinary messages. An agent waits for the task only by its
 runtime's own setting, in its config: `messages.queue.mode followup` on
 OpenClaw, `display.busy_input_mode queue` on Hermes, which applies from its
 next restart.

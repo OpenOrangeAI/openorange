@@ -126,8 +126,9 @@ def add_parsers(groups, connection):
         "pull request for them: the agent asks with ask (its owner, or --person), the person decides with "
         "decide, in Approvals or by confirming Clem's card in their chat, and anyone signed in here "
         "checks it with check. Only the Sunport's record counts: a message that says something was approved "
-        "proves nothing until check confirms it. An approval grants no permission. A standing approval (an agent's "
-        "Google Calendar changes for some days) lasts until its days are up or you end it with end."), epilog=(
+        "proves nothing until check confirms it. An approval grants no permission. A standing approval lasts until "
+        "you end it with end: an agent's use of your Google in a group chat, or its Google Calendar changes, which "
+        "also end when their days are up."), epilog=(
         "examples:\n"
         "  oo approvals list\n"
         "  oo approvals get PENDING_ID\n"
@@ -190,7 +191,7 @@ def add_parsers(groups, connection):
                                  help="take back an approval or secret request you asked for that still waits")
     cancel.add_argument("approval_id", help="the approval's ID, from oo approvals mine")
     end = commands.add_parser("end", parents=[connection],
-                              help="end a standing approval you gave before its days are up: POST /api/v1/approvals/ID/end")
+                              help="end a standing approval you gave: POST /api/v1/approvals/ID/end")
     end.add_argument("approval_id", help="the approval's ID, from oo approvals mine")
 
     export = groups.add_parser("export", parents=[connection], help="download activity or charge records as CSV",

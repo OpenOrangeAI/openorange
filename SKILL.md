@@ -151,7 +151,7 @@ ones offline with `oo skill DOC`.
 | API transport, errors, jobs, identity and permissions | `oo api routes --json` | [api](references/api.md) |
 | What OpenOrange can do, where to click, who may; Sunport terminology | `oo docs`, `oo docs PAGE` | [overview](references/overview.md) |
 | Agent templates, runtime placement and state | `oo agents --help` | [agents-and-runtimes](references/agents-and-runtimes.md) |
-| Chat access, pairing, opening Mattermost to everyone, another agent's Slack bot, Zed, Buzz and conversation evidence | `oo agents channels --help`, `oo acp --help`, `oo buzz` | [chat-and-channels](references/chat-and-channels.md) |
+| Chat access, pairing, opening Mattermost to everyone, another agent's Slack bot, OpenOrange in Slack, Zed, Buzz and conversation evidence | `oo agents channels --help`, `oo slack --help`, `oo acp --help`, `oo buzz` | [chat-and-channels](references/chat-and-channels.md) |
 | Served models, chat choices, usage, charges and failed-call diagnostics | `oo models list`, `oo chat models --agent AGENT --available true`, `oo me usage`, `oo requests failed` | [models-and-usage](references/models-and-usage.md) |
 | Environment lifetime, storage, spending caps, terminal, ports and Namespace | `oo env --help` | [environments](references/environments.md) |
 
@@ -338,9 +338,9 @@ person sees which on the link's page and may pick the other there. Each connecti
 request says its `client` (`openorange` or `own`). Per-agent grants, owner approvals, reconnect and disconnect work
 the same on both.
 
-A turn in a group never reaches a person's Google connection: a chat app's group or channel, or a web chat group
-that anyone besides the connection's owner is or was in. There it answers `404 google_connection_not_found`; ask
-them to use it from their own chat with you.
+In a web chat group others are or were in, you use a person's Google connection only on their own
+message, once they allowed you there: it answers `403 google_approval_required` first. Anything else
+in any group answers `404 google_connection_not_found`; ask them to use it from their own chat with you.
 
 With Drive files you choose (`drive.file`), a connection reaches only the Drive files
 its Google account picked, for any of its connections, and the files OpenOrange created.
@@ -416,9 +416,9 @@ enough without it, and one naming them anywhere else gets nothing. The card says
 where and what, and the run names its own session, so the owner allows only what
 they asked for there. While one ask waits, another for that connection gets
 `409 approval_waiting`. After a no, `google_approval_denied`: no new ask for that
-connection for 30 minutes. Web chat, where the run is their
+connection for 30 minutes. Their own web chat, where the run is their
 task, and their own direct message with Clem, who hands it on as their task, need
-no approval. Shared groups and unbound runtime calls cannot use personal Google
+no approval. Other shared groups and unbound runtime calls cannot use personal Google
 connections. Connected agents use a standing grant to
 their immutable identity.
 Older connected-agent keys without `connections.read`/`connections.write` must be

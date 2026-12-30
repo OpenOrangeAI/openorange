@@ -132,7 +132,8 @@ AGENT slack BOT_USER_ID on`). Its own posts there then start turns as that
 bot, which only read and run no owner commands; anything else a bot or an app
 posts is refused, as before.
 
-Each Sunport's bots are its own: their messages never pass through OpenOrange.
+Each Sunport's bots are its own: their messages never pass through OpenOrange
+(those of OpenOrange's own Slack app do: OpenOrange in Slack, below).
 Wherever a bot is connected, the dashboard guides making it. **Create the Slack
 app** opens Slack's Create dialog with the app filled in, named after the bot
 (Clem, or the agent), with Socket Mode, the scopes and events for direct
@@ -255,6 +256,29 @@ A message without an `@name`, and one to `@Clem`, are Clem's as before.
   must start with Clem's handle (`@clem_bot @Research …`). A Telegram group's
   anonymous administrator names no one, so theirs stays Clem's. Other apps'
   groups and LINE groups stay Clem's.
+
+## OpenOrange in Slack
+
+One Slack app of OpenOrange's reaches the agents on a Sunport, beside the bots
+agents have of their own. Its messages and answers pass through OpenOrange's
+servers. Linking and adding take a person's own sign-in: an agent can't do either,
+and tells the person what to run.
+
+- An administrator adds it: `oo slack install` opens the page in their browser,
+  where Slack asks them to allow it. `oo slack status` lists the Slack workspaces.
+- Each person links their own account: `oo slack link` prints a code, which they
+  send to OpenOrange in Slack themselves. What they write there then goes to
+  their agents as them. `@Research …` or `/openorange use Research` switches.
+- An administrator adds an agent to a channel: `oo slack channel-code AGENT`,
+  invite OpenOrange there, then write `@OpenOrange` and the code. People with a
+  linked account and access to the agent ask it with `@OpenOrange …`, each at their
+  own level, and the whole channel sees the answer. For whoever may do more than
+  chat, the agent's turn there is read-only, which most coding agents refuse.
+  With Clem and a Hermes agent it is read-only for everybody.
+- `oo slack channels` lists the channels with their agents, and
+  `oo slack channel-remove NAME` ends one. `oo slack unlink` ends a person's own
+  link, and `oo slack remove NAME` takes OpenOrange out of a Slack workspace.
+- Text only. A file the agent makes comes as a link to the chat in OpenOrange.
 
 ## Zed, Buzz and other ACP apps
 

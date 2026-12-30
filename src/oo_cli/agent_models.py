@@ -43,8 +43,8 @@ OTHER_MODELS = ("An agent the Sunport runs reaches every model the Sunport serve
 # changes the rest, and what it can do now.
 CHANGE_REFUSED = ("An agent may move one of its own roles off a model that is failing for it: a role whose model failed "
                   "on its own key in the last hour (rate-limited, timed out, or its provider down) onto a model the "
-                  "Sunport serves that isn't failing, its fallbacks only by dropping the one its primary moves onto, and "
-                  "nothing else. "
+                  "Sunport serves that isn't failing, its fallbacks only by dropping the one its primary moves onto, never "
+                  "the last one, and nothing else. "
                   "Any other change of an agent's models takes models.write on it, which administrators hold, and "
                   "people given Manage or Full access on the agent; they change it under Agents › the agent › Edit models, "
                   "or with oo agents models AGENT. " + OTHER_MODELS)

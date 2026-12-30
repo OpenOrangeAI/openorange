@@ -14,8 +14,7 @@ OWN = "/profile/slack"
 
 
 def add_parsers(groups, connection) -> None:
-    # No help line: oo doesn't name it, nor do the docs, until the app is offered to customers.
-    parser = groups.add_parser("slack", parents=[connection], description=(
+    parser = groups.add_parser("slack", parents=[connection], help="talk to your agents in Slack", description=(
         "Talk to your agents in Slack: link your Slack account to you. Sunport administrators add OpenOrange to a Slack "
         "workspace or an agent to a channel there, see where they are, and remove them. An agent's own Slack bot is "
         "separate: see oo agents channels."), epilog=(
