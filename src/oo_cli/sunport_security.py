@@ -30,7 +30,7 @@ def add_parser(commands, connection) -> None:
         "Import only a summary. A complete, clean recheck must precede resolution.",
         epilog="examples:\n  oo sunport security\n  oo sunport security --import-summary receipt.json\n"
                "  oo sunport security --check manual/sunport/recovery\n"
-               "  oo sunport security --run strix/app/access --target https://app.example --target ./repo --permission-confirmed\n"
+               "  oo sunport security --run strix/app/access --target https://app.example --internet --permission-confirmed\n"
                "  oo sunport security --fix RUN_ID")
     choices = parser.add_mutually_exclusive_group()
     choices.add_argument("--import-summary", metavar="FILE", help="a JSON summary file, or - for stdin")
@@ -39,7 +39,9 @@ def add_parser(commands, connection) -> None:
     for action, label in (("claim", "take ownership"), ("release", "give up ownership"),
                           ("resolve", "confirm a clean recheck and close")):
         choices.add_argument("--" + action, nargs=2, metavar=("SOURCE/COMPONENT/CONTROL", "REVISION"), help=label)
-    choices.add_argument("--run", metavar="SOURCE/COMPONENT/CONTROL", help="run a scanner against one or more targets (garak tests the chosen model and needs none)")
+    choices.add_argument("--run", metavar="SOURCE/COMPONENT/CONTROL",
+                         help="run a scanner: strix, artex and pentagi check several targets in one scan, the others one; "
+                              "garak tests the chosen model and takes none")
     choices.add_argument("--fix", metavar="RUN_ID", help="hand a finding from a scan to an agent")
     parser.add_argument("--target", action="append", metavar="TARGET", help="URL, host, CIDR or local path; repeatable")
     parser.add_argument("--permission-confirmed", action="store_true",

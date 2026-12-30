@@ -32,13 +32,18 @@ oo sunport security --check manual/sunport/recovery
 Run a pinned tool against the Sunport's targets, then hand a finding to an agent:
 
 ```sh
-oo sunport security --run strix/app/access --target https://app.example --target ./repo --permission-confirmed
+oo sunport security --run strix/app/access --target https://app.example --internet --permission-confirmed
 oo sunport security --fix RUN_ID --finding FINDING_ID
 ```
 
 `--permission-confirmed` says that the person owns every target or is allowed to test it. An agent names the targets, asks
 the person, and adds it only on their yes. It never confirms for them, and a yes for one target isn't one for another.
 Without it nothing starts (`security_permission_not_confirmed`). `--fix` needs a scan that was confirmed this way.
+
+`strix`, `artex` and `pentagi` check every target in one scan. The others check one, so start one scan for each: with more,
+nothing starts (`security_one_target`). `garak` tests the chosen model and takes none (`security_no_targets`). Only
+`codeql`, `osv-scanner`, `trivy`, `gitleaks` and `openhack` read a folder: the tools that test what is running refuse one
+(`security_folder_unsupported`).
 
 A scan reaches its targets and the model alone. `--internet` opens the rest of the internet for it: `trivy` and `osv-scanner`
 look up known vulnerabilities online and refuse without it (`security_internet_needed`). So do `strix`, `shannon`,
