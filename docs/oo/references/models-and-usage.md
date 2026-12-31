@@ -544,10 +544,12 @@ If `media.models` lists Gemini Omni 1.2 Flash, choose it with
 `oo agents models <agent-id> video=gemini/gemini-omni-1.2-flash`. To switch
 an agent that still uses Omni 1.1, select 1.2 explicitly.
 
-Omni 1.2 makes a video with audio from a text prompt. The requested length
-(3 to 10 seconds, 3 by default) is a timing cue. The clip can run longer.
-You pay for the seconds it makes at the rate on **Models** and in
-`oo models usage`. A failed video costs nothing.
+Omni 1.2 makes a video with audio: from a text prompt in 720p or 1080p, or from
+one still image as its first frame in 720p, landscape or portrait as the image
+is. An agent can ask for 3, 4, 5, 6, 8, 10, 12 or 15 seconds, and the clip is
+exactly that long; without a length it is 3. You pay for the seconds it makes at
+the rate on **Models** and in `oo models usage`; a second of 1080p has its own,
+higher rate. A failed video costs nothing.
 
 To see the image, video and music models the Sunport serves now:
 
@@ -568,7 +570,7 @@ video's first frame: an image is refused if the model takes none. With no length
 asked for, a model makes its shortest video, except Wan 3.0, which makes 5
 seconds. Another length becomes the nearest the model makes.
 
-A video is 720p unless its size asks for 1080p, `1920x1080` or `1080x1920`,
+A video is 720p unless its size is nearer to 1080p, `1920x1080` or `1080x1920`,
 which costs more a second. An animated image is 720p. A model that makes no 720p
 has its own default size, and animates an image at the smallest resolution it
 makes. Seedance and Wan videos have sound; LongCat's are silent, and one can run
@@ -621,8 +623,13 @@ without a voice. The answer is an MP3 file, made by AI.
 | ElevenLabs Music 2.5 (`elevenlabs/music_v2_5`) | songs | needed, 3 to 300 |
 | ElevenLabs Sound Effects 3 (`elevenlabs/eleven_text_to_sound_v3`) | sound effects | needed, 0.5 to 30; takes no `lyrics` or `instrumental` |
 
-For a song shorter than 45 seconds, use `elevenlabs/music_v2_5`. A Lyria song
-costs the same at any length; an ElevenLabs one costs the seconds asked for.
+The list can have more, such as Lyria 3 Pro, MiniMax Music and Sonilo Sound
+Effects. For a song, `seconds` is a wish there too, and MiniMax Music 2.0 needs
+`lyrics`. A sound effect needs `seconds`, in whole ones.
+
+For a song shorter than 45 seconds, use `elevenlabs/music_v2_5`. A Lyria or
+MiniMax song costs the same at any length; an ElevenLabs one costs the seconds
+asked for, as every sound effect does.
 A song can take several minutes, so let the client wait six. Each request
 makes and charges one song: it is never tried again or passed to another
 model by itself.
