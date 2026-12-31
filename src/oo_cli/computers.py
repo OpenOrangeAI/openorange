@@ -120,6 +120,10 @@ def add_parsers(groups, connection) -> None:
     send.add_argument("engine", metavar="AGENT", choices=ENGINES, help="the agent: " + ", ".join(ENGINES))
     send.add_argument("chat", metavar="CHAT_ID", help="the chat's id in oo computers chats")
     send.add_argument("message", metavar="MESSAGE", help="what to say")
+    send.add_argument("--restore-to", metavar="MESSAGE_ID", help="first take the chat back to this message (its id in oo "
+                      "computers chats --chat): after an agent's answer, or to before a message of yours. The agent goes on in a "
+                      "copy of its session, the run's nativeSessionId, and the chat as it was is archived. Claude Code, Codex, "
+                      "OpenCode and Pi do; the computer's files stay as they are")
     send.add_argument("--model", help="one of the agent's models there, by its id")
     send.add_argument("--mode", metavar="MODE", help="one of the agent's own permission modes for this message, by its id, "
                       "such as Claude Code's acceptEdits or Codex's read-only")
@@ -210,10 +214,13 @@ def _work(args, credential) -> int:
                                  token=credential.token)
     if args.computers_command == "send":
         # The runner goes on in the chat's conversation: the one OpenOrange began, or the session itself.
-        chat = json.loads(transport.run_buffered(ask("GET", "sessions/messages?" + urlencode({"id": args.chat}))))
+        session = args.chat
+        if args.restore_to:
+            session = json.loads(transport.run_buffered(ask("POST", "sessions/restore", {"id": session, "message": args.restore_to})))["id"]
+        chat = json.loads(transport.run_buffered(ask("GET", "sessions/messages?" + urlencode({"id": session}))))
         return transport.run_request(ask("POST", "runs", {
-            "id": str(uuid.uuid4()), "sessionId": chat.get("sessionId") or args.chat, "authority": secrets.token_hex(32),
-            "content": args.message, "nativeSessionId": args.chat,
+            "id": str(uuid.uuid4()), "sessionId": chat.get("sessionId") or session, "authority": secrets.token_hex(32),
+            "content": args.message, "nativeSessionId": session,
             **({"model": args.model} if args.model else {}), **({"chatMode": args.mode} if args.mode else {})}))
     if args.computers_command in STATUSES:
         return transport.run_request(ask("POST", "sessions/status", {"id": args.chat, "status": STATUSES[args.computers_command]}))

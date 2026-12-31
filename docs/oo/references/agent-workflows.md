@@ -3093,6 +3093,7 @@ oo computers set COMPUTER_ID --share-chats on
 oo computers chats COMPUTER_ID claude-code --working
 oo computers chats COMPUTER_ID claude-code --chat CHAT_ID
 oo computers send COMPUTER_ID claude-code CHAT_ID 'Also run the linter'
+oo computers send COMPUTER_ID claude-code CHAT_ID 'In euros' --restore-to MESSAGE_ID
 oo computers stop COMPUTER_ID claude-code CHAT_ID
 oo computers pin COMPUTER_ID claude-code CHAT_ID
 oo computers unpin COMPUTER_ID claude-code CHAT_ID
@@ -3107,7 +3108,13 @@ oo computers delete COMPUTER_ID claude-code CHAT_ID
   answer is when you last wrote in each of the latest 100, by its id, in
   OpenOrange or in Terminal. `send` goes on
   in that chat there, in Terminal where it is open there; a chat at work
-  answers `session_busy`, and `stop` ends its turn. `--mode` takes one of the
+  answers `session_busy`, and `stop` ends its turn. `--restore-to` takes the
+  chat back to an earlier message first, by its id in `chats --chat`: after an
+  agent's answer, or to before a message of yours. Claude Code, Codex, OpenCode
+  and Pi go on in a copy of their session, the run's `nativeSessionId`, and the
+  chat as it was is archived; the others answer `restore_unavailable`, and a
+  message with nothing before or after it `native_message_not_found`. Files on
+  the computer stay as they are. `--mode` takes one of the
   agent's own permission modes by its id (Claude Code's `acceptEdits`, Codex's
   `read-only`), as `GET …/models` lists them in `computer.chat_modes`; one the
   agent doesn't have ends the run with `chat_mode_unavailable`. Refusals:
