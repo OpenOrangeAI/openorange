@@ -74,7 +74,7 @@ def add_parsers(commands, connection, wait_options) -> None:
     job("inventory", "Refresh and print the Servers page's machine list: every VM with its status, provider, size and "
                      "addresses, displayName for one people named here, and the catalog of providers and sizes to plan "
                      "from.")
-    plan = job("plan", "Plan a new service VM, as New VM in Servers does. The finished job is the plan, with its price; "
+    plan = job("plan", "Plan a new service VM, as New server in Servers does. The finished job is the plan, with its price; "
                        "oo vm create JOB_ID creates the VM from it within 24 hours.")
     plan.add_argument("name", help="the VM's name: lowercase letters, digits and single dashes, from a letter")
     plan.add_argument("--purpose", required=True, help="what it is for, in one line")
@@ -665,7 +665,7 @@ def grow_disk_change(args) -> str:
 
 
 def plan_params(args) -> dict:
-    """A plan request as New VM sends it; Sunport and Clem access stay the API's defaults unless --owner-only."""
+    """A plan request as New server sends it; Sunport and Clem access stay the API's defaults unless --owner-only."""
     provider = args.provider or CAPACITY
     if (args.node or args.no_public_ip) and provider != CAPACITY:
         raise CliError("invalid_vm_request", "--node and --no-public-ip are for OpenOrange capacity.")

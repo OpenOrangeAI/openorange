@@ -777,9 +777,9 @@ new agent's VM can take, cheapest first, are `oo agents capacity`'s `offers`
 day, so quote when it was read, `oo agents capacity`'s `result.observedAt` (UTC)
 or the time `server_size_unavailable` gives, and read again before you say a
 size or region is unavailable. `oo vm plan NAME` plans a service
-VM as New VM does, on OpenOrange capacity unless `--provider` names another
+VM as New server in Servers does, on OpenOrange capacity unless `--provider` names another
 provider `oo vm inventory` lists, with `--region`.
-New VM's defaults apply: a public IP, and Sunport access with root for Clem.
+New server's defaults apply: a public IP, and Sunport access with root for Clem.
 `--ssh-key` is optional: omitted, the server supplies a no-login key; an explicit key keeps its owner login.
 `--owner-only` plans one without Sunport or Clem access, as a provider
 without Sunport access needs; `--no-public-ip` keeps an OpenOrange capacity VM
