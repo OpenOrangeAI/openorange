@@ -139,7 +139,7 @@ is confirmed its `failure` is `machine_ending`, and it may still cost money.
 
 | Code | What it means |
 | --- | --- |
-| `managed_unavailable` | your team can't rent GPU machines; `reason` is `trial` on a free trial and `postpaid` when it pays by invoice |
+| `managed_unavailable` | your team can't rent GPU machines now; `message` says what to do, and `reason` is `trial` on a free trial and `postpaid` when it pays by invoice |
 | `gpu_unavailable` | no machine like this is free: try another card or country, or later |
 | `price_required` | `--yes` came without `--price`: give the hourly price the person accepted |
 | `gpu_price_changed` | it costs more an hour now than the price accepted |

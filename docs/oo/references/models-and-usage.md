@@ -512,8 +512,8 @@ Besides a model test's refusals, it is refused with `switch_test_same_runtime`
 
 ### Image and video models
 
-Agents make images and videos with the Sunport's default models: the shared
-list's, as far as the Sunport serves them. `media` in the configuration says
+Agents make images and videos with the Sunport's default models, as far as the
+Sunport serves them. `media` in the configuration says
 what the agent uses now (`current`), the kinds it may have models of its own for
 (`roles`), each kind's served models (`models`), the Sunport's defaults
 (`defaults`) and the kinds a person chose (`chosen`).
@@ -528,8 +528,8 @@ oo agents models <agent-id> image=default
 models; `image.fallbacks=A,B` names them instead. `video=MODEL` sets its one
 video model: a video is charged once it starts, so an agent never tries a
 second one. `KIND=default` puts the agent back on the Sunport's defaults,
-which then follow the shared list. Name only models from `media.models`: an
-image or video model the Sunport doesn't serve is refused with
+which can change as better models come. Name only models from `media.models`:
+an image or video model the Sunport doesn't serve is refused with
 `media_model_not_served`. An agent limited to some models (above) uses only
 the image and video models in its list. A choice stays through updates and
 refreshes.
@@ -589,6 +589,15 @@ An agent on a VM, and Clem, have their own image and video models. Agents on
 Clem's gateway use Clem's, so a change there is a change to Clem's
 (`oo agents models self`); asking for theirs is refused with
 `model_media_unsupported`. Hermes agents make images, not videos.
+
+### Speech
+
+A model whose `mode` is `audio_speech` reads a text aloud on `POST
+/v1/audio/speech`. Each model has voices and formats of its own, and refuses
+another voice or format with 400, uncharged. Most answer in MP3. Some make WAV
+and no MP3: ask those for `"response_format": "wav"`.
+
+**API** › **Examples** has the request in curl, Python and JavaScript.
 
 ### Music and sound effects
 
