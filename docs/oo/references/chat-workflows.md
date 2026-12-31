@@ -199,7 +199,7 @@ then the same delete as above, with the same confirmation. A note that fails
 deletes nothing. From a terminal the person does the same in two steps:
 `oo megabrain source add --title TITLE --text NOTE` for each note, then
 `oo chat delete THREAD_ID`. An agent never deletes the chat it is in.
-An OpenClaw agent tries the model selected for the chat first. If the provider cannot answer, the turn can continue on one of the agent's fallback models: only on those once its owner set them, else on any chat model the Sunport serves.
+An OpenClaw agent tries the model selected for the chat first. If the provider cannot answer, the turn continues only on the fallback models the agent's owner set. Without any, it ends with "This model is unavailable right now".
 
 `oo chat models THREAD_ID` lists every chat model the Sunport serves that the
 agent's key and your limits allow, not only the agent's own. `models` includes
