@@ -140,7 +140,9 @@ app** opens Slack's Create dialog with the app filled in, named after the bot
 messages and channels, and the Messages tab; the person installs it, copies its
 bot token, generates an app-level token with `connections:write` and pastes
 both. `oo clem bots slack-app` and `oo agents channels slack-app AGENT` print
-the same link. **Open
+the same link. Where OpenOrange's own Slack app is offered, choosing Slack
+in the dashboard shows it first, with **Add to Slack** for an administrator or
+**Link my Slack** once it's added; the bot's own app is under **Or give NAME its own Slack app**. **Open
 BotFather** makes a Telegram bot. **Open the Developer Portal** makes a Discord
 one: under **Bot**, turn on Message Content Intent, then
 reset the token and copy it. Once it's connected, the agent's page has **Add

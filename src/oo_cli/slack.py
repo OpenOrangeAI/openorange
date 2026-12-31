@@ -42,7 +42,7 @@ def add_parsers(groups, connection) -> None:
     commands.add_parser("install", parents=[connection], help="add OpenOrange to a Slack workspace, in your browser",
                         description=(
         "Open the page of your Sunport's dashboard where you add OpenOrange to a Slack workspace, and print its address. "
-        "Slack asks you to allow it there, so start and finish it in the same browser."))
+        "Slack asks you to allow it there."))
     remove = commands.add_parser("remove", parents=[connection], help="remove OpenOrange from a Slack workspace", description=(
         "Remove OpenOrange from a Slack workspace. Only an administrator can, with their own sign-in."))
     remove.add_argument("workspace", metavar="NAME", help="the Slack workspace's name or ID, as oo slack status shows it")
