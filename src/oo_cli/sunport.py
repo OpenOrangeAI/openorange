@@ -423,6 +423,13 @@ def add_parsers(groups, connection):
             command.add_argument("--thinking", choices=("off", "minimal", "low", "medium", "high", "xhigh", "max"),
                                  help="how hard the model thinks, one of its thinking_levels from oo chat models; "
                                       "goes with --model, and the conversation keeps it")
+            command.add_argument("--restore-to", metavar="MESSAGE_ID",
+                                 help="take the conversation back to this message, by its ID from oo chat get, and go on from "
+                                      "there with this one: after an agent's answer, or in place of a message of your own. "
+                                      "What came after it moves to an archived conversation of its own, which the "
+                                      "conversation's chat_restored event names, and the agent forgets it. What the agent "
+                                      "changed, sent or ran stays as it is. For a conversation whose oo chat get says "
+                                      "can_restore, while its agent isn't working")
             command.add_argument("--idempotency-key", help="reuse the same key when reconciling an uncertain submission "
                                  "(a new one each send by default)")
         if name == "abort":
@@ -715,6 +722,7 @@ def _run(args, credential):
                     **({"metadata": metadata} if metadata else {}),
                     **({"model_alias": args.model} if args.model else {}),
                     **({"thinking_level": args.thinking} if args.thinking else {}),
+                    **({"restore_to_message_id": args.restore_to} if args.restore_to else {}),
                     "idempotency_key": args.idempotency_key or str(uuid4())}, "idempotent": True}
             elif command == "abort":
                 method, path, options = "POST", path + "/abort", {

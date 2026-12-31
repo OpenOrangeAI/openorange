@@ -83,6 +83,19 @@ again. `oo chat get` shows what a chat was forked from (`forked_from`) and its
 own forks (`forks`). What the chat was waiting on, such as an approval or a
 question, stays there.
 
+`oo chat send THREAD_ID --restore-to MESSAGE_ID --message TEXT` takes a chat back
+to an earlier message and goes on from there with the new one, in the same chat.
+Given an agent's answer, the new message follows it; given a message of your own,
+the new one takes its place. What came after moves, with its steps, to an archived
+chat of its own, and the agent forgets it. The chat's `chat_restored` event names
+that chat (`payload.restored.set_aside_thread_id`), and `oo chat fork` goes on from
+it. Files the agent changed since, and what it sent or ran, stay as they are, and
+the agent is told so. It works in a chat whose `oo chat get` says `can_restore`:
+your own chat with one agent, not a group, a chat app's conversation or a connected
+agent's. It is refused while the agent works (`chat_still_working`), while something
+is scheduled in the chat (`chat_has_schedule`) and when nothing comes after the
+message (`nothing_to_restore`).
+
 When `oo chat models THREAD_ID` reports `new_chat_needed`, use `--continue-from`
 to carry recent text from your private chat with the same agent. Send the next
 message to the new conversation with `oo chat send NEW_THREAD_ID --model MODEL`.
