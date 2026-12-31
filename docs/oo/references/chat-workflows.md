@@ -66,8 +66,10 @@ reply. Use the returned thread and run IDs with
 `oo chat get THREAD_ID` also reads the event after it arrives. The event status
 is `complete` when the image was delivered or `refused` with
 `payload.failureKind: "budget_exceeded"` when an image model hit a spending
-limit and no image was delivered. `payload.budgetRefusals` lists the refused
-models, including when a fallback delivers the image. Match the originating
+limit and no image was delivered, or `"picture_refused"` when the model's
+safety filter turned the picture down: describe it differently, use another
+picture or another model. `payload.budgetRefusals` lists the models that hit a
+limit, including when a fallback delivers the image. Match the originating
 turn using `payload.openorangeRunId`. The event's `runId` identifies the image task.
 The MCP `get_result` tool also returns settled image results in
 `delivery_outcomes`.

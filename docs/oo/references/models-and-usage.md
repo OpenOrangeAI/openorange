@@ -558,6 +558,8 @@ To see the image, video and music models the Sunport serves now:
 - Clem and OpenClaw agents list them in a chat, with the lengths each video and
   song can have: ask which ones they can use (`action=list` of `image_generate`,
   `video_generate` or `music_generate`). They name one as `openorange/MODEL`.
+  An image model listed with `modes=generate` only makes new pictures: use
+  another to change one.
   A new model is there for Clem and the
   agents on Clem's gateway as soon as the Sunport serves it, for an agent on a VM
   from its next update.
