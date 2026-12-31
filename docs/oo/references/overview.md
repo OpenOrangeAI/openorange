@@ -30,8 +30,8 @@ helper, not the identity of every assistant.
   OpenOrange expects (Managed by OpenOrange), what it shares with OpenOrange,
   how long request text is kept, and whether members sign in with their
   OpenOrange account.
-- **Feedback** sends the OpenOrange team a problem report, an idea or a
-  question, from the dashboard's **?** menu or with `oo feedback`, and shows
+- **Feedback** sends the OpenOrange team a problem report, an idea, a
+  question or praise, from the dashboard's **?** menu or with `oo feedback`, and shows
   the team's replies and, on a person's own reports, how the team read them.
 
 Read [the API and oo](api.md) for identity, permissions and jobs, and

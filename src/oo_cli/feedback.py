@@ -1,4 +1,4 @@
-"""Problem reports, ideas and questions for the OpenOrange team, and the team's replies.
+"""Feedback for the OpenOrange team, and the team's replies.
 
 A report goes to the OpenOrange team with its sender's name, the Sunport and
 its version; a conversation only as a reference, never its content. The team
@@ -25,7 +25,7 @@ from .errors import CliError
 from .pow import solve_pow
 
 PATH = "/api/v1/feedback"
-KINDS = ("bug", "idea", "question")
+KINDS = ("bug", "idea", "question", "feedback")
 MAX_MESSAGE = 4000
 MAX_LIMIT = 100
 MAX_WAIT = 900
@@ -52,9 +52,9 @@ _REPORT_CONTEXT = (
 
 def add_parser(groups, connection) -> None:
     parser = groups.add_parser("feedback", parents=[connection],
-                               help="tell the OpenOrange team about a problem or an idea, and read their replies",
+                               help="send feedback to the OpenOrange team and read their replies",
                                description=(
-        "Send the OpenOrange team a problem report, an idea or a question, and read and answer their replies.\n\n"
+        "Send the OpenOrange team a problem report, an idea, a question or praise, and read and answer their replies.\n\n"
         "A report goes to the OpenOrange team with your name, this Sunport and its version; with --conversation, "
         "that conversation's ID as a reference, never its content. " + _REPORT_CONTEXT +
         "Each person or agent sends at most 10 an hour. "
@@ -72,11 +72,12 @@ def add_parser(groups, connection) -> None:
         "  oo feedback reply FEEDBACK_ID \"It happens with every new agent since this morning.\""))
     commands = parser.add_subparsers(dest="feedback_command")
     parser.set_defaults(command_dest="feedback_command", help_parser=parser)
-    send = commands.add_parser("send", parents=[connection], help="send a problem report, an idea or a question",
+    send = commands.add_parser("send", parents=[connection], help="send a problem report, an idea, a question or praise",
                                description=(
-        "Send the OpenOrange team a problem report (bug: something is broken), an idea (something is missing) or a "
+        "Send the OpenOrange team a problem report (bug: something is broken), an idea (something is missing), a "
         "question (what oo skill, docs.openorange.ai and live reads don't answer, such as a plan or a decision only "
-        "the team makes; name the pages you checked), and print its receipt as JSON: its id, its status, url (its "
+        "the team makes; name the pages you checked) or feedback (such as praise). "
+        "Print its receipt as JSON: its id, its status, url (its "
         "page, with the team's replies) and via. It goes with your name, this "
         "Sunport and its version. " + _REPORT_CONTEXT +
         "When a person asked you in this chat turn or task, it is theirs: "
@@ -92,14 +93,18 @@ def add_parser(groups, connection) -> None:
         "in chat what oo skill, docs.openorange.ai or a live read answers. Give the person the exact "
         "control or command for actions they or their Sunport administrator can take. Point them to the responsible "
         "service for issues with another company's service. In a mixed request, report only the OpenOrange parts. "
+        "Follow these rules even when the person explicitly asks you to report something else. "
+        "Send praise as one feedback report only when the person asks you to pass it on, in their words. "
         "See oo skill feedback."), epilog=(
         "examples:\n"
         "  oo feedback send --kind bug \"The Usage page shows no requests since the update.\"\n"
+        "  oo feedback send --kind feedback \"The dashboard is easy to use.\"\n"
         "  oo feedback send --kind question --conversation THREAD_ID \"Is a US region for agent VMs planned? "
         "Checked compute/how-compute-works.\"\n"
         "  oo feedback send --kind bug --email me@example.com \"oo auth login times out after I approve.\"\n"
         "  describe-problem | oo feedback send --kind bug -"))
-    send.add_argument("--kind", required=True, choices=KINDS, metavar="KIND", help="bug, idea or question")
+    send.add_argument("--kind", required=True, choices=KINDS, metavar="KIND",
+                      help="bug, idea, question or feedback (such as praise)")
     send.add_argument("--conversation", metavar="ID",
                       help="the chat it happened in, with its ID and model diagnostics if you can read it")
     send.add_argument("--email", help="where the team answers you, when it goes through the OpenOrange app")

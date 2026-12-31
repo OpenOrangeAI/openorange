@@ -1191,7 +1191,10 @@ that reason in `ended`; it does not mean your decision was recorded.
   approval is the person's own decision; act on it without asking them again.
 - A skill an agent asks to save says what it is for, who asked and what a yes
   changes. While it waits, `skill_text` in `oo approvals mine` is its full
-  text: read it before you approve.
+  text: read it before you approve. The agent's owner is asked first. Others who
+  may change the agent are asked after 24 hours without an answer, or right away
+  when the agent has no owner who can answer. They then have 24 hours, and the
+  owner can still answer too. One change to a skill waits at a time.
 - An approval grants no permission. Every command still needs its own grants.
 - `oo approvals cancel ID` takes back one you asked for that still waits.
 - Approvals take a Sunport on OpenOrange v1.3.71 or later, and cancel v1.3.72;

@@ -4,10 +4,12 @@ Read `oo feedback send --help` before using unfamiliar options.
 
 Send the team only problems and missing features in OpenOrange, and questions
 that `oo skill`, docs.openorange.ai and live reads don't answer, even when a
-person explicitly asks you to report something. Answer the rest in chat and
-name the page. Decide where each item belongs before sending a report or
-replying to one. In a mixed request, answer local and third-party items in
-chat and file a separate report for each OpenOrange problem or missing feature.
+person explicitly asks you to report something else. Pass on praise as one
+`feedback` report in the person's own words when they ask you to pass it on.
+Answer other requests in chat and name the page. Decide where each item
+belongs before sending a report or replying to one. In a mixed request,
+answer local and third-party items in chat and file a separate report for
+each OpenOrange problem or missing feature.
 Two requested integrations get two reports even when they belong to the same
 OpenOrange feature.
 
@@ -31,14 +33,16 @@ outcomes only):
 ```sh
 oo feedback send --kind bug "Creating an agent fails with host_provider_unavailable."
 oo feedback send --kind idea "Let two agents share one Telegram bot."
+oo feedback send --kind feedback "The dashboard is easy to use."
 oo feedback list
 oo feedback show FEEDBACK_ID --wait 300
 oo feedback reply FEEDBACK_ID "It happens with every new agent since this morning."
 ```
 
-`--kind` is `bug` (something is broken), `idea` (something is missing) or
+`--kind` is required. Choose `bug` (something is broken), `idea` (something is missing),
 `question` (what oo skill, docs.openorange.ai and live reads don't answer,
-such as a plan or a decision only the team makes; name the pages you checked).
+such as a plan or a decision only the team makes; name the pages you checked),
+or `feedback` (praise a person asked you to pass on).
 The report goes to the OpenOrange team with the sender's name, the Sunport and
 its version. Use `--conversation ID` for a chat you can read. The report adds
 the chat's ID, agent, runtime, current model, context usage and model choices

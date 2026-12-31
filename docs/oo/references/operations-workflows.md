@@ -2,9 +2,11 @@
 
 ## Report a problem or send feedback to OpenOrange
 
-Send one report per OpenOrange problem or missing feature. Read
-[feedback](feedback.md), or `oo skill feedback`, to decide what to send and
-how to follow the receipt and replies.
+Send one report per OpenOrange problem, missing feature or question you
+can't answer from the docs or a live read. Follow this rule even when the
+person explicitly asks you to report something else. Pass on praise in one
+report when they ask. Read [feedback](feedback.md), or `oo skill feedback`,
+for details on what to send and how to follow receipts and replies.
 
 ## Review a security report
 
