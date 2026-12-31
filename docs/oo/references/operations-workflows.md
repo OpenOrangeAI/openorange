@@ -102,7 +102,7 @@ oo sunport agent-messaging --set off
 oo sunport scheduled-tool-runs --set off
 oo sunport browser-check-help --set off
 oo sunport chat-sharing --set off
-oo sunport telegram-answered-by --set on
+oo sunport automatic-model-switch --set off
 oo sunport data-sharing --ai-triage on
 oo sunport keys --export recovery.json
 oo sunport megabrain on

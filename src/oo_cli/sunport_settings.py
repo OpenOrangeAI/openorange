@@ -39,7 +39,7 @@ BEHAVIOR_SWITCHES = (
     ("scheduled-tool-runs", "scheduledToolRuns", "scheduled runs with web tools"),
     ("browser-check-help", "browserCheckHelp", "asking people to pass websites' checks (CAPTCHAs)"),
     ("chat-sharing", "chatSharing", "sharing people's own chats"),
-    ("telegram-answered-by", "telegramAnsweredBy", "naming the answering model in Telegram"),
+    ("automatic-model-switch", "automaticModelSwitch", "switching models automatically"),
 )
 DATA_SHARING = "/data-sharing"
 KEY_CUSTODY = "/key-custody"
@@ -95,7 +95,7 @@ def add_parsers(groups, connection, wait_options) -> None:
         "  oo sunport sign-in --set on\n"
         "  oo sunport host-forget --unseen-minutes 10\n"
         "  oo sunport disk grow 80 --price 1.20 --restart"))
-    sunport.formatter_class = partial(sunport.formatter_class, max_help_position=26)
+    sunport.formatter_class = partial(sunport.formatter_class, max_help_position=28)
     commands = sunport.add_subparsers(dest="sunport_command")
     sunport_disk.add_parser(commands, connection, wait_options)
     sunport_server.add_parsers(commands, connection, wait_options)
@@ -262,10 +262,10 @@ def add_parsers(groups, connection, wait_options) -> None:
     for command, key, label in BEHAVIOR_SWITCHES:
         # The host forces every one but these two.
         note = {"browserCheckHelp": "",
-                "telegramAnsweredBy": "When the chosen model isn't available and another one answers, a line under the "
-                                      "answer names both. Everyone in the Telegram chat sees it. It is off until "
-                                      "turned on. "}.get(
-                    key, "An active override is forced by the host and makes the saved setting read-only. ")
+                "automaticModelSwitch": "If a model is down, an agent whose fallbacks nobody set goes on with a similar one "
+                                        "that costs the same or less. It is on until turned off, for every agent here or "
+                                        "for one with oo agents models AGENT --automatic-model-switch off. "}.get(
+            key, "An active override is forced by the host and makes the saved setting read-only. ")
         switch = commands.add_parser(command, parents=[connection], help=f"whether the Sunport allows {label}",
                                      description=f"Read or change whether this Sunport allows {label}. {note}"
                                      "Reading needs settings.read and changing needs settings.write.")

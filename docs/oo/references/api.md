@@ -728,9 +728,13 @@ change through `PATCH /api/v1/sunport-behavior-settings` with `settings.write`.
 The body can name boolean `agentMessaging`, `scheduledToolRuns`,
 `browserCheckHelp` (whether agents ask people to pass websites' checks),
 `chatSharing` (whether people may share their own chats) or
-`telegramAnsweredBy` (whether a line under an answer in Telegram names both
-models when the chosen one isn't available and another one answers; off until
-turned on), or `spendLogRetention` such as `180d` or `never`. Confirm a shorter retention
+`automaticModelSwitch` (whether an agent whose fallbacks nobody set goes on with
+a similar model that costs the same or less while its own is down), or
+`spendLogRetention` such as `180d` or `never`. For one agent,
+`PUT /api/v1/agents/{id}/automatic-model-switch` with `{ "enabled": boolean }`
+and `models.write` on it; `GET /api/v1/agents/{id}/model-configuration` has
+`automaticModelSwitch`: `enabled`, and the two switches it comes from, `own` and
+`sunport`. Off in either is off. Confirm a shorter retention
 with `allowShortening: true`. The response reports effective switches,
 saved values and `forcedByHost`. A write to a forced setting receives
 `409 setting_forced_by_host`. `GET /api/v1/request-content-settings`

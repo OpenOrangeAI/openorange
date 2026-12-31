@@ -43,8 +43,8 @@ OTHER_MODELS = ("An agent the Sunport runs reaches every model the Sunport serve
 # changes the rest, and what it can do now.
 CHANGE_REFUSED = ("An agent may move one of its own roles off a model that is failing for it: a role whose model failed "
                   "on its own key in the last hour (rate-limited, timed out, or its provider down) onto a model the "
-                  "Sunport serves that isn't failing, its fallbacks only by dropping the one its primary moves onto, and "
-                  "nothing else. "
+                  "Sunport serves that isn't failing, its fallbacks only by dropping the one its primary moves onto, never "
+                  "the last one, and nothing else. "
                   "Any other change of an agent's models takes models.write on it, which administrators hold, and "
                   "people given Manage or Full access on the agent; they change it under Agents › the agent › Edit models, "
                   "or with oo agents models AGENT. " + OTHER_MODELS)
@@ -575,6 +575,15 @@ def run(args, credential) -> int:
                 enabled = "" if ref["enabled"] else " (disabled)"
                 location = f'{ref["agentId"]} schedule {ref["jobId"]}{enabled} · {location}'
             print(f'  {location}  {ref["model"]}')
+        return 0
+
+    if getattr(args, "automatic_model_switch", None):
+        if args.changes or args.retry or args.refresh:
+            raise CliError("invalid_arguments", "--automatic-model-switch doesn't go with other changes. Give it on its own.")
+        agent = agent_id(credential, args.agent)
+        state = auth.request(credential.origin, "PUT", "/api/v1/agents/" + quote(agent, safe="") + "/automatic-model-switch",
+                             token=credential.token, body={"enabled": args.automatic_model_switch == "on"})
+        print(dumps(state))
         return 0
 
     preset, models, levels, media, also, channels = changes(args.changes)

@@ -818,6 +818,10 @@ def build_parser() -> argparse.ArgumentParser:
                                       help="apply the model and schedule edits from the reviewed preview")
             route_action.add_argument("--rollback-move", metavar="CHECKPOINT",
                                       help="restore the config and schedules from an earlier move")
+            route_action.add_argument("--automatic-model-switch", choices=("on", "off"),
+                                      help="whether the agent switches by itself to a similar model that costs the same or "
+                                           "less while its own is down and nobody set its fallbacks; a change "
+                                           "counts within a minute (requires models.write)")
             confirm.risky(editing, agent_models.confirm_route_move)
             editing.add_argument("--wait", action="store_true", help="follow the job until it succeeds or fails")
             editing.add_argument("--timeout", type=float, default=300, help="seconds to follow the job with --wait (default 300)")

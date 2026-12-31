@@ -201,7 +201,7 @@ then the same delete as above, with the same confirmation. A note that fails
 deletes nothing. From a terminal the person does the same in two steps:
 `oo megabrain source add --title TITLE --text NOTE` for each note, then
 `oo chat delete THREAD_ID`. An agent never deletes the chat it is in.
-An OpenClaw agent tries the model selected for the chat first. If the provider cannot answer, the turn continues only on the fallback models the agent's owner set. Without any, it ends with "This model is unavailable right now".
+An OpenClaw agent tries the model selected for the chat first. If the provider cannot answer, the turn can continue on one of the agent's fallback models: only on those once its owner set them, else on a similar model that costs the same or less, unless that is turned off (`oo agents models`).
 
 `oo chat models THREAD_ID` lists every chat model the Sunport serves that the
 agent's key and your limits allow, not only the agent's own. `models` includes
@@ -230,13 +230,13 @@ alias or provider has every word, `--provider PROVIDER` one provider's, and
 default when you can't choose it now, and `answered_by`: the model that gave the
 conversation's last answer, from the Sunport's request log (`{model, at}`, or
 `null`), which a trial's swap or the agent's fallback can make another than the
-one chosen. In `oo chat get`, an OpenClaw agent's answer that a fallback gave has
+one chosen. In `oo chat get`, an answer that another model gave has
 `content_json.answered_by`: `model` and `name` of the one that answered, and
 `asked`, the one that wasn't available. `oo chat follow` shows the same on
 `assistant_done` as `payload.answeredBy`, and `oo agents ask` as
-`message.answered_by`. An answer without it doesn't prove that the model asked
-for gave it: a trial's swap leaves none, and often a model on the customer's own
-key doesn't either. A
+`message.answered_by`. In a chat app, the answer says it in a line under it. An
+answer without it doesn't prove that the model asked for gave it: a trial's swap
+leaves none. A
 model whose provider doesn't answer can be left the same way: send with
 another `--model`. `oo chat send THREAD_ID --model ALIAS --message ...`
 switches the conversation to one; it keeps it for the following messages, and
