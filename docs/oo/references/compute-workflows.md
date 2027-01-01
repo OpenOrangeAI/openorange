@@ -1304,8 +1304,9 @@ line, which can carry secrets, shows only to those who work there as root.
 `--json` prints the Sunport's answer. Everyone asking for one VM within a
 second shares one sample, and a person asks at most 60 times a minute
 (`rate_limited`); `vm_not_ready` means the VM is off, starting or busy with an
-operation, `vm_stats_unavailable` that it couldn't be reached; after a failure,
-`Retry-After` says when its next session may open.
+operation, `vm_stats_unavailable` that it has no sample now (with
+`unreachable: true`, that SSH didn't get in); after a failure, `Retry-After`
+says when its next session may open.
 `oo vm put` writes up to 256 KiB; copy anything bigger with `cp`:
 
 ```sh
