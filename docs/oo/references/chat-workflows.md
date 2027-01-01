@@ -251,8 +251,8 @@ conversation's last answer, from the Sunport's request log (`{model, at}`, or
 one chosen. In `oo chat get`, an answer that another model gave has
 `content_json.answered_by`: `model` and `name` of the one that answered, and
 `asked`, the one that wasn't available. `oo chat follow` shows the same on
-`assistant_done` as `payload.answeredBy`, and `oo agents ask` as
-`message.answered_by`. In a chat app, the answer says it in a line under it. An
+`assistant_done` as `payload.answeredBy`, also on a `compaction` whose summary
+another model wrote, and `oo agents ask` as `message.answered_by`. In a chat app, the answer says it in a line under it. An
 answer without it doesn't prove that the model asked for gave it: a trial's swap
 leaves none. A
 model whose provider doesn't answer can be left the same way: send with
