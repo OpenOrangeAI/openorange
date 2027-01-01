@@ -10,6 +10,11 @@ permissions to bypass the refusal.
 A failed answer from MCP `ask_agent` or `get_result` names a known cause in
 `failure_kind`, such as `agent_budget_exceeded` or `run_timed_out`.
 
+An agent on a person's computer whose plan is used up fails with
+`own_plan_limit_reached`. Its message, in `oo agents ask`, the API and MCP,
+says when the limit resets, in UTC, if the agent names a time. Until then ask
+another agent, or wait.
+
 An answer that says `stopped_by: "restart"` (`oo agents ask`, MCP `ask_agent`
 and `get_result`; `stoppedBy` in `get_agent_result`) means a restart stopped
 the other agent's run before it answered. A message an agent sent isn't run

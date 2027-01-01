@@ -16,7 +16,7 @@ from urllib.parse import quote, urlencode
 from . import agents, transport
 
 PATH = "/api/v1/computers"
-ENGINES = ("claude-code", "codex", "gemini-cli", "opencode", "pi", "hermes", "openclaw")
+ENGINES = ("claude-code", "codex", "gemini-cli", "antigravity", "opencode", "pi", "hermes", "openclaw")
 # What a computer may show as in the chat; the API takes null for the standard one.
 STANDARD = "standard"
 ICONS = ("laptop", "desktop", "server", "home", "work", "globe")
@@ -88,7 +88,7 @@ def add_parsers(groups, connection) -> None:
         "model your Sunport serves, your own keys (BYOK) included, within your own limits, with a model key of yours "
         "that only that computer is given (it needs models.key: model_key_not_allowed); its spend is yours. own: its "
         "own sign-in, as installed, and that key is revoked. It starts no work on the computer, so it changes from "
-        "anywhere. Gemini CLI, Hermes and OpenClaw run on their own sign-in only, and so does Pi with an OpenOrange "
+        "anywhere. Gemini CLI, Antigravity CLI, Hermes and OpenClaw run on their own sign-in only, and so does Pi with an OpenOrange "
         "app from before it could (models_unavailable); openorange_models in oo computers list says which can."))
     models.add_argument("id", metavar="COMPUTER_ID", help="the computer's ID (computer_id in oo computers list)")
     models.add_argument("engine", metavar="AGENT", choices=ENGINES, help="the agent: " + ", ".join(ENGINES))

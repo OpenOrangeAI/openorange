@@ -3001,8 +3001,8 @@ that in **Booking**.
 ## Agents on a person's computer
 
 OpenOrange for Mac connects the coding agents installed on a person's Mac
-(Claude Code, Codex, Gemini CLI, OpenCode, Pi, Hermes, OpenClaw) that the person
-adds, each an agent of its own that only that person sees. Linking the Mac adds
+(Claude Code, Codex, Gemini CLI, Antigravity CLI, OpenCode, Pi, Hermes, OpenClaw)
+that the person adds, each an agent of its own that only that person sees. Linking the Mac adds
 none: they add each one with Choose… when they link it, or later with its switch
 in the Mac's settings in OpenOrange for Mac. It installs `oo` there and signs it in to the Sunport its
 window shows. An agent it runs has `OPENORANGE_API_URL` and
@@ -3027,8 +3027,8 @@ key, never as the person; `oo me` says which. In the person's own Terminal,
   computer), `computer_access_off`, `computer_offline` or
   `harness_auth_required` (not signed in there). The run works in the owner's
   home folder without asking the owner first, in the agent's own mode that
-  works without asking its person: Claude Code's Auto, Codex's Approve for me and
-  OpenClaw's Auto-review, where the agent's own reviewer checks each risky
+  works without asking its person: Claude Code's Auto, Codex's Approve for me,
+  Antigravity CLI's Auto and OpenClaw's Auto-review, where the agent's own reviewer checks each risky
   step, and Gemini CLI's YOLO, OpenCode's Build and Hermes' Don't Ask. Pi has
   no permission modes and runs as installed. A question the agent still asks
   goes to the computer's owner, whose conversation it is. Where the agent's
