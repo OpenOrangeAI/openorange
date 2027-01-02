@@ -582,14 +582,27 @@ An agent on a VM that is limited to some models lists only those. One on Clem's
 gateway sees Clem's list: a model outside its own is refused, and costs nothing.
 
 Every video model takes a text prompt, and most also take one still image as the
-video's first frame: an image is refused if the model takes none. With no length
-asked for, a model makes its shortest video, except Wan 3.0, which makes 5
-seconds. Another length becomes the nearest the model makes.
+video's first frame: an image is refused if the model takes none. Where the
+Sunport offers it, Seedance 2.6 and its Flash also take, at the same price:
+
+- a first and a last frame: the video moves from one to the other;
+- up to 9 reference images of what the video shows, such as a person's drawing, a
+  product or a place. They don't become frames, so the video has the size you ask
+  for. Name one in the prompt by its place: `@Image 1`.
+
+It is frames or references, never both in one video. An agent says what each
+image is for with `imageRoles`; without them one image is the first frame, two
+are the first and the last, and more are references. Another model refuses such a
+video before anything is charged, and names the ones the agent can use instead,
+if there are any. Seedance takes no picture that shows a real person's face.
+
+With no length asked for, a model makes its shortest video, except Wan 3.0, which
+makes 5 seconds. Another length becomes the nearest the model makes.
 
 A video is 720p unless its size is nearer to 1080p, `1920x1080` or `1080x1920`,
-which costs more a second. An animated image is 720p. A model that makes no 720p
-has its own default size, and animates an image at the smallest resolution it
-makes. Seedance and Wan videos have sound; LongCat's are silent, and one can run
+which costs more a second. A video that starts from an image is 720p. A model
+that makes no 720p has its own default size, and animates an image at the
+smallest resolution it makes. Seedance and Wan videos have sound; LongCat's are silent, and one can run
 a few seconds longer than asked at the price of the length asked for. A video can
 take several minutes to make, LongCat's about ten.
 
