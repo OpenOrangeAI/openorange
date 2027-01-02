@@ -160,8 +160,13 @@ A free trial includes a set of chat models, web search and memory search: the
 **Models** page marks every other model **Not in trial**. A chat call to one of
 those is answered by the closest model the trial includes, from the same
 family where the trial has one, and the answer names the model that answered,
-so an agent already set to one keeps working. Its other calls (transcription,
-speech, images, other embeddings) are refused with `model_not_in_trial`, and so is
+so an agent already set to one keeps working. While `trial.freeUses.image` in
+`oo billing balance` is `1`, the trial also makes one free picture, new or
+changed from one picture without a mask, whichever image model the call names:
+the trial's own image model draws it, in the shape asked for (square, wide or
+tall). With `0`, or without the field, it makes none: don't promise one.
+Its other calls (transcription, speech, more pictures, other embeddings) are
+refused with `model_not_in_trial`, and so is
 creating an agent on one or moving an agent to one: `agents.create`,
 `agents.create-validate` and `agents.model-update` answer `model_not_in_trial`
 and queue nothing. An agent's model configuration lists them in `notInTrial`.
