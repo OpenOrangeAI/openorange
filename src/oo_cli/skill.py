@@ -34,7 +34,7 @@ REFERENCES = {
     "chat-workflows": "conversations and files",
     "service-workflows": "services and cost, browsers, MCP accounts and hosted apps",
     "browser-studies": "asking web assistants fixed questions for days: prompts, smoke, run, daily checks, stop, score, report",
-    "compute-workflows": "environments, machines, VMs, root grants and domains",
+    "compute-workflows": "environments, machines, VMs, VM sizes, GPU machines, root grants and domains",
     "access-workflows": "people, keys, permissions, teams, sign-ins and approvals",
     "feedback": "send feedback, receipts, team replies and submission failures",
     "operations-workflows": "Sunport settings, backups, agent rules and product boundaries",

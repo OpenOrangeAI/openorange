@@ -1,5 +1,35 @@
 # Compute Workflows
 
+## When a job needs more memory or a GPU
+
+- For more memory or CPUs on an agent's VM, a person with `hosts.manage` and
+  `jobs.create`, such as an administrator, can choose **Resize** in the VM's
+  menu on the **Servers** page or run `oo vm resize AGENT_ID --agent --size SIZE`.
+  Find the VM's sizes in `oo vm inventory`. On OpenOrange capacity, CPUs and
+  extra memory reach the running VM and its files stay. See
+  VMs and domains below.
+- For a GPU, where OpenOrange offers GPU machines, use `oo env gpu offers`
+  to find one and `oo env gpu create` to rent it for up to 24 hours. VM
+  sizes do not include GPUs. The machine's owner can read everything on it.
+  Read GPU machines in [environments](environments.md) first and show the person
+  the price and warning.
+- For a separate machine for one job, use `oo env create`. See
+  Environments below.
+
+An agent usually holds none of these permissions, so its commands are refused
+with `permission_denied`. That isn't a missing feature. Before you report one,
+tell the person both things an administrator can do now:
+
+- resize the VM, or rent a GPU machine for their own use on **Servers** with
+  **New server** › **A GPU for a few hours**. An agent doesn't see a machine
+  someone else rented;
+- let the agent rent and use its own machines, paid from the team balance
+  within any caps set for it. `environments.read` alone only shows the offers:
+
+```sh
+oo permissions add --agent AGENT_ID --permission 'environments.read:environments/*' --permission 'environments.create:environments/*' --permission 'environments.use:environments/*' --permission 'environments.delete:environments/*'
+```
+
 ## Environments
 
 An environment is one of OpenOrange's managed Linux or macOS machines for a task.
@@ -39,9 +69,6 @@ environment, `oo env desktop screenshot` saves the screen, and
 screenshot's x and y times its scale. On macOS environments typed
 characters don't arrive yet, while Command shortcuts and left clicks do; put
 text in place with `oo env run` or `oo env cp`.
-Where OpenOrange offers them to the team, `oo env gpu offers` lists machines with
-a GPU and `oo env gpu create` rents one. Its owner can read everything on it:
-read the environments reference first, and show the person its price and warning.
 A Sunport can use its own Namespace account instead; an administrator
 connects it with a revokable token read from a file:
 `oo namespace connection connect FILE`. The environments reference covers
